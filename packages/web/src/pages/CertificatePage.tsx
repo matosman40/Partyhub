@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { checkTrust, noterCertificatVu, pageDeRetour, usesLocalCertificate } from '../certificate/local.js';
 import { Breadcrumb } from '../components/Breadcrumb.js';
 import { detectPlatform, type Platform } from '../certificate/platform.js';
 
@@ -70,6 +71,18 @@ export function CertificatePage({ platform: forced }: { platform?: Platform }) {
       (typeof navigator === 'undefined' ? 'autre' : detectPlatform(navigator.userAgent, navigator.maxTouchPoints ?? 0)),
   );
   const current = INSTALL_STEPS[detected];
+  const [retour] = useState(() => (typeof window === 'undefined' ? '/join' : pageDeRetour(window.location.search)));
+  const [installe, setInstalle] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    if (usesLocalCertificate(window.location))
+      void checkTrust(window.location).then((ok) => {
+        if (alive) setInstalle(ok);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const others = ORDER.filter((p) => p !== detected);
 
   return (
@@ -78,7 +91,19 @@ export function CertificatePage({ platform: forced }: { platform?: Platform }) {
         <Breadcrumb items={[{ label: 'Accueil', to: '/' }, { label: 'Certificat HTTPS' }]} />
       </p>
 
-      <h1>Installer le certificat</h1>
+      <h1>{installe ? 'Certificat déjà installé ✔' : 'Installer le certificat'}</h1>
+
+      <section className="card stack" aria-label="Aller au jeu">
+        <p>
+          {installe
+            ? 'Ce téléphone est prêt : il n’y a rien d’autre à faire ici.'
+            : 'Déjà installé, ou pas maintenant ? Le jeu marche aussi sans : seuls le micro et la caméra en ont besoin.'}
+        </p>
+        <a className="btn primary big" href={retour} onClick={noterCertificatVu}>
+          {retour === '/join' ? 'Entrer le code du jeu' : 'Rejoindre le jeu'}
+        </a>
+      </section>
+
       <p className="muted">
         PartyHub utilise une connexion sécurisée sur le réseau local. Le navigateur ne connaît pas encore son certificat
         : installez-le une seule fois sur cet appareil. Ensuite, le micro et la caméra fonctionnent et l’avertissement
@@ -87,7 +112,7 @@ export function CertificatePage({ platform: forced }: { platform?: Platform }) {
 
       <section className="card stack" aria-labelledby="cert-download">
         <h2 id="cert-download">1. Télécharger le certificat</h2>
-        <a className="btn primary big" href={CERTIFICATE_URL} download={CERTIFICATE_FILE_NAME}>
+        <a className="btn big" href={CERTIFICATE_URL} download={CERTIFICATE_FILE_NAME}>
           Télécharger le certificat
         </a>
         <p className="muted small">Fichier {CERTIFICATE_FILE_NAME}. Il est public : il ne contient aucun secret.</p>

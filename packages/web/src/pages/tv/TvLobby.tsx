@@ -1,4 +1,4 @@
-import { Suspense, lazy, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { PLATEAU_TEST_ID, type HostRoomView } from '@partyhub/shared';
 import { Qr } from '../../components/Qr.js';
 import { GameLogo } from '../../components/GameLogo.js';
@@ -7,7 +7,7 @@ import { LobbyGrille, apparencesGrille } from '../../components/LobbyGrille.js';
 import { Boundary } from '../../components/Boundary.js';
 import { supportsWebGL } from '../../three/prefs.js';
 import { TestModeBadge } from '../../components/TestModeBadge.js';
-import { usesLocalCertificate } from '../../certificate/local.js';
+import { lienCertificat, usesLocalCertificate } from '../../certificate/local.js';
 import type { LobbyEmote } from '../../components/useLobbyMoods.js';
 
 /** Le plateau 3D charge Three.js : il n’est chargé que sur le salon de test. */
@@ -18,6 +18,9 @@ export interface HandoffCode {
   code: string;
   expiresAt: number;
 }
+
+/** Le QR code du certificat laisse la place à celui du jeu après ce délai. */
+const CERTIFICAT_MS = 90_000;
 
 /**
  * Salon de l’écran hôte (TV, ordinateur, tablette ou téléphone de l’hôte) : le code pour rejoindre,
@@ -43,7 +46,17 @@ export function TvLobby({
   /** Ajoute un robot (utile pour essayer seul ou compléter une salle). Absent : pas de bouton. */
   onAddBot?: () => void;
 }) {
-  const certificate = usesLocalCertificate(new URL(joinUrl)) ? `${new URL(joinUrl).origin}/certificat` : null;
+  const certificate = usesLocalCertificate(new URL(joinUrl))
+    ? `${new URL(joinUrl).origin}${lienCertificat(new URL(joinUrl).pathname)}`
+    : null;
+  // Un seul QR code à la fois : avec deux à l’écran, l’appareil photo ouvrait souvent le mauvais.
+  const [montreCertificat, setMontreCertificat] = useState(false);
+  useEffect(() => {
+    if (!montreCertificat) return undefined;
+    const id = window.setTimeout(() => setMontreCertificat(false), CERTIFICAT_MS);
+    return () => window.clearTimeout(id);
+  }, [montreCertificat]);
+  const qrCertificat = montreCertificat ? certificate : null;
   const connected = lobby.players.filter((p) => p.connected).length;
   const apparences = useMemo(() => apparencesGrille(lobby.players), [lobby.players]);
   // Sans WebGL, ou si le plateau 3D échoue : le plateau 2D prend le relais (comme le Promoteur).
@@ -90,20 +103,7 @@ export function TvLobby({
   }
   return (
     <section className="stage-lobby" aria-label="Salon de la partie">
-      <div className="stage-lobby-top">
-        <GameLogo gameId={lobby.game.id} name={lobby.game.name} className="stage-logo" />
-        {certificate && (
-          <div className="stage-cert">
-            <div className="stage-cert-qr">
-              <Qr value={certificate} size={120} />
-            </div>
-            <p>
-              <strong>Première fois avec ce téléphone ?</strong> Scannez d’abord ce petit code pour installer le
-              certificat : une minute, une seule fois. Sinon, passez directement au grand code.
-            </p>
-          </div>
-        )}
-      </div>
+      <GameLogo gameId={lobby.game.id} name={lobby.game.name} className="stage-logo" />
 
       {lobby.practice && (
         <p className="stage-note">Entraînement : les robots jouent avec vous. Rien n’est enregistré.</p>
@@ -112,12 +112,26 @@ export function TvLobby({
       <div className="stage-lobby-main">
         <div className="stage-join">
           <div className="stage-qr">
-            <Qr value={joinUrl} size={240} />
+            <Qr value={qrCertificat ?? joinUrl} size={240} />
           </div>
           <div className="stage-code">
-            <p className="stage-label">Rejoignez avec votre téléphone</p>
-            <p className="stage-code-big">{lobby.code}</p>
-            <p className="stage-hint">ou ouvrez {joinUrl.replace(/^https?:\/\//, '')}</p>
+            {qrCertificat ? (
+              <>
+                <p className="stage-label">Certificat, une seule fois par téléphone</p>
+                <p className="stage-hint">Il sert au micro et à la caméra. La page ramène ensuite au jeu.</p>
+              </>
+            ) : (
+              <>
+                <p className="stage-label">Rejoignez avec votre téléphone</p>
+                <p className="stage-code-big">{lobby.code}</p>
+                <p className="stage-hint">ou ouvrez {joinUrl.replace(/^https?:\/\//, '')}</p>
+              </>
+            )}
+            {certificate && (
+              <button type="button" className="link-btn" onClick={() => setMontreCertificat((on) => !on)}>
+                {qrCertificat ? 'Revenir au code du jeu' : 'Micro bloqué ? Certificat'}
+              </button>
+            )}
           </div>
         </div>
 

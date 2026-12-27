@@ -24,7 +24,7 @@ main{max-width:26rem;padding:1.5rem}a{display:block;margin:.8rem 0;padding:.9rem
 a.b{background:none;color:#eceae3;border:2px solid #eceae3}</style></head><body><main>
 <h1>PartyHub ne répond pas</h1><p>Vérifiez que ce téléphone est sur le même Wi-Fi que le serveur.</p>
 <p>C’est la première fois ? Installez d’abord le certificat : si le navigateur affiche un avertissement, continuez quand même.</p>
-<a href="/certificat">Installer le certificat</a><a class="b" href="">Réessayer</a></main></body></html>`;
+<a href="">Réessayer</a><a class="b" href="/certificat">Installer le certificat</a></main></body></html>`;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

@@ -124,8 +124,8 @@ export function ProfileGate({ children }: { children: ReactNode }) {
             au réseau, puis appuyez sur Continuer.
           </p>
         )}
-        <CertificatNotice />
         <CreateProfileForm onCreated={() => setStatus('ready')} />
+        <CertificatNotice />
       </main>
     );
   }

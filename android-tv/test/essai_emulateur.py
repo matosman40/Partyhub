@@ -75,7 +75,7 @@ def qr_url(timeout: int) -> str:
     while time.time() < end:
         path = shot("salle")
         text = subprocess.run(["zbarimg", "-q", "--raw", str(path)], capture_output=True, text=True).stdout.strip()
-        # Le salon montre aussi le QR code du certificat : on garde celui de la partie.
+        # L'écran peut montrer un autre QR code que celui de la partie : on ne garde que ce dernier.
         for line in text.splitlines():
             if "/j/" in line:
                 return line

@@ -136,6 +136,8 @@ export function HomePage() {
     setPlayTrigger((current) => current + 1);
     const catalog = document.getElementById('catalog');
     if (!catalog) return;
+    // Télécommande et clavier : la suite se parcourt depuis le catalogue, pas depuis le bouton « Jouer ».
+    document.getElementById('catalog-title')?.focus({ preventScroll: true });
     catalog.scrollIntoView({
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
       block: 'start',
@@ -251,7 +253,7 @@ export function HomePage() {
       {games && games.length > 0 && (
         <section className="catalog" id="catalog" aria-labelledby="catalog-title">
           <div className="catalog-head">
-            <h2 id="catalog-title" className="catalog-title">
+            <h2 id="catalog-title" className="catalog-title" tabIndex={-1}>
               Jeux
             </h2>
             <p className="catalog-count" role="status">
