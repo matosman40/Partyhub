@@ -405,7 +405,6 @@ export function PlayerSeat({
     }
     return wrapper(
       <form className="card join-card" onSubmit={join}>
-        <CertificatNotice />
         <h2>{profileToken ? 'Entrer avec mon profil' : `Entrer dans la salle ${code}`}</h2>
         {profileToken ? (
           <p>
@@ -426,6 +425,7 @@ export function PlayerSeat({
           </p>
         )}
         {!profileToken && <p className="muted small">Aucun compte nécessaire.</p>}
+        <CertificatNotice />
       </form>,
     );
   }

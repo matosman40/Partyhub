@@ -35,82 +35,6 @@
 }
 
 /* ---- Certificat ---- */
-/* Logo et consigne sur une même ligne : les boutons du bas restent visibles sur une TV 16:9. */
-.stage-lobby-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.8rem 2.5rem;
-}
-
-.stage-lobby-top .stage-cert {
-  flex: 0 1 560px;
-}
-
-/* Petite hauteur (l'appli Android TV voit la page en 960 × 540). */
-@media (min-width: 800px) and (max-height: 640px) {
-  .stage-lobby:has(.stage-cert) {
-    gap: 0.6rem;
-  }
-
-  .stage-lobby-top {
-    flex-wrap: nowrap;
-    gap: 1.5rem;
-  }
-
-  .stage-lobby .stage-lobby-top .stage-logo {
-    flex: none;
-    width: 200px;
-    height: auto;
-    max-height: 84px;
-    margin: 0;
-  }
-
-  .stage-lobby-top .stage-cert {
-    padding-block: 0.35rem;
-  }
-
-  html.is-tv .stage-lobby:has(.stage-cert) .stage-qr img.qr {
-    width: 150px;
-    height: 150px;
-  }
-}
-
-.stage-cert {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  max-width: 860px;
-  padding: 0.6rem 1.2rem 0.6rem 0.6rem;
-  border: 2px solid var(--sun, #ffd23f);
-  border-radius: 18px;
-  background: rgba(8, 6, 26, 0.6);
-  text-align: left;
-}
-
-.stage-cert p {
-  margin: 0;
-  font-size: max(16px, 1.05rem);
-}
-
-.stage-cert strong {
-  color: var(--sun, #ffd23f);
-}
-
-.stage-cert-qr {
-  flex: none;
-  padding: 0.35rem;
-  border-radius: 10px;
-  background: #fff;
-  line-height: 0;
-}
-
-.stage-cert-qr img.qr {
-  width: clamp(76px, 11vh, 110px);
-  height: auto;
-}
-
 .cert-notice,
 .prep-card {
   display: grid;
@@ -659,10 +583,6 @@
 @media (max-width: 720px) {
   .mdr-intro {
     grid-template-columns: 1fr;
-  }
-  .stage-cert {
-    flex-direction: column;
-    text-align: center;
   }
 }
 
@@ -1504,5 +1424,23 @@ body:has(.control-dock) .music-toggle {
   .minuit-confettis i,
   .minuit-plein strong {
     animation: none;
+  }
+}
+
+/* Petite hauteur (l'appli Android TV voit la page en 960 × 540) : le logo laisse la place aux boutons du bas. */
+@media (min-width: 800px) and (max-height: 640px) {
+  .stage-lobby {
+    gap: 0.5rem;
+  }
+
+  .stage-lobby .stage-logo {
+    width: auto;
+    max-width: 40vw;
+    height: 92px;
+  }
+
+  html.is-tv .stage-lobby .stage-qr img.qr {
+    width: 150px;
+    height: 150px;
   }
 }

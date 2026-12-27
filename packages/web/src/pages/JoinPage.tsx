@@ -65,7 +65,6 @@ export function JoinPage() {
   return (
     <main className="page player center fade-in">
       <h1>Rejoindre une salle</h1>
-      <CertificatNotice />
 
       {scanning ? (
         <QrScanner onResult={onScanned} onClose={() => setScanning(false)} />
@@ -101,6 +100,7 @@ export function JoinPage() {
           {error}
         </p>
       )}
+      <CertificatNotice />
       <Breadcrumb items={[{ label: 'Accueil', to: '/' }, { label: 'Rejoindre une salle' }]} />
     </main>
   );

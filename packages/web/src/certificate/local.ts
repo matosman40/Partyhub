@@ -38,3 +38,33 @@ export function checkTrust(url: { protocol: string; hostname: string; host: stri
     }
   });
 }
+
+/** Page à rouvrir après la page du certificat. Seules les pages du joueur sont acceptées ; sinon, la saisie du code. */
+export function pageDeRetour(search: string): string {
+  const wanted = new URLSearchParams(search).get('retour') ?? '';
+  return /^\/(?:j\/\d{4,6}|join)$/.test(wanted) ? wanted : '/join';
+}
+
+/** Adresse de la page du certificat, qui sait revenir à la page `from`. */
+export function lienCertificat(from: string): string {
+  return `/certificat?retour=${encodeURIComponent(pageDeRetour(`?retour=${encodeURIComponent(from)}`))}`;
+}
+
+const DONE_KEY = 'ph:certificat-vu';
+
+/** Le joueur a dit qu’il avait déjà le certificat, ou qu’il n’en voulait pas : on ne lui en parle plus. */
+export function certificatVu(): boolean {
+  try {
+    return localStorage.getItem(DONE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function noterCertificatVu(): void {
+  try {
+    localStorage.setItem(DONE_KEY, '1');
+  } catch {
+    /* le rappel reviendra à la prochaine page */
+  }
+}
