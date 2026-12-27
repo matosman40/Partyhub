@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Essai de l'APK sur un émulateur Android TV, à la télécommande seulement.
+
+Le serveur PartyHub répond en HTTPS (certificat local de Caddy) sur la machine hôte, que l'émulateur voit en 10.0.2.2.
+Le test vérifie : serveur trouvé tout seul, certificat accepté, salle créée, QR code lisible sur la capture de la TV,
+téléphones entrés par l'adresse du QR code, partie lancée depuis la télécommande.
+
+Usage : essai_emulateur.py <apk> <dossier des captures>
+"""
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+APK, OUT = sys.argv[1], Path(sys.argv[2])
+OUT.mkdir(parents=True, exist_ok=True)
+PACKAGE = "fr.matosman40.partyhub.tv"
+step = 0
+
+
+def adb(*args: str, binary: bool = False):
+    result = subprocess.run(["adb", *args], capture_output=True, timeout=120)
+    return result.stdout if binary else result.stdout.decode(errors="replace")
+
+
+def shot(name: str) -> Path:
+    global step
+    step += 1
+    path = OUT / f"{step:02d}-{name}.png"
+    path.write_bytes(adb("exec-out", "screencap", "-p", binary=True))
+    print("capture", path.name, flush=True)
+    return path
+
+
+def key(*names: str, wait: float = 1.0) -> None:
+    for name in names:
+        adb("shell", "input", "keyevent", f"KEYCODE_{name}")
+        time.sleep(wait)
+
+
+def native_text(expected: str, timeout: int) -> str:
+    """Attend un texte dans les écrans natifs de l'application."""
+    end = time.time() + timeout
+    dump = ""
+    while time.time() < end:
+        adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+        dump = adb("shell", "cat", "/sdcard/ui.xml")
+        if expected in dump:
+            return dump
+        time.sleep(1)
+    shot("echec")
+    sys.exit(f"Texte absent de l'écran : {expected}")
+
+
+def qr_url(timeout: int) -> str:
+    end = time.time() + timeout
+    while time.time() < end:
+        path = shot("salle")
+        text = subprocess.run(["zbarimg", "-q", "--raw", str(path)], capture_output=True, text=True).stdout.strip()
+        if text:
+            return text
+        time.sleep(3)
+    sys.exit("Aucun QR code lisible sur l'écran de la TV")
+
+
+def main() -> None:
+    adb("install", "-r", APK)
+    if PACKAGE not in adb("shell", "pm", "list", "packages", PACKAGE):
+        sys.exit("APK non installé")
+    leanback = adb("shell", "cmd", "package", "resolve-activity", "--brief", "-a", "android.intent.action.MAIN",
+                   "-c", "android.intent.category.LEANBACK_LAUNCHER", PACKAGE)
+    assert "MainActivity" in leanback, f"Absente de l'accueil Android TV : {leanback}"
+    print(adb("shell", "dumpsys", "webviewupdate")[:400])
+
+    adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.MainActivity")
+    native_text("https://10.0.2.2", 60)
+    shot("serveur-trouve")
+    key("DPAD_CENTER", wait=1)
+    native_text("Faire confiance", 20)
+    shot("certificat")
+    key("DPAD_CENTER", wait=12)
+    shot("profil")
+    key("DPAD_CENTER", wait=5)
+    shot("accueil")
+    key("DPAD_CENTER", wait=3)
+    for _ in range(4):
+        key("DPAD_DOWN", wait=0.7)
+    shot("catalogue")
+    key("DPAD_CENTER", wait=4)
+    shot("fiche")
+    key("DPAD_CENTER", wait=4)
+
+    url = qr_url(40)
+    print("QR code :", url, flush=True)
+    assert re.fullmatch(r"https://10\.0\.2\.2/j/\w+", url), url
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch(args=["--host-resolver-rules=MAP 10.0.2.2 127.0.0.1"])
+        phones = []
+        for name in ("Zoé", "Karim", "Lucie", "Paul"):
+            context = browser.new_context(viewport={"width": 390, "height": 800}, is_mobile=True, has_touch=True,
+                                          ignore_https_errors=True)
+            phone = context.new_page()
+            phone.goto(url)
+            phone.locator("form.create-profile input").fill(name)
+            phone.locator("form.create-profile button[type=submit]").click()
+            phone.get_by_role("button", name="Entrer dans la salle").click(timeout=15000)
+            phone.wait_for_timeout(1000)
+            phones.append(phone)
+        time.sleep(2)
+        shot("joueurs")
+        # Première flèche : la sélection arrive sur « Lancer la partie ». OK la lance.
+        key("DPAD_DOWN", wait=1)
+        shot("lancer")
+        key("DPAD_CENTER", wait=8)
+        shot("partie")
+        phones[0].screenshot(path=str(OUT / "telephone.png"))
+        launched = phones[0].locator("body").inner_text()
+        print("Téléphone :", " / ".join(launched.split("\n"))[:300])
+        assert "En attente" not in launched or "manche" in launched.lower(), "La partie n'a pas démarré"
+        browser.close()
+
+    key("BACK", wait=2)
+    native_text("Quitter l’écran de la salle", 15)
+    shot("retour")
+    key("BACK", wait=1)
+
+    # Relance : le serveur est retenu, la page revient sans question.
+    adb("shell", "am", "force-stop", PACKAGE)
+    adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.MainActivity")
+    time.sleep(10)
+    shot("relance")
+    crashes = adb("logcat", "-d", "-b", "crash")
+    assert PACKAGE not in crashes, crashes[-3000:]
+    print("Essai réussi")
+
+
+if __name__ == "__main__":
+    main()

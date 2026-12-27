@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/night</item>
+        <item name="android:colorBackground">@color/night</item>
+        <item name="android:colorAccent">@color/sun</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+    <color name="night">#FF14122E</color>
+    <color name="sun">#FFFFD43B</color>
+</resources>

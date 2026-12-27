@@ -4,6 +4,10 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+### Ajouté
+
+- Application Android TV (`android-tv/`) : trouve le serveur, ouvre PartyHub en plein écran et se pilote à la télécommande. Elle est publiée à part, sous les tags `tv-vX.Y.Z`.
+
 ## [0.17.5] - 2026-10-27
 
 ### Ajouté
