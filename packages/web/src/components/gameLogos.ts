@@ -192,6 +192,15 @@ export const GAME_LOGOS: Record<string, LogoSpec> = {
     mark: 'bolt',
     tilt: 4,
   },
+  'zero-dignite': {
+    lines: ['Zéro', 'dignité'],
+    fill: '#FF4F8B',
+    edge: '#3247E0',
+    ink: '#14122E',
+    sky: ['#1B1A4B', '#14122E'],
+    mark: 'star',
+    tilt: -5,
+  },
   'mort-de-rire': {
     lines: ['Mort', 'de rire'],
     fill: '#ECEAE3',

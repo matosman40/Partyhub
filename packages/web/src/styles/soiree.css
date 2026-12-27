@@ -1301,6 +1301,67 @@ body:has(.control-dock) .music-toggle {
   margin: 0.6rem 0 0.3rem;
 }
 
+/* ---- Zéro Dignité ---- */
+.zd-sujet {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(1.4rem, 4vh, 2.4rem);
+  color: #ffd23f;
+}
+
+.zd-gains {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zd-gains li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 1rem 0.4rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(12, 10, 31, 0.7);
+  font-size: 1.3rem;
+}
+
+.zd-gains strong {
+  color: #ffd23f;
+}
+
+.zd-paris {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 0.6rem;
+}
+
+.zd-paris button {
+  min-height: 72px;
+  border: 0;
+  border-radius: 14px;
+  background: #eceae3;
+  color: #14122e;
+  font-family: var(--display);
+  font-size: 1.8rem;
+  cursor: pointer;
+}
+
+.zd-paris button:disabled {
+  opacity: 0.5;
+}
+
+.zd-paris button.is-mine {
+  opacity: 1;
+  background: #ffd23f;
+}
+
 /* ---- Mode Soirée ---- */
 .soiree-lancer {
   display: grid;

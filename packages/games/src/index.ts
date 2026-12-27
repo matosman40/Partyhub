@@ -31,6 +31,7 @@ import { photoMystere } from './photo-mystere/module.js';
 import { karaoke } from './karaoke/module.js';
 import { humourNoir } from './humour-noir/module.js';
 import { derniereTournee } from './derniere-tournee/module.js';
+import { zeroDignite } from './zero-dignite/module.js';
 import { mortDeRire } from './mort-de-rire/module.js';
 
 /**
@@ -40,6 +41,7 @@ import { mortDeRire } from './mort-de-rire/module.js';
  */
 export const gameRegistry: GameModule[] = [
   derniereTournee,
+  zeroDignite,
   mortDeRire,
   humourNoir,
   karaoke,
@@ -86,6 +88,7 @@ export type { KaraokeSource } from './karaoke/source.js';
 export type { KaraokeHit, KaraokeLookup, KaraokeVideo, KaraokeVideos } from './karaoke/module.js';
 export { humourNoir } from './humour-noir/module.js';
 export { derniereTournee } from './derniere-tournee/module.js';
+export { zeroDignite } from './zero-dignite/module.js';
 export { mortDeRire } from './mort-de-rire/module.js';
 export { quizParty } from './quiz-party/module.js';
 export { phrasesTrous } from './phrases-trous/module.js';

@@ -17,6 +17,7 @@ const GAME_ICON_IDS = new Set([
   'loups-village',
   'micro-defis',
   'derniere-tournee',
+  'zero-dignite',
   'mort-de-rire',
   'mots-croises',
   'phrases-trous',

@@ -35,6 +35,7 @@ const MAX_RECENT_SHOWN = 6;
 const EVENING_FIRST = 'derniere-tournee';
 const PARTY_PICKS = [
   'derniere-tournee',
+  'zero-dignite',
   'mort-de-rire',
   'humour-noir',
   'karaoke',
