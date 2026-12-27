@@ -4,6 +4,14 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.22.3] - 2026-12-27
+
+### Corrigé
+
+- Téléphone bloqué sur « tente de télécharger un profil » : le fichier du certificat était gardé à la place de la page d’accueil, puis resservi à chaque ouverture quand le certificat n’était pas encore reconnu. Le mode hors ligne ne garde plus que de vraies pages.
+- Salon : l’adresse à taper est affichée en entier, avec « https:// ». Sans ce début, le téléphone ouvrait la page de connexion de CasaOS, qui partage la même adresse.
+- Page du certificat, iPhone : les étapes disent où installer le profil et quel réglage activer, sans tout retélécharger.
+
 ## [0.22.2] - 2026-12-27
 
 ### Corrigé

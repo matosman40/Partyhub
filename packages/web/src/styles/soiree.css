@@ -1458,3 +1458,8 @@ body:has(.control-dock) .music-toggle {
   justify-content: center;
   gap: 0.5rem 1rem;
 }
+
+/* L'adresse complète reste lisible et ne sort pas du cadre. */
+.stage-url {
+  overflow-wrap: anywhere;
+}

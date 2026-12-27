@@ -11,10 +11,10 @@ const INSTALL_STEPS: Record<Platform, { title: string; steps: string[] }> = {
   ios: {
     title: 'iPhone et iPad',
     steps: [
-      'Touchez Télécharger, puis Autoriser. Faites-le dans Safari : Chrome ne propose pas toujours le profil.',
-      'Ouvrez Réglages : touchez « Profil téléchargé » en haut, puis Installer.',
-      'Allez dans Réglages → Général → Informations → Réglages des certificats.',
-      'Activez la confiance totale pour « Caddy Local Authority ». Sans cette dernière étape, Safari affiche encore l’avertissement.',
+      'Dans Safari, touchez Télécharger, puis Autoriser. Une seule fois : si c’est déjà fait, passez à la suite.',
+      'Ouvrez Réglages → Général → VPN et gestion de l’appareil : touchez le profil Caddy, puis Installer.',
+      'Allez dans Réglages → Général → Informations → Réglages des certificats, tout en bas.',
+      'Activez « Caddy Local Authority ». Sans ce dernier réglage, le certificat est là mais ne sert à rien.',
     ],
   },
   android: {

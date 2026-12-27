@@ -124,7 +124,8 @@ export function TvLobby({
               <>
                 <p className="stage-label">Rejoignez avec votre téléphone</p>
                 <p className="stage-code-big">{lobby.code}</p>
-                <p className="stage-hint">ou ouvrez {joinUrl.replace(/^https?:\/\//, '')}</p>
+                {/* Adresse entière : sans « https:// », le téléphone ouvre l’autre site du serveur (CasaOS). */}
+                <p className="stage-hint stage-url">ou tapez {joinUrl}</p>
               </>
             )}
           </div>
