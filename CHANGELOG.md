@@ -4,6 +4,21 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.22.0] - 2026-12-27
+
+### Ajouté
+
+- La Dernière Tournée (nouveau jeu, 2 à 8 joueurs) : le jeu d’apéro de la Faucheuse. Dix sortes de manches d’un seul geste : vote, « je n’ai jamais », réflexe, photo-défi, concours d’images, légende, cri déformé, scène de ménage, règle absurde et tournée d’eau. Le perdant choisit une gorgée, un gage ou « Je passe ». Ton « soft » ou « trash », avec ou sans gorgées.
+- Concours d’images : chacun envoie une image de sa galerie, ou la cherche sur internet depuis le téléphone (Wikipédia et Wikimedia Commons, sans clé).
+- Album : les photos de la partie défilent sur la TV à la fin, et s’enregistrent depuis le téléphone. Elles restent en mémoire et disparaissent avec la salle.
+- Mode Soirée : une seule salle, des jeux qui s’enchaînent, un classement commun. Il se lance depuis l’accueil ou le menu de l’écran.
+- Compte à rebours jusqu’à minuit en mode Soirée, et le 31 décembre dans toutes les salles. La dernière minute passe en plein écran et met la partie en pause.
+
+### Modifié
+
+- Mort de rire : un duel à égalité se départage par une épreuve éclair. Utile surtout à trois ou quatre joueurs.
+- Mort de rire : les questions déjà sorties ne reviennent qu’une fois toutes les autres passées.
+
 ## [0.21.0] - 2026-12-27
 
 ### Ajouté

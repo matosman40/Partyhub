@@ -21,6 +21,7 @@ const GAMES_WITH_BACKGROUND: ReadonlySet<string> = new Set([
   'karaoke',
   'loups-village',
   'micro-defis',
+  'derniere-tournee',
   'mort-de-rire',
   'mots-croises',
   'phrases-trous',

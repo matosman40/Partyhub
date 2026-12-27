@@ -25,6 +25,8 @@ export const createRoomSchema = z.object({
     .max(64)
     .regex(/^[a-z0-9-]+$/),
   practice: z.boolean().optional(),
+  /** Mode Soirée : les jeux s’enchaînent dans la même salle. */
+  evening: z.boolean().optional(),
   /** Décor du plateau, pour les jeux qui en ont un (salon de test). */
   theme: themeIdSchema.optional(),
 });
@@ -141,6 +143,13 @@ export const championshipSchema = z.object({
   length: z.number().int().min(1).max(10),
   teams: z.union([z.literal(0), z.literal(2), z.literal(3), z.literal(4)]),
 });
+
+export const changeGameSchema = z.object({
+  gameId: createRoomSchema.shape.gameId,
+  start: z.boolean().optional(),
+});
+
+export const eveningSchema = z.object({ on: z.boolean() });
 
 export const kickSchema = z.object({
   playerId: z.string().min(1).max(64),

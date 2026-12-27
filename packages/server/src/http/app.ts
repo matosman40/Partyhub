@@ -13,6 +13,8 @@ import {
   voiceNameSchema,
 } from '@partyhub/shared';
 import { resolveGame } from '../games-registry.js';
+import { createWebImages, type WebImages } from '../images-web.js';
+import type { RoomMediaStore } from '../rooms/media.js';
 import type { UpdateService } from '../update/service.js';
 import type { BoardGameService } from '../boards/service.js';
 import type { PackageSourceService } from '../sources/service.js';
@@ -132,6 +134,10 @@ export interface AppDeps {
   imageLibrary?: ImageLibrary;
   /** Captures de la première partie de chaque jeu, montrées dans la fiche. */
   gamePhotos: GamePhotoStore;
+  /** Photos et sons envoyés pendant les parties (en mémoire). */
+  roomMedia?: RoomMediaStore;
+  /** Recherche d’images sur le web (remplacée dans les tests). */
+  webImages?: WebImages;
   /** Mise à jour depuis l’administration (absente hors serveur complet). */
   update?: UpdateService;
   /** Personnage à partir d’une photo : analyseur et limiteurs. Absent = fonction indisponible. */
@@ -251,6 +257,66 @@ export function createApp(deps: AppDeps): express.Express {
     res.json({ games: catalog(store, false) });
   });
 
+  // Photo ou son d’une partie : l’adresse, impossible à deviner, n’est connue que de la salle.
+  api.get('/media-salle/:id', (req, res) => {
+    const item = deps.roomMedia?.get(String(req.params.id));
+    if (!item) {
+      res.status(404).json({ error: 'Cette photo n’existe plus.' });
+      return;
+    }
+    res.setHeader('Cache-Control', 'private, max-age=21600, immutable');
+    res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+    res.setHeader('Content-Disposition', 'inline');
+    res.type(item.mime).send(item.bytes);
+  });
+
+  // Recherche d’images pour les jeux (Wikipédia, Wikimedia Commons) : le téléphone ne contacte que ce serveur.
+  const webImages = deps.webImages ?? createWebImages();
+  const imageSearchLimiter = new LoginLimiter(60, 60_000);
+  const imageThumbLimiter = new LoginLimiter(600, 60_000);
+  api.get('/images-web', async (req, res) => {
+    const ip = req.ip ?? 'inconnue';
+    const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 80) : '';
+    if (q.length < 2) {
+      res.status(400).json({ error: 'Écrivez au moins deux lettres.' });
+      return;
+    }
+    if (!imageSearchLimiter.allow(ip)) {
+      res.status(429).json({ error: 'Trop de recherches. Patientez une minute.' });
+      return;
+    }
+    imageSearchLimiter.hit(ip);
+    try {
+      const images = await webImages.search(q);
+      res.setHeader('Cache-Control', 'private, max-age=600');
+      res.json({
+        images: images.map((i) => ({
+          title: i.title,
+          url: `/api/images-web/vignette?u=${encodeURIComponent(i.thumb)}`,
+        })),
+      });
+    } catch (err) {
+      logger.warn({ event: 'images-web.search', err }, 'Recherche d’images en échec');
+      res.status(502).json({ error: 'La recherche ne répond pas. Prenez une image de votre galerie.' });
+    }
+  });
+  api.get('/images-web/vignette', async (req, res) => {
+    const ip = req.ip ?? 'inconnue';
+    if (!imageThumbLimiter.allow(ip)) {
+      res.status(429).end();
+      return;
+    }
+    imageThumbLimiter.hit(ip);
+    const thumb = await webImages.thumb(String(req.query.u ?? '')).catch(() => null);
+    if (!thumb) {
+      res.status(404).json({ error: 'Image indisponible.' });
+      return;
+    }
+    res.setHeader('Cache-Control', 'private, max-age=86400');
+    res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+    res.type(thumb.mime).send(thumb.bytes);
+  });
+
   api.post('/rooms', (req, res) => {
     const parsed = createRoomSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -264,7 +330,7 @@ export function createApp(deps: AppDeps): express.Express {
     }
     const module = withOverrides(original, store);
     const practice = parsed.data.practice === true;
-    const room = manager.create(module, { practice, theme: parsed.data.theme });
+    const room = manager.create(module, { practice, theme: parsed.data.theme, evening: parsed.data.evening });
     if (!room) {
       res.status(503).json({ error: 'Trop de salles ouvertes. Réessayez dans quelques minutes.' });
       return;

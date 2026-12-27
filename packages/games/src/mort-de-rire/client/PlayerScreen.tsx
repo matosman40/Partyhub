@@ -55,6 +55,26 @@ export function MortPlayer({ publicState, playerState, playerId, now, send }: Pl
     );
   }
 
+  if (pub.phase === 'eclair') {
+    if (!me.eclair || me.eclair.elimine) {
+      return (
+        <section className="player-game fade-in mdr-phone">
+          {head}
+          <p className="big">{me.eclair ? 'Trop tôt. Éliminé.' : 'Épreuve éclair !'}</p>
+          <p className="muted">Regardez la TV.</p>
+        </section>
+      );
+    }
+    return (
+      <section className="player-game fade-in mdr-phone">
+        <p>Égalité ! Appuyez quand la TV dit « MOUREZ ! ».</p>
+        <button type="button" className="dt-buzz" onPointerDown={() => void send('eclair', {})}>
+          Appuyer
+        </button>
+      </section>
+    );
+  }
+
   if (pub.phase === 'vote') {
     if (!me.canVote) {
       return (

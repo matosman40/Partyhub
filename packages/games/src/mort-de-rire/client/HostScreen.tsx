@@ -91,6 +91,26 @@ export function MortHost({ publicState, now }: HostViewProps) {
     );
   }
 
+  if (pub.phase === 'eclair' && pub.eclair) {
+    return (
+      <section className="game-host mdr" key={`e-${pub.number}-${pub.duel?.index ?? 0}`}>
+        {head}
+        <h2 className="mdr-prompt">Égalité ! Le plus rapide survit.</h2>
+        <p className={`dt-feu ${pub.eclair.go ? 'is-go' : ''}`} role="status">
+          {pub.eclair.go ? 'MOUREZ !' : 'ATTENDEZ…'}
+        </p>
+        <div className="dt-faces">
+          {pub.eclair.joueurs.map((n) => (
+            <span key={n} className={pub.eclair!.elimines.includes(n) ? 'is-out' : undefined}>
+              <Avatar name={n} size="lg" />
+              {n}
+            </span>
+          ))}
+        </div>
+      </section>
+    );
+  }
+
   const revealing = pub.phase === 'reveal';
   if (pub.kind === 'accusation') {
     return (
@@ -154,6 +174,7 @@ export function MortHost({ publicState, now }: HostViewProps) {
           </li>
         ))}
       </ul>
+      {revealing && pub.eclair?.gagnant && <p className="mdr-rule">⚡ {pub.eclair.gagnant} l’emporte à l’éclair.</p>}
       {!revealing && (
         <>
           <p className="mdr-rule">

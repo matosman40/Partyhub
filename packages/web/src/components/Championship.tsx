@@ -39,7 +39,8 @@ export function replayLabel(lobby: Pick<LobbyView, 'series' | 'championship'>): 
 }
 
 /** Pastille du salon : le réglage avant la première manche, puis la progression du championnat. */
-export function championshipPill(lobby: Pick<LobbyView, 'series' | 'championship'>): string | null {
+export function championshipPill(lobby: Pick<LobbyView, 'series' | 'championship' | 'evening'>): string | null {
+  if (lobby.evening) return `Soirée : jeu ${lobby.evening.played + 1}`;
   if (!hasChampionship(lobby.championship)) return null;
   const series = lobby.series;
   if (!series || series.played === 0 || series.finished)
@@ -133,14 +134,16 @@ function BadgeList({ badges }: { badges: { id: string; icon: string; label: stri
 }
 
 /** Classement cumulé du championnat : rangs de progression, icônes de victoire, équipes et historique. */
-export function ChampionshipPanel({ series }: { series: SeriesView }) {
-  const progress = series.finished
-    ? `Terminé après ${series.played} manche${series.played > 1 ? 's' : ''}`
-    : `Manche ${series.played} sur ${series.length}`;
+export function ChampionshipPanel({ series, evening = false }: { series: SeriesView; evening?: boolean }) {
+  const progress = evening
+    ? `${series.played} jeu${series.played > 1 ? 'x' : ''}`
+    : series.finished
+      ? `Terminé après ${series.played} manche${series.played > 1 ? 's' : ''}`
+      : `Manche ${series.played} sur ${series.length}`;
   return (
     <section className="champ" aria-label="Championnat">
       <header className="champ-head">
-        <h3>Championnat</h3>
+        <h3>{evening ? 'La soirée' : 'Championnat'}</h3>
         <span className="champ-progress">{progress}</span>
       </header>
       {series.champion && (
@@ -197,7 +200,9 @@ export function GameEndPanel({ lobby }: { lobby: LobbyView }) {
       {lobby.lastResult && lobby.lastResult.ranking.length > 0 && (
         <GamePodium result={lobby.lastResult} players={lobby.players} />
       )}
-      {lobby.series && hasChampionship(lobby.championship) && <ChampionshipPanel series={lobby.series} />}
+      {lobby.series && hasChampionship(lobby.championship) && (
+        <ChampionshipPanel series={lobby.series} evening={Boolean(lobby.evening)} />
+      )}
     </aside>
   );
 }

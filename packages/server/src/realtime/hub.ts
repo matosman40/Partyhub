@@ -5,7 +5,9 @@ import {
   actionSchema,
   chatSchema,
   championshipSchema,
+  changeGameSchema,
   configureSchema,
+  eveningSchema,
   defaultCharacterFor,
   deviceKindFromUserAgent,
   handoffClaimSchema,
@@ -364,6 +366,20 @@ export class RealtimeHub {
     socket.on('host:replay', (ack) => {
       if (limited(ack)) return;
       hostCommand(ack, (room) => room.replay());
+    });
+
+    socket.on('host:change-game', (p, ack) => {
+      if (limited(ack)) return;
+      const parsed = changeGameSchema.safeParse(p);
+      if (!parsed.success) return invalid(ack);
+      hostCommand(ack, (room) => room.changeGame(parsed.data.gameId, parsed.data.start === true));
+    });
+
+    socket.on('host:evening', (p, ack) => {
+      if (limited(ack)) return;
+      const parsed = eveningSchema.safeParse(p);
+      if (!parsed.success) return invalid(ack);
+      hostCommand(ack, (room) => room.setEvening(parsed.data.on));
     });
 
     socket.on('host:pause', (p, ack) => {

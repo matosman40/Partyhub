@@ -20,6 +20,7 @@ import {
 import type {
   AvatarInfo,
   AiClient,
+  GameContext,
   GameInfo,
   GameJob,
   GameModule,
@@ -41,6 +42,8 @@ import type {
 import type { Logger } from '../logger.js';
 import { gameInfo } from '../catalog.js';
 import { guestAvatar } from '../avatars.js';
+import { eveningNext } from './evening.js';
+import type { RoomMediaStore } from './media.js';
 import { assignTeams, createSeries, recordGame, seriesFinished, seriesView, type SeriesRecord } from './series.js';
 
 /** Résultat d’une commande sans données particulières. */
@@ -81,6 +84,10 @@ export interface RoomEnv {
   images?: GameImages;
   /** Raison pour laquelle aucune partie ne peut démarrer (mise à jour demandée), ou null. */
   startBlocked?: () => string | null;
+  /** Jeu disponible, avec les réglages de l’administration. Sert à changer de jeu dans la même salle. */
+  findGame?: (gameId: string) => GameModule | undefined;
+  /** Photos et sons envoyés pendant les parties, gardés en mémoire. */
+  media?: RoomMediaStore;
 }
 
 export interface RoomHooks {
@@ -99,6 +106,8 @@ export interface RoomOptions {
   practice: boolean;
   /** Décor du plateau, pour les salons qui en ont un. */
   theme?: ThemeId;
+  /** Mode Soirée : les jeux s’enchaînent dans la même salle. */
+  evening?: boolean;
 }
 
 const MAX_SEEN_COMMANDS = 200;
@@ -167,11 +176,13 @@ export class Room {
   private running: { id: string; controller: AbortController } | null = null;
   /** Dernier travail terminé : un identifiant déjà traité n’est jamais relancé. */
   private finishedJobId: string | null = null;
-  private readonly ctx: import('@partyhub/shared').GameContext;
+  private ctx: GameContext;
+  /** Jeux terminés depuis le début du mode Soirée ; null hors de ce mode. */
+  private evening: string[] | null = null;
 
   constructor(
     readonly code: string,
-    readonly module: GameModule,
+    public module: GameModule,
     private readonly env: RoomEnv,
     private readonly hooks: RoomHooks,
     options: RoomOptions = { practice: false },
@@ -182,7 +193,15 @@ export class Room {
     this.settings = { ...(module.defaultSettings as Record<string, unknown>) };
     this.grille = module.manifest.id === PLATEAU_TEST_ID ? creerGrille({ theme: options.theme }) : null;
 
-    this.ctx = {
+    if (options.evening) this.evening = [];
+    this.ctx = this.contextFor(module);
+    this.state = module.initialize(this.settings, [], this.ctx);
+  }
+
+  /** Accès donnés à un jeu : ses données de profil sont les siennes, le reste est celui de la salle. */
+  private contextFor(module: GameModule): GameContext {
+    const { env } = this;
+    return {
       now: () => this.clock(),
       random: () => this.env.random(),
       schedule: (key, ms) => this.schedule(key, ms),
@@ -191,8 +210,8 @@ export class Room {
       ...(env.ai ? { ai: env.ai } : {}),
       ...(env.gameData ? { profileData: env.gameData(module.manifest.id) } : {}),
       ...(env.images?.available() ? { images: env.images } : {}),
+      ...(env.media ? { media: env.media.forRoom(this.id) } : {}),
     };
-    this.state = module.initialize(this.settings, [], this.ctx);
   }
 
   // ---------------------------------------------------------------------------
@@ -345,6 +364,12 @@ export class Room {
       series: seriesView(this.series),
       lastResult: this.lastResult,
       grille: this.grille,
+      evening: this.evening
+        ? {
+            played: this.evening.length,
+            next: eveningNext(this.evening, this.players.size, (id) => this.env.findGame?.(id)),
+          }
+        : null,
     };
   }
 
@@ -774,6 +799,50 @@ export class Room {
   }
 
   /**
+   * Change de jeu sans changer de salle : les joueurs gardent leur place, leur téléphone et leurs points de
+   * championnat. `start` lance la partie aussitôt.
+   */
+  changeGame(gameId: string, start = false): Outcome {
+    if (this.status === 'in_game') return { ok: false, error: 'Terminez d’abord la partie en cours.' };
+    const module = this.env.findGame?.(gameId);
+    if (!module) return { ok: false, error: 'Ce jeu n’est pas disponible.' };
+    const { minPlayers, maxPlayers, name } = module.manifest;
+    if (this.players.size > maxPlayers) return { ok: false, error: `${name} se joue à ${maxPlayers} au maximum.` };
+    if (start && this.players.size < minPlayers)
+      return { ok: false, error: `${name} se joue à ${minPlayers} au minimum.` };
+    this.clearTimers();
+    this.module = module;
+    this.ctx = this.contextFor(module);
+    this.settings = { ...(module.defaultSettings as Record<string, unknown>) };
+    this.grille = null;
+    this.status = 'waiting';
+    this.state = module.initialize(this.settings, this.playerRefs(), this.ctx);
+    if (seriesFinished(this.series)) this.series = createSeries(this.series.length, this.series.teamCount);
+    this.refreshStatus();
+    if (start) return this.start();
+    this.touch();
+    this.hooks.onChange(this);
+    return { ok: true };
+  }
+
+  /** Ouvre le mode Soirée (classement remis à zéro), ou le termine : le premier du classement a gagné la soirée. */
+  setEvening(on: boolean): Outcome {
+    if (this.status === 'in_game') return { ok: false, error: 'Terminez d’abord la partie en cours.' };
+    if (on === (this.evening !== null)) return { ok: true };
+    if (on) {
+      this.evening = [];
+      this.series = createSeries(1, this.series.teamCount);
+      this.refreshTeams();
+    } else {
+      this.evening = null;
+      this.series.length = Math.max(1, this.series.games.length);
+    }
+    this.touch();
+    this.hooks.onChange(this);
+    return { ok: true };
+  }
+
+  /**
    * Action de l’écran principal (ex. « générer des personnages ») : elle n’est attribuée à aucun joueur.
    * Le schéma déclaré par le jeu valide le payload, comme pour les actions des joueurs.
    */
@@ -933,6 +1002,11 @@ export class Room {
       game,
       ranking: ranking.map((e) => ({ playerId: e.playerId, name: e.name, points: e.points, rank: e.rank })),
     };
+    if (this.evening) {
+      this.evening.push(this.module.manifest.id);
+      // Une soirée n’a pas de dernière manche : il en reste toujours une, jusqu’à « Terminer la soirée ».
+      this.series.length = this.series.games.length + 2;
+    }
     if (!seriesFinished(this.series)) recordGame(this.series, game, ranking);
   }
 
@@ -1060,5 +1134,6 @@ export class Room {
   destroy(): void {
     this.clearTimers();
     for (const p of this.players.values()) this.clearGrace(p);
+    this.env.media?.clear(this.id);
   }
 }

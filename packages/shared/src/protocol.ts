@@ -158,7 +158,24 @@ export interface VoiceEvent {
   voiceId: string;
 }
 
+/** Jeu proposé par le mode Soirée. */
+export interface EveningPick {
+  id: string;
+  name: string;
+  icon: string;
+}
+
+/** Mode Soirée : des jeux qui s’enchaînent dans la même salle, avec un seul classement. */
+export interface EveningView {
+  /** Jeux terminés depuis le début de la soirée. */
+  played: number;
+  /** Suite proposée, le meilleur choix d’abord. Vide si aucun autre jeu ne convient au nombre de joueurs. */
+  next: EveningPick[];
+}
+
 export interface LobbyView {
+  /** Mode Soirée en cours, sinon absent ou null. */
+  evening?: EveningView | null;
   code: string;
   status: RoomStatus;
   /** Vrai pendant une pause de l’écran principal : l’horloge de la partie est figée. */
@@ -273,6 +290,10 @@ export interface ClientToServerEvents {
   'host:next': (ack: Ack) => void;
   'host:end': (ack: Ack) => void;
   'host:replay': (ack: Ack) => void;
+  /** Change de jeu dans la même salle : mêmes joueurs, même classement. `start` lance la partie aussitôt. */
+  'host:change-game': (p: { gameId: string; start?: boolean }, ack: Ack) => void;
+  /** Ouvre le mode Soirée, ou le termine : le classement devient définitif. */
+  'host:evening': (p: { on: boolean }, ack: Ack) => void;
   /** Met la partie en pause (décomptes, robots et actions des joueurs suspendus), ou la reprend. */
   'host:pause': (p: { paused: boolean }, ack: Ack) => void;
   'host:kick': (p: { playerId: string }, ack: Ack) => void;

@@ -1,3 +1,4 @@
+import { Minuit, SuiteSoiree } from '../components/Soiree.js';
 import { Suspense, lazy, useEffect, useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { ChampionshipSettings, ChatMessage, HostRoomView } from '@partyhub/shared';
@@ -125,7 +126,9 @@ export function TvPage() {
 
   // Musique de la salle : salon, partie (selon le jeu), résultats. En pause, tout se tait.
   const music = musicForRoom(view?.lobby.status, view?.lobby.game.id, view?.lobby.game.category);
-  useMusicSlot(view?.lobby.paused ? null : music.slot, music.file);
+  // Pendant qu’un cri est rejoué, la musique se tait aussi.
+  const listening = phaseOf(view?.game?.public) === 'ecoute';
+  useMusicSlot(view?.lobby.paused || listening ? null : music.slot, music.file);
   // Sons du jeu importé (paquet) : bruitages et musique de partie pendant la partie.
   usePackageSounds(view?.lobby.game.id ?? null, view?.lobby.status === 'in_game');
   // Bruitages de partie (début, bilan, fin) : tous les jeux qui annoncent leur étape en profitent.
@@ -231,6 +234,17 @@ export function TvPage() {
     else if (event === 'host:next') socket.emit('host:next', done);
     else if (event === 'host:end') socket.emit('host:end', done);
     else socket.emit('host:replay', done);
+  }
+
+  /** Jeu suivant de la soirée, dans la même salle : il démarre aussitôt. */
+  function changeGame(gameId: string) {
+    if (!canSend(socket, setError)) return;
+    socket.emit('host:change-game', { gameId, start: true }, (res) => setError(res.ok ? null : res.error));
+  }
+
+  function setEvening(on: boolean) {
+    if (!canSend(socket, setError)) return;
+    socket.emit('host:evening', { on }, (res) => setError(res.ok ? null : res.error));
   }
 
   /** Met la partie en pause ou la reprend : les décomptes, les robots et les actions des joueurs suivent. */
@@ -394,7 +408,16 @@ export function TvPage() {
         </DrawerSection>
       )}
 
-      {inLobby && (
+      {!lobby.evening && lobby.status !== 'in_game' && (
+        <DrawerSection title="Mode Soirée">
+          <p className="muted small">Les jeux s’enchaînent dans cette salle, avec un seul classement.</p>
+          <button type="button" className="btn small" onClick={() => setEvening(true)}>
+            Activer le mode Soirée
+          </button>
+        </DrawerSection>
+      )}
+
+      {inLobby && !lobby.evening && (
         <DrawerSection title="Championnat">
           <ChampionshipSettingsForm value={lobby.championship} onChange={setChampionship} />
         </DrawerSection>
@@ -500,6 +523,12 @@ export function TvPage() {
                 </p>
               )}
 
+              <Minuit
+                evening={Boolean(lobby.evening)}
+                onLastMinute={() => {
+                  if (lobby.status === 'in_game' && !lobby.paused) setPause(true);
+                }}
+              />
               {pill && <p className="champ-pill">{pill}</p>}
               {inLobby ? (
                 <TvLobby
@@ -544,7 +573,7 @@ export function TvPage() {
                   )}
 
                   <div
-                    className={`stage-bar${active ? ' is-visible' : ''}`}
+                    className={`stage-bar${active || (lobby.status === 'ended' && lobby.evening) ? ' is-visible' : ''}`}
                     onFocus={() => setBarFocused(true)}
                     onBlur={() => setBarFocused(false)}
                   >
@@ -561,7 +590,15 @@ export function TvPage() {
                         </button>
                       </>
                     )}
-                    {lobby.status === 'ended' && (
+                    {lobby.status === 'ended' && lobby.evening && (
+                      <SuiteSoiree
+                        evening={lobby.evening}
+                        onPick={changeGame}
+                        onReplay={() => emitAck('host:replay')}
+                        onEnd={() => setEvening(false)}
+                      />
+                    )}
+                    {lobby.status === 'ended' && !lobby.evening && (
                       <>
                         <button type="button" className="btn primary" onClick={() => emitAck('host:replay')}>
                           {replayLabel(lobby)}

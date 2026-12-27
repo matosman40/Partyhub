@@ -66,7 +66,18 @@ export interface GameImages {
   list(kind: GameImageKind, tag: string): GameImage[];
 }
 
+/**
+ * Photos et sons envoyés par les joueurs pendant une partie. Ils restent en mémoire, le temps de la salle : rien n’est
+ * écrit sur le disque. L’état du jeu ne garde que l’adresse, pour ne pas renvoyer l’image à chaque diffusion.
+ */
+export interface RoomMedia {
+  /** Garde une image ou un son (data URL) et renvoie son adresse, ou null si le contenu est refusé. */
+  put(dataUrl: string): string | null;
+}
+
 export interface GameContext {
+  /** Photos et sons de la salle. Absent quand la salle ne peut pas en garder. */
+  media?: RoomMedia;
   /** Données par profil pour ce jeu (voir `ProfileDataStore`). */
   profileData?: ProfileDataStore;
   /** Images générées par un fournisseur (portraits, fonds). Absent si aucun fournisseur d’images n’est configuré. */
