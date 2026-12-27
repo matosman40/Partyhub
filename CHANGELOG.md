@@ -4,6 +4,12 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.22.2] - 2026-12-27
+
+### Corrigé
+
+- Salon à la télécommande : la première sélection est de nouveau « Lancer la partie ». Le bouton du certificat passe tout en bas.
+
 ## [0.22.1] - 2026-12-27
 
 ### Corrigé
