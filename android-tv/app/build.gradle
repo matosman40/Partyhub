@@ -1,0 +1,47 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Signature : clé fournie par l'environnement (voir le workflow « Application Android TV »).
+def keystore = System.getenv('TV_KEYSTORE_FILE')
+
+android {
+    namespace 'fr.matosman40.partyhub.tv'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'fr.matosman40.partyhub.tv'
+        minSdk 23
+        targetSdk 35
+        versionCode 10000
+        versionName '1.0.0'
+    }
+
+    signingConfigs {
+        if (keystore) {
+            release {
+                storeFile file(keystore)
+                storePassword System.getenv('TV_KEYSTORE_PASSWORD')
+                keyAlias 'partyhub-tv'
+                keyPassword System.getenv('TV_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keystore) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+
+    lint {
+        // Application installée hors du Play Store : ces deux règles ne la concernent pas.
+        disable 'OldTargetApi', 'GoogleAppIndexingWarning'
+    }
+}
