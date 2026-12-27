@@ -11,6 +11,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 - Salon : l’écran n’affiche plus qu’un seul QR code, celui du jeu. Avec deux codes côte à côte, le téléphone pouvait ouvrir la page du certificat à chaque scan. Le code du certificat s’affiche à la demande, à la place de l’autre.
 - Page du certificat : elle ramène au jeu, et reconnaît un téléphone où le certificat est déjà installé.
 - Rappel du certificat : il passe sous le formulaire, se ferme pour de bon, et ne bloque jamais l’entrée dans une salle.
+- Télécommande : après « Jouer », la flèche bas parcourt les jeux au lieu de revenir sur « Lancer la soirée ».
 
 ## [0.22.0] - 2026-12-27
 

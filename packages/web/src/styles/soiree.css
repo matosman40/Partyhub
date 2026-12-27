@@ -1444,3 +1444,8 @@ body:has(.control-dock) .music-toggle {
     height: 150px;
   }
 }
+
+/* Repère de départ pour la télécommande, pas un bouton : pas de cadre. */
+#catalog-title:focus {
+  outline: none;
+}
