@@ -200,7 +200,9 @@
     style.textContent =
       ':focus{outline:4px solid #ffd43b!important;outline-offset:3px!important;' +
       'box-shadow:0 0 0 8px rgba(20,18,46,.85)!important}' +
-      'label:has(>input:is([type=checkbox],[type=radio]):focus){outline:4px solid #ffd43b;outline-offset:3px}';
+      'label:has(>input:is([type=checkbox],[type=radio]):focus){outline:4px solid #ffd43b;outline-offset:3px}' +
+      // Réponses soumises au vote : lisibles depuis le canapé.
+      '.recipe-options li,.recipe-results li{font-size:clamp(1.5rem,2.4vw,2.6rem)!important;line-height:1.35}';
     (document.head || document.documentElement).appendChild(style);
   }
 

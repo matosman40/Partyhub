@@ -89,7 +89,7 @@ jobs:
           PARTYHUB_HOST=10.0.2.2 BUILTIN_GAMES=on docker compose up -d --wait
       - name: Outils de contrôle
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq zbar-tools
+          sudo apt-get update -qq && sudo apt-get install -y -qq zbar-tools imagemagick
           pip install --quiet playwright && playwright install --with-deps chromium
       - name: Activer KVM
         run: |
@@ -104,6 +104,11 @@ jobs:
           profile: tv_1080p
           disable-animations: true
           script: python3 android-tv/test/essai_emulateur.py sortie/PartyHub-TV.apk captures
+      - name: Planche des captures dans le journal (base64)
+        if: always()
+        run: |
+          montage captures/[0-9]*.png -tile 3x -geometry 560x315+4+4 -quality 45 planche.jpg
+          echo "PLANCHE-DEBUT"; base64 -w 200 planche.jpg; echo "PLANCHE-FIN"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -59,6 +59,8 @@ def qr_url(timeout: int) -> str:
     end = time.time() + timeout
     while time.time() < end:
         path = shot("salle")
+        if step > 9:
+            break
         text = subprocess.run(["zbarimg", "-q", "--raw", str(path)], capture_output=True, text=True).stdout.strip()
         if text:
             return text
