@@ -50,6 +50,8 @@ def ensure_profile(page, name: str) -> None:
     if field.count() and field.is_visible():
         field.fill(name)
         page.get_by_role("button", name="Continuer").click()
+        # Le profil est créé quand le formulaire disparaît : partir avant annulerait la demande.
+        field.wait_for(state="detached", timeout=15000)
         page.wait_for_load_state("networkidle")
 
 
