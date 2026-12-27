@@ -194,6 +194,14 @@ export const clientViews: Record<string, GameClientViews> = {
     ]);
     return { Settings: TourneeSettingsForm, Host: TourneeHost, Player: TourneePlayer };
   }),
+  'zero-dignite': lazyViews(async () => {
+    const [{ DigniteHost }, { DignitePlayer }, { DigniteSettingsForm }] = await Promise.all([
+      import('../zero-dignite/client/HostScreen.js'),
+      import('../zero-dignite/client/PlayerScreen.js'),
+      import('../zero-dignite/client/Settings.js'),
+    ]);
+    return { Settings: DigniteSettingsForm, Host: DigniteHost, Player: DignitePlayer };
+  }),
   'mort-de-rire': lazyViews(async () => {
     const [{ MortHost }, { MortPlayer }] = await Promise.all([
       import('../mort-de-rire/client/HostScreen.js'),

@@ -4,6 +4,14 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.24.0] - 2026-12-27
+
+### Ajouté
+
+- Zéro Dignité (nouveau jeu, 3 à 10 joueurs, réservé aux adultes) : cinq épreuves sans rien à écrire. Aveu anonyme, dilemme infâme, enchère de la honte, vrai ou mytho, et concours de vacheries.
+- Zéro Dignité : les réponses des aveux restent sur le serveur, seul le total s’affiche. Refuser une épreuve ne coûte aucun point.
+- Mode Soirée et accueil « Ce soir » : Zéro Dignité rejoint la sélection.
+
 ## [0.23.0] - 2026-12-27
 
 ### Ajouté

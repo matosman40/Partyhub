@@ -1,0 +1,308 @@
+{
+  "aveux": [
+    "Avez-vous déjà fait semblant de jouir ? Ou de trouver ça bien, au moins ?",
+    "Avez-vous déjà couché avec quelqu’un dont le prénom vous échappe encore ?",
+    "Avez-vous déjà fait l’amour en pensant à quelqu’un d’autre ? Ou aux courses ?",
+    "Avez-vous déjà envoyé une photo nue ? Bien cadrée, on espère ?",
+    "Avez-vous déjà été surpris en plein acte par un parent, un enfant ou un livreur ?",
+    "Avez-vous déjà simulé une migraine pour finir une série ?",
+    "Avez-vous déjà fouillé le tiroir de la table de nuit chez quelqu’un d’autre ?",
+    "Avez-vous déjà fait l’amour dans une voiture trop petite pour ça ?",
+    "Avez-vous déjà lâché un pet pendant l’amour, et accusé le matelas ?",
+    "Avez-vous déjà remis le slip de la veille ? À l’envers, donc propre ?",
+    "Avez-vous déjà fait pipi dans un lavabo ? Celui d’un ami, peut-être ?",
+    "Avez-vous déjà vomi dans un sac à main, un tiroir ou une chaussure ?",
+    "Avez-vous déjà accusé le chien d’une odeur dont vous étiez l’auteur ?",
+    "Avez-vous déjà bouché les toilettes chez quelqu’un, puis quitté la soirée ?",
+    "Avez-vous déjà fait caca dehors, dans l’urgence et sans dignité ?",
+    "Avez-vous déjà uriné sous la douche cette semaine ?",
+    "Avez-vous déjà embrassé deux personnes différentes le même soir ?",
+    "Avez-vous déjà couché avec l’ex d’un ami, sans jamais le lui dire ?",
+    "Avez-vous déjà eu envie de quelqu’un présent dans cette pièce ? Votre moitié ne compte pas.",
+    "Avez-vous déjà rêvé très fort d’un membre de votre belle-famille ?",
+    "Avez-vous déjà fait l’amour chez vos beaux-parents, avec eux derrière la cloison ?",
+    "Avez-vous déjà regardé un film cochon au travail ?",
+    "Avez-vous déjà oublié de couper le micro en réunion, aux toilettes ?",
+    "Avez-vous déjà menti sur votre nombre de conquêtes ? Dans un sens ou dans l’autre ?",
+    "Avez-vous déjà stalké un ex jusqu’à ses photos de vacances de 2014 ?",
+    "Avez-vous déjà gardé une photo compromettante d’un ex, « au cas où » ?",
+    "Avez-vous déjà utilisé un légume autrement qu’en cuisine ?",
+    "Avez-vous déjà simulé un appel urgent pour fuir un lit ?",
+    "Avez-vous déjà souhaité la mort d’un voisin ? Avec un plan ?",
+    "Avez-vous déjà ri à un enterrement ? Fort ?",
+    "Avez-vous déjà calculé ce que vous toucheriez à la mort d’un proche ?",
+    "Avez-vous déjà offert un cadeau que vous aviez reçu, à la personne qui vous l’avait offert ?",
+    "Avez-vous déjà craché dans un plat ? Ou eu très envie de le faire ?",
+    "Avez-vous déjà fait un test après une nuit, en promettant de devenir quelqu’un de bien ?",
+    "Avez-vous déjà été mis à la porte d’un lit avant l’aube ?",
+    "Avez-vous déjà dit le mauvais prénom au pire moment ?",
+    "Avez-vous déjà essayé une position vue en ligne, et fini avec un tour de reins ?",
+    "Avez-vous déjà trouvé le bébé d’un ami franchement laid ?"
+  ],
+  "dilemmes": [
+    {
+      "a": "Un orgasme à chaque éternuement, en réunion",
+      "b": "Plus jamais d’orgasme, mais la fibre gratuite à vie"
+    },
+    {
+      "a": "Votre historique internet lu à votre mariage",
+      "b": "Votre historique internet lu à votre enterrement"
+    },
+    {
+      "a": "Entendre vos parents faire l’amour chaque soir",
+      "b": "Qu’ils vous entendent, et mettent une note"
+    },
+    {
+      "a": "Coucher avec votre pire ex",
+      "b": "Partir une semaine en camping avec ses parents"
+    },
+    {
+      "a": "Sentir le fromage pendant l’amour",
+      "b": "Entendre « La danse des canards » pendant l’amour"
+    },
+    {
+      "a": "Un pet sonore à chaque baiser",
+      "b": "Un rot sonore à chaque « je t’aime »"
+    },
+    {
+      "a": "Envoyer un nu à votre patron",
+      "b": "Recevoir un nu de votre patron"
+    },
+    {
+      "a": "Mourir sur les toilettes, porte ouverte",
+      "b": "Mourir au lit, avec la mauvaise personne"
+    },
+    {
+      "a": "Six mois sans sexe",
+      "b": "Six mois sans téléphone"
+    },
+    {
+      "a": "Une nuit avec le plus moche de vos ex, sobre",
+      "b": "Une nuit avec le plus beau, dans son vomi"
+    },
+    {
+      "a": "Lécher la barre du métro",
+      "b": "Lécher l’orteil du voisin de table"
+    },
+    {
+      "a": "Que votre moitié lise vos messages",
+      "b": "Que votre mère lise vos messages"
+    },
+    {
+      "a": "Un sexe qui parle",
+      "b": "Des fesses qui chantent faux"
+    },
+    {
+      "a": "Être nu devant vos collègues",
+      "b": "Voir tous vos collègues nus, chaque lundi"
+    },
+    {
+      "a": "Vos ébats racontés par un commentateur de foot",
+      "b": "Vos ébats notés sur internet, avec photos du lit"
+    },
+    {
+      "a": "Une sextape qui fuite",
+      "b": "Vos recherches santé qui fuitent"
+    },
+    {
+      "a": "Porter le slip d’un inconnu, encore tiède",
+      "b": "Prêter le vôtre, et le récupérer"
+    },
+    {
+      "a": "Coucher avec un fantôme bavard",
+      "b": "Coucher avec un vivant qui ronfle pendant"
+    },
+    {
+      "a": "Faire l’amour sous le portrait de votre grand-mère",
+      "b": "Faire l’amour pendant que le chat vous fixe"
+    },
+    {
+      "a": "Vomir sur votre rendez-vous",
+      "b": "Que votre rendez-vous vous vomisse dessus, et veuille continuer"
+    },
+    {
+      "a": "Une vie sexuelle de moine, riche",
+      "b": "Une vie sexuelle de folie, fauché"
+    },
+    {
+      "a": "Gémir à chaque bouchée au restaurant",
+      "b": "Applaudir à chaque fin d’ébat, toute votre vie"
+    },
+    {
+      "a": "Un tatouage du visage de votre ex sur la fesse",
+      "b": "Le visage de votre belle-mère sur l’autre"
+    },
+    {
+      "a": "Perdre vos dents à chaque baiser",
+      "b": "Perdre vos cheveux à chaque ébat"
+    },
+    {
+      "a": "Être enterré avec votre pire ex",
+      "b": "Être incinéré, et que votre ex garde l’urne aux toilettes"
+    },
+    {
+      "a": "Un plan à trois avec un couple d’amis",
+      "b": "Un week-end de randonnée avec ce même couple"
+    },
+    {
+      "a": "Que tout le monde sache quand vous avez envie",
+      "b": "Que personne ne vous croie jamais"
+    },
+    {
+      "a": "Embrasser quelqu’un qui sort d’un kebab",
+      "b": "Embrasser quelqu’un qui sort des toilettes, sans bruit d’eau"
+    },
+    {
+      "a": "Votre pire coup vous note en public",
+      "b": "Vous notez votre moitié en public"
+    },
+    {
+      "a": "Dix ans de prison pour un crime idiot",
+      "b": "Dix ans de vie avec le premier que vous avez embrassé"
+    }
+  ],
+  "gages": [
+    "Simulez l’orgasme d’une personne très polie, qui ne veut pas déranger les voisins.",
+    "Lisez votre dernier SMS comme si c’était une réplique de film cochon.",
+    "Faites une déclaration torride à un objet de la pièce. Nommez ses qualités.",
+    "Mimez votre pire coup. Le groupe doit deviner ce qui a mal tourné.",
+    "Racontez votre première fois comme un commentateur de foot.",
+    "Faites une danse lascive contre un mur. Le mur n’a rien demandé, restez élégant.",
+    "Imitez le visage que vous faites au pire moment. Tenez dix secondes.",
+    "Vendez vos fesses comme un agent immobilier : surface, exposition, travaux à prévoir.",
+    "Lisez trois recherches de votre historique, choisies par vous. Personne ne croira que ce sont les pires.",
+    "Appelez votre slip par son prénom et présentez-le au groupe. Sans le montrer.",
+    "Improvisez la petite annonce de votre vie sexuelle, façon voiture d’occasion.",
+    "Laissez le groupe écrire votre statut de messagerie. Vous le gardez jusqu’à demain.",
+    "Refaites votre pire râteau, en jouant les deux rôles.",
+    "Imitez un membre de votre belle-famille en pleine action. Sans nommer personne.",
+    "Faites l’éloge funèbre de votre libido.",
+    "Chantez une berceuse avec la voix d’un téléphone rose.",
+    "Marchez comme au lendemain d’une nuit réussie. Puis d’une nuit catastrophique.",
+    "Donnez une note sur dix à votre dernière performance au lit. Argumentez.",
+    "Demandez pardon à vos toilettes pour ce qu’elles ont vécu.",
+    "Décrivez votre voisin de gauche comme un plat au restaurant.",
+    "Faites un strip-tease d’un seul accessoire : montre, chaussette ou lunettes. Faites durer.",
+    "Imitez un rapport entre deux animaux choisis par le groupe. Uniquement le son.",
+    "Montrez votre pire selfie. Celui que vous n’avez jamais osé supprimer.",
+    "Lisez la notice d’un produit de la pièce avec une voix à faire rougir un prêtre.",
+    "Rejouez une dispute de couple au sujet d’un pet. Vous défendez le pet.",
+    "Mimez une prise de sang… avec la tête que vous faites au lit.",
+    "Annoncez à votre mère imaginaire que vous tournez dans des films pour adultes.",
+    "Faites deviner une position avec deux doigts. Personne ne vous juge. Si, un peu.",
+    "Racontez votre pire gueule de bois, comme un documentaire animalier.",
+    "Faites un discours de remerciement pour le prix du pire coup de l’année."
+  ],
+  "mythos": [
+    "La fois où vous avez été surpris tout nu",
+    "Votre pire coup d’un soir",
+    "L’endroit le plus bizarre où vous avez fait l’amour",
+    "La fois où votre ventre vous a trahi en public",
+    "Votre réveil le plus honteux",
+    "La pire chose trouvée dans le lit de quelqu’un",
+    "Le message coquin parti à la mauvaise personne",
+    "Votre pire vomi en société",
+    "La fois où vous avez failli finir en garde à vue",
+    "Ce que vos voisins ont entendu",
+    "Votre pire mensonge pour quitter un lit",
+    "La fois où un animal a tout gâché",
+    "Le rendez-vous qui a fini aux urgences",
+    "La pire phrase entendue pendant l’amour",
+    "Ce que vous avez vraiment fait au dernier réveillon",
+    "Votre plus grosse honte devant la belle-famille",
+    "La fois où vous avez embrassé la mauvaise personne",
+    "Le pire accident de toilettes chez des amis",
+    "Un fantasme ridicule, mais tenace",
+    "La fois où vous vous êtes enfui par la fenêtre",
+    "Le sous-vêtement que vous n’avez jamais récupéré",
+    "Votre pire enterrement",
+    "La vengeance dont vous êtes encore fier",
+    "La fois où l’alcool a pris une décision à votre place",
+    "Ce qu’un médecin a vu et n’oubliera pas",
+    "Votre pire massage",
+    "La fois où vous avez payé pour qu’on se taise",
+    "Un vol idiot dont vous êtes l’auteur"
+  ],
+  "vannes": [
+    "{nom} fait l’amour comme on monte un meuble suédois : sans notice, et il reste des pièces.",
+    "Même le vibreur du téléphone de {nom} demande à être laissé tranquille.",
+    "{nom} a tellement peu de dignité que même ses ex ont honte par procuration.",
+    "Le lit de {nom} est classé zone sinistrée. Par manque d’activité.",
+    "{nom} au lit, c’est comme un orage : du bruit, trente secondes, et tout le monde est déçu.",
+    "Si {nom} était un préservatif, ce serait le modèle périmé au fond du portefeuille.",
+    "{nom} a déjà vomi dans plus d’endroits qu’il n’y a de communes en France.",
+    "La libido de {nom} est comme la fibre : annoncée partout, jamais arrivée.",
+    "Quand {nom} se déshabille, même la lumière préfère s’éteindre.",
+    "{nom} embrasse comme un aspirateur qui aurait des regrets.",
+    "Les ex de {nom} ont un groupe de discussion. Il s’appelle « Rescapés ».",
+    "{nom} donne tellement envie qu’on a inventé la migraine.",
+    "Le slip de {nom} a vu des choses. Il a demandé une cellule psychologique.",
+    "À l’enterrement de {nom}, il faudra payer les gens. Et ils négocieront.",
+    "{nom} a le charme d’une aire d’autoroute à quatre heures du matin.",
+    "{nom} pète et regarde le chien. {nom} n’a pas de chien.",
+    "On a retrouvé la dignité de {nom}. Elle ne veut pas rentrer.",
+    "{nom} fait des préliminaires comme des conditions générales : on saute à la fin.",
+    "Le meilleur coup de {nom} reste un coup de soleil.",
+    "Quand {nom} dit « ça ne m’arrive jamais », ça arrive depuis 2009.",
+    "{nom} est la raison pour laquelle on lave les poignées de porte.",
+    "{nom} a le corps d’un dieu. Un petit dieu, oublié, dont le temple a pris l’eau.",
+    "Le foie de {nom} a demandé l’asile politique.",
+    "Faire l’amour avec {nom}, c’est un peu comme la mort : rapide, froid, et on n’en parle pas à table.",
+    "{nom} a tellement traîné au bar que le tabouret a gardé la forme.",
+    "{nom} n’a pas de défauts. {nom} a des options non remboursables.",
+    "Même un moustique hésite avant de piquer {nom}. Et il finit ivre.",
+    "La vie sexuelle de {nom} tiendrait dans un haïku. Triste.",
+    "{nom} a le réflexe d’un paresseux et l’haleine de son dîner.",
+    "Si le ridicule tuait, {nom} aurait déjà une concession à perpétuité.",
+    "{nom} est un très bon coup… de vieux.",
+    "Quand {nom} fait du charme, les gens appellent un médecin.",
+    "Les toilettes de {nom} ont porté plainte. Le lavabo témoigne.",
+    "{nom} finit toujours les soirées à genoux. Devant la cuvette.",
+    "Un plan à trois avec {nom} ? Les deux autres partiraient ensemble.",
+    "{nom} fait semblant de dormir. Son partenaire aussi. Ça dure depuis des années.",
+    "Le site de rencontre a remboursé tous ceux qui ont croisé {nom}.",
+    "{nom} croit que le point G est une sortie d’autoroute.",
+    "{nom} simule si mal que les voisins ont envoyé des fleurs.",
+    "Le testament de {nom} tient en trois mots : « Effacez mon historique ».",
+    "{nom} transpire du gras de kebab et de la confiance en soi.",
+    "On ne dit plus « raté ». On dit « à la {nom} ».",
+    "{nom} a déjà été largué par une boîte vocale.",
+    "Le parfum de {nom}, c’est lendemain de fête, avec une note de regret.",
+    "{nom} a un visage fait pour la radio, et une voix faite pour le mime.",
+    "Dans le noir, {nom} est irrésistible. Dans le noir complet. Et ailleurs.",
+    "Le matelas de {nom} a plus d’expérience que {nom}.",
+    "{nom} ira en enfer. Le diable a déjà posé un congé."
+  ],
+  "repliques": {
+    "aveu": [
+      "Personne ne saura qui. Moi, si.",
+      "Avouez tout. Votre téléphone est muet comme une tombe.",
+      "La vérité, rien que la vérité, et surtout la sale."
+    ],
+    "dos": [
+      "Vous croyez vous connaître ? Voyons ça.",
+      "On va savoir qui écoute, et qui fait semblant.",
+      "Un choix impossible. Donc parfait."
+    ],
+    "enchere": [
+      "Tout le monde a un prix. Le vôtre est bas.",
+      "Le moins cher y passe. C’est le marché.",
+      "Combien vaut votre honneur ? Soyez réalistes."
+    ],
+    "mytho": [
+      "Racontez-nous une horreur. Vraie ou fausse, je prends.",
+      "Regardez-nous dans les yeux, et mentez bien.",
+      "Les meilleurs menteurs font les meilleurs veufs."
+    ],
+    "vanne": [
+      "Choisissez votre arme. Visez l’ego.",
+      "On ne frappe pas un ami à terre. On prend une photo.",
+      "C’est gratuit, c’est méchant, c’est de l’amour."
+    ],
+    "final": [
+      "La dignité est morte ce soir. Belle cérémonie.",
+      "J’en ai vu, des cadavres. Jamais d’aussi fiers.",
+      "Demain, vous aurez honte. Ce soir, buvez de l’eau."
+    ]
+  }
+}

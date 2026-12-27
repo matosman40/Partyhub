@@ -8,6 +8,7 @@ export const EVENING_ORDER = [
   'derniere-tournee',
   'mort-de-rire',
   'karaoke',
+  'zero-dignite',
   'bombes-party',
   'humour-noir',
   'derniere-tournee',

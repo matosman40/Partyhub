@@ -1268,6 +1268,12 @@ const SCENES: Record<string, Scene> = {
     [1240, 0.8],
     [1450, 1],
   ]),
+  'zero-dignite': cimetiere(420, [
+    [760, 0.9],
+    [1010, 1.1],
+    [1300, 0.8],
+    [1480, 1],
+  ]),
   'mort-de-rire': cimetiere(1230, [
     [180, 1.1],
     [390, 0.8],
