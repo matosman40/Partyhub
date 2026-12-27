@@ -41,7 +41,8 @@ pas installé.
 Avec le SDK Android 35, Java 17 et Gradle 8.11 : `cd android-tv && gradle assembleRelease`.
 
 Le workflow **Application Android TV** compile l'APK et l'essaie sur un émulateur à chaque changement de ce dossier. Pour
-publier : augmentez `versionCode` et `versionName` dans `app/build.gradle`, fusionnez, puis poussez le tag `tv-vX.Y.Z`.
+publier : augmentez `versionCode` et `versionName` dans `app/build.gradle`, puis fusionnez dans `main`. La release
+`tv-vX.Y.Z` est créée une fois l'essai réussi.
 
 ### Clé de signature
 

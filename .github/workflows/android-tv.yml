@@ -1,5 +1,5 @@
 # Application Android TV : compile l'APK, l'essaie sur un émulateur Android TV avec un vrai PartyHub en HTTPS
-# et de vrais navigateurs de téléphone, puis publie la release quand un tag tv-vX.Y.Z est poussé.
+# et de vrais navigateurs de téléphone, puis, sur main, publie la release tv-vX.Y.Z si cette version ne l'est pas encore.
 #
 # Signature : secrets TV_KEYSTORE_BASE64 et TV_KEYSTORE_PASSWORD (voir android-tv/README.md). Sans eux, une clé
 # temporaire est créée : l'APK s'installe, mais une version suivante demandera de désinstaller la précédente.
@@ -8,7 +8,6 @@ name: Application Android TV
 on:
   push:
     branches: ['**']
-    tags: ['tv-v*']
     paths: ['android-tv/**', '.github/workflows/android-tv.yml']
   workflow_dispatch:
 
@@ -31,9 +30,7 @@ jobs:
         id: version
         run: |
           VERSION="$(grep -oP "versionName '\K[0-9]+\.[0-9]+\.[0-9]+" android-tv/app/build.gradle)"
-          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "tv-v$VERSION" ]; then
-            echo "Le tag $GITHUB_REF_NAME ne correspond pas à versionName ($VERSION)"; exit 1
-          fi
+          [ -n "$VERSION" ] || { echo "versionName illisible dans app/build.gradle"; exit 1; }
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v4
         with:
@@ -123,7 +120,7 @@ jobs:
 
   publier:
     needs: [apk, essai]
-    if: github.ref_type == 'tag'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -138,6 +135,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.apk.outputs.version }}
         run: |
+          TAG="tv-v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "$TAG est déjà publiée : rien à faire."; exit 0
+          fi
           # --latest=false : la « dernière version » du dépôt reste celle du serveur PartyHub.
-          gh release create "$GITHUB_REF_NAME" sortie/PartyHub-TV.apk sortie/PartyHub-TV.apk.sha256 \
-            --title "PartyHub TV $VERSION (Android TV)" --notes-file android-tv/NOTES.md --latest=false --verify-tag
+          gh release create "$TAG" sortie/PartyHub-TV.apk sortie/PartyHub-TV.apk.sha256 \
+            --title "PartyHub TV $VERSION (Android TV)" --notes-file android-tv/NOTES.md --latest=false --target "$GITHUB_SHA"

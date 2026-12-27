@@ -6,4 +6,4 @@ Application Android TV / Google TV pour PartyHub : la TV affiche la salle et le 
 2. Lancez **PartyHub TV** : le serveur est trouvé tout seul. Sinon, saisissez son adresse.
 3. Acceptez le certificat local, puis choisissez un jeu.
 
-Mode d’emploi complet : [android-tv/README.md](https://github.com/matosman40/Partyhub/blob/tv-v1.0.0/android-tv/README.md)
+Mode d’emploi complet : [android-tv/README.md](https://github.com/matosman40/Partyhub/blob/main/android-tv/README.md)
