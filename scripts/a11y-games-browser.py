@@ -11,6 +11,7 @@ le test ; les « modérées » et « mineures » sont listées pour suivi. Une e
 Usage : BASE_URL=http://127.0.0.1:8282 python3 scripts/a11y-games-browser.py [identifiant ...]
 Options : CHROMIUM_PATH (navigateur à utiliser), SAMPLE_SECONDS (moments de la partie, « 2,5,9,14 » par défaut).
 """
+import itertools
 import json
 import os
 import re
@@ -106,9 +107,17 @@ def audit(page, report: Report, scope: str) -> None:
     report.add(scope, page.evaluate(AXE_RUN))
 
 
+HOUSES = itertools.count(1)
+
+
+def is_ours(message) -> bool:
+    """Erreur de l'application. Le lecteur YouTube tente de lire les capteurs, que l'application lui refuse exprès."""
+    return message.type == "error" and not message.text.startswith("Potential permissions policy violation")
+
+
 def watch(page, report: Report) -> None:
     page.on("pageerror", lambda exc: report.errors.append(f"exception : {exc}"))
-    page.on("console", lambda m: report.errors.append(f"console : {m.text}") if m.type == "error" else None)
+    page.on("console", lambda m: report.errors.append(f"console : {m.text}") if is_ours(m) else None)
 
 
 def join_phone(page, code: str) -> None:
@@ -131,9 +140,13 @@ def audit_game(browser, game: dict) -> Report:
     room = post_json("/api/rooms", {"gameId": game["id"], "practice": True})
     code, token = room["code"], room["hostToken"]
 
-    tv_context = browser.new_context(viewport={"width": 1920, "height": 1080}, bypass_csp=True)
+    # Une adresse par jeu, comme autant de foyers : le serveur limite les profils créés depuis une même adresse.
+    house = {"X-Forwarded-For": f"10.77.0.{next(HOUSES)}"}
+    tv_context = browser.new_context(
+        viewport={"width": 1920, "height": 1080}, bypass_csp=True, extra_http_headers=house
+    )
     phone_context = browser.new_context(
-        viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, bypass_csp=True
+        viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, bypass_csp=True, extra_http_headers=house
     )
     tv = tv_context.new_page()
     phone = phone_context.new_page()
