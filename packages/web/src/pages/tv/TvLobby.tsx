@@ -127,11 +127,6 @@ export function TvLobby({
                 <p className="stage-hint">ou ouvrez {joinUrl.replace(/^https?:\/\//, '')}</p>
               </>
             )}
-            {certificate && (
-              <button type="button" className="link-btn" onClick={() => setMontreCertificat((on) => !on)}>
-                {qrCertificat ? 'Revenir au code du jeu' : 'Micro bloqué ? Certificat'}
-              </button>
-            )}
           </div>
         </div>
 
@@ -180,6 +175,12 @@ export function TvLobby({
         ) : (
           <button type="button" className="link-btn" onClick={onHandoff}>
             Lancer depuis mon téléphone (je suis l’hôte)
+          </button>
+        )}
+        {/* Tout en bas : à la télécommande, la première sélection doit rester « Lancer la partie ». */}
+        {certificate && (
+          <button type="button" className="link-btn" onClick={() => setMontreCertificat((on) => !on)}>
+            {qrCertificat ? 'Revenir au code du jeu' : 'Micro bloqué ? Certificat'}
           </button>
         )}
       </div>

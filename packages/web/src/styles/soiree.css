@@ -1449,3 +1449,12 @@ body:has(.control-dock) .music-toggle {
 #catalog-title:focus {
   outline: none;
 }
+
+/* Salon : les commandes secondaires tiennent sur une ligne. */
+.stage-handoff:not(:has(.stage-handoff-code)) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+}
