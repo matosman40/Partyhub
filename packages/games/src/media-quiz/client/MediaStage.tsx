@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MediaKind } from '@partyhub/shared';
 import { useMediaUrl } from '../../client/media-relay.js';
+import { dailymotionEmbedUrl, loadDailymotion, type DailymotionPlayer } from './dailymotion.js';
 
 /**
  * Lecteur de l’écran principal. Il ne sert qu’à l’hôte : les téléphones ne reçoivent
- * jamais l’adresse du média. Trois sources : fichier audio, fichier vidéo de la
- * médiathèque, ou vidéo YouTube (API officielle du lecteur, chargée à la demande).
+ * jamais l’adresse du média. Sources : fichier audio ou vidéo de la médiathèque, vidéo YouTube
+ * ou Dailymotion (lecteurs officiels, chargés à la demande).
  */
 
 export interface HostMedia {
   key: number;
-  source: { type: 'youtube'; videoId: string } | { type: 'asset'; assetId: string; mediaKind: 'audio' | 'video' };
+  source:
+    | { type: 'youtube' | 'dailymotion'; videoId: string }
+    | { type: 'asset'; assetId: string; mediaKind: 'audio' | 'video' };
   startSec: number;
   durationSec: number;
 }
@@ -20,10 +23,19 @@ interface MediaStageProps {
   /** Vrai pendant la phase de réponse : l’extrait joue. Faux à la révélation : il s’arrête. */
   active: boolean;
   kind: MediaKind;
-  /** Vrai : la vidéo YouTube joue sans son (le son vient d’ailleurs, par exemple un enregistrement). */
+  /**
+   * Vrai : l’image joue sans son (le son vient d’ailleurs, par exemple un enregistrement). Quand ce réglage change
+   * pendant la lecture, l’extrait repart de son début, sans recharger la vidéo.
+   */
   muted?: boolean;
   /** Force l’affichage de l’image (sinon, il dépend du type de média). */
   picture?: boolean;
+  /** Faux : pas de bouton « Rejouer l’extrait ». */
+  replayable?: boolean;
+  /** L’extrait joue vraiment (après une publicité éventuelle). Reçoit la clé du média. */
+  onPlaying?: (key: number) => void;
+  /** Le service de vidéo refuse l’extrait. Reçoit la clé du média. */
+  onRefused?: (key: number) => void;
 }
 
 /* ---------- API YouTube (une seule fois par page) ---------- */
@@ -107,19 +119,39 @@ function embedUrl(videoId: string, startSec: number, muted: boolean): string {
   return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?${params.toString()}`;
 }
 
-export function MediaStage({ media, active, kind, muted = false, picture }: MediaStageProps) {
+const REFUSED = 'Cette vidéo ne peut pas être lue (privée, supprimée ou non autorisée).';
+/** Sans script, le lecteur ne dit pas quand il joue : on compte ce délai après l’affichage du cadre. */
+const EMBED_START_MS = 3000;
+let nextHolder = 1;
+
+export function MediaStage({
+  media,
+  active,
+  kind,
+  muted = false,
+  picture,
+  replayable = true,
+  onPlaying,
+  onRefused,
+}: MediaStageProps) {
   const [error, setError] = useState<string | null>(null);
   const [needsTap, setNeedsTap] = useState(false);
   const [replay, setReplay] = useState(0);
-  /** Le script du lecteur n’a pas pu se charger : l’extrait passe dans un cadre YouTube simple. */
+  /** Le script du lecteur n’a pas pu se charger : l’extrait passe dans un cadre simple, sans contrôle fin. */
   const [embed, setEmbed] = useState(false);
   const mediaEl = useRef<HTMLAudioElement | HTMLVideoElement | null>(null);
   const ytHost = useRef<HTMLDivElement | null>(null);
   const yt = useRef<YouTubePlayer | null>(null);
+  const dm = useRef<DailymotionPlayer | null>(null);
   const stopTimer = useRef<number | undefined>(undefined);
+  const callbacks = useRef({ onPlaying, onRefused });
+  callbacks.current = { onPlaying, onRefused };
+  const mutedNow = useRef(muted);
+  const wasMuted = useRef(muted);
 
   const key = media ? `${media.key}:${replay}` : 'none';
   const isYouTube = media?.source.type === 'youtube';
+  const isWeb = isYouTube || media?.source.type === 'dailymotion';
 
   // Lancement de l’extrait, et arrêt à la fin de sa durée.
   useEffect(() => {
@@ -129,15 +161,26 @@ export function MediaStage({ media, active, kind, muted = false, picture }: Medi
     if (!media) return;
     let cancelled = false;
 
+    let announced = false;
+
     const scheduleStop = () => {
       window.clearTimeout(stopTimer.current);
-      stopTimer.current = window.setTimeout(() => stopPlayback(), media.durationSec * 1000);
+      stopTimer.current = window.setTimeout(() => pauseAll(), media.durationSec * 1000);
     };
-
-    const stopPlayback = () => {
-      const el = mediaEl.current;
-      if (el) el.pause();
-      yt.current?.pauseVideo();
+    /** Première image réellement jouée : l’extrait commence ici. */
+    const playing = () => {
+      if (cancelled) return;
+      setNeedsTap(false);
+      if (announced) return;
+      announced = true;
+      scheduleStop();
+      callbacks.current.onPlaying?.(media.key);
+    };
+    const refuse = (message: string) => {
+      if (cancelled) return;
+      setNeedsTap(false);
+      setError(message);
+      callbacks.current.onRefused?.(media.key);
     };
 
     if (media.source.type === 'asset') {
@@ -145,30 +188,80 @@ export function MediaStage({ media, active, kind, muted = false, picture }: Medi
       if (!el) return;
       const onReady = () => {
         el.currentTime = media.startSec;
-        el.play().then(
-          () => scheduleStop(),
-          () => setNeedsTap(true),
-        );
+        el.play().then(playing, () => {
+          if (!cancelled) setNeedsTap(true);
+        });
       };
+      const onFail = () => refuse(`Le fichier ${el.tagName === 'VIDEO' ? 'vidéo' : 'audio'} ne peut pas être lu.`);
+      el.muted = mutedNow.current;
+      el.addEventListener('playing', playing);
+      el.addEventListener('error', onFail);
+      if (el.error) onFail();
       if (el.readyState >= 1) onReady();
       else el.addEventListener('loadedmetadata', onReady, { once: true });
       return () => {
         cancelled = true;
         window.clearTimeout(stopTimer.current);
         el.removeEventListener('loadedmetadata', onReady);
+        el.removeEventListener('playing', playing);
+        el.removeEventListener('error', onFail);
       };
     }
 
-    // YouTube
     const host = ytHost.current;
     if (!host) return;
     const holder = document.createElement('div');
     host.appendChild(holder);
+    const { videoId, type } = media.source;
+
+    if (type === 'dailymotion') {
+      holder.style.cssText = 'position:absolute;inset:0';
+      holder.id = `lecteur-dailymotion-${nextHolder++}`;
+      loadDailymotion()
+        .then(async (api) => {
+          if (cancelled) return;
+          const player = await api.createPlayer(holder.id, {
+            video: videoId,
+            params: { startTime: media.startSec, mute: mutedNow.current },
+          });
+          if (cancelled) {
+            player.destroy();
+            return;
+          }
+          dm.current = player;
+          const { VIDEO_PLAYING, VIDEO_TIMECHANGE, PLAYER_ERROR, PLAYER_PLAYBACKPERMISSION } = api.events;
+          // Une publicité envoie ses propres événements : ceux-ci ne concernent que la chanson.
+          for (const event of [VIDEO_PLAYING, VIDEO_TIMECHANGE]) if (event) player.on(event, playing);
+          if (PLAYER_ERROR) player.on(PLAYER_ERROR, () => refuse(REFUSED));
+          if (PLAYER_PLAYBACKPERMISSION) {
+            player.on(PLAYER_PLAYBACKPERMISSION, (state) => {
+              const silenced = state?.playerPlaybackPermissionReason === 'allowedFallbackMuted' && !mutedNow.current;
+              if (!cancelled && (state?.playerIsPlaybackAllowed === false || silenced)) setNeedsTap(true);
+            });
+          }
+          player.play();
+        })
+        .catch(() => {
+          if (!cancelled) setEmbed(true);
+        });
+      return () => {
+        cancelled = true;
+        window.clearTimeout(stopTimer.current);
+        try {
+          dm.current?.destroy();
+        } catch {
+          // Le lecteur peut déjà être détruit.
+        }
+        dm.current = null;
+        host.replaceChildren();
+      };
+    }
+
     loadYouTubeApi()
       .then((YT) => {
         if (cancelled) return;
         yt.current = new YT.Player(holder, {
-          videoId: media.source.type === 'youtube' ? media.source.videoId : '',
+          videoId,
           width: '100%',
           height: '100%',
           playerVars: {
@@ -182,7 +275,7 @@ export function MediaStage({ media, active, kind, muted = false, picture }: Medi
           },
           events: {
             onReady: () => {
-              if (muted) yt.current?.mute();
+              if (mutedNow.current) yt.current?.mute();
               else yt.current?.unMute();
               yt.current?.seekTo(media.startSec, true);
               yt.current?.playVideo();
@@ -195,9 +288,9 @@ export function MediaStage({ media, active, kind, muted = false, picture }: Medi
               }, 1500);
             },
             onStateChange: (e) => {
-              if (e.data === PLAYING) setNeedsTap(false);
+              if (e.data === PLAYING) playing();
             },
-            onError: () => setError('Cette vidéo ne peut pas être lue (privée, supprimée ou non autorisée).'),
+            onError: () => refuse(REFUSED),
           },
         });
       })
@@ -221,12 +314,45 @@ export function MediaStage({ media, active, kind, muted = false, picture }: Medi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
+  function pauseAll() {
+    mediaEl.current?.pause();
+    yt.current?.pauseVideo();
+    dm.current?.pause();
+  }
+
+  // Le son change en cours de route (rejeu de la voix) : même vidéo, reprise au début de l’extrait.
+  useEffect(() => {
+    mutedNow.current = muted;
+    if (wasMuted.current === muted) return;
+    wasMuted.current = muted;
+    if (!media) return;
+    const el = mediaEl.current;
+    if (el) {
+      el.muted = muted;
+      el.currentTime = media.startSec;
+      void el.play().catch(() => undefined);
+    }
+    if (yt.current) {
+      if (muted) yt.current.mute();
+      else yt.current.unMute();
+      yt.current.seekTo(media.startSec, true);
+      yt.current.playVideo();
+    }
+    if (dm.current) {
+      dm.current.setMute(muted);
+      dm.current.seek(media.startSec);
+      dm.current.play();
+    }
+    window.clearTimeout(stopTimer.current);
+    stopTimer.current = window.setTimeout(pauseAll, media.durationSec * 1000);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [muted]);
+
   // Révélation : l’extrait s’arrête.
   useEffect(() => {
     if (active) return;
     window.clearTimeout(stopTimer.current);
-    mediaEl.current?.pause();
-    yt.current?.pauseVideo();
+    pauseAll();
   }, [active]);
 
   const assetSrc = useMediaUrl(media?.source.type === 'asset' ? `/api/assets/${media.source.assetId}` : null);
@@ -252,7 +378,6 @@ export function MediaStage({ media, active, kind, muted = false, picture }: Medi
           src={assetSrc || undefined}
           playsInline
           preload="auto"
-          onError={() => setError('Le fichier vidéo ne peut pas être lu.')}
         />
       )}
       {visual === 'sound' && media.source.type === 'asset' && (
@@ -263,10 +388,9 @@ export function MediaStage({ media, active, kind, muted = false, picture }: Medi
           }}
           src={assetSrc || undefined}
           preload="auto"
-          onError={() => setError('Le fichier audio ne peut pas être lu.')}
         />
       )}
-      {isYouTube && (
+      {isWeb && (
         <div
           className={visual === 'video' ? 'mq-yt' : 'mq-yt is-hidden'}
           ref={ytHost}
@@ -283,13 +407,14 @@ export function MediaStage({ media, active, kind, muted = false, picture }: Medi
           </span>
         </div>
       )}
-      {isYouTube && embed && media.source.type === 'youtube' && (
+      {embed && media.source.type !== 'asset' && (
         <iframe
           key={key}
           className="mq-yt-embed"
-          title="Extrait YouTube"
-          src={embedUrl(media.source.videoId, media.startSec, muted)}
+          title={isYouTube ? 'Extrait YouTube' : 'Extrait Dailymotion'}
+          src={(isYouTube ? embedUrl : dailymotionEmbedUrl)(media.source.videoId, media.startSec, muted)}
           allow="autoplay; encrypted-media; picture-in-picture"
+          onLoad={() => window.setTimeout(() => callbacks.current.onPlaying?.(media.key), EMBED_START_MS)}
           style={{
             position: 'absolute',
             inset: 0,
@@ -301,7 +426,7 @@ export function MediaStage({ media, active, kind, muted = false, picture }: Medi
         />
       )}
       {visual === 'video' && isYouTube && <div className="mq-yt-cover" aria-hidden="true" />}
-      {needsTap && (
+      {needsTap && !error && (
         <button
           type="button"
           className="btn primary mq-tap"
@@ -310,6 +435,8 @@ export function MediaStage({ media, active, kind, muted = false, picture }: Medi
             const el = mediaEl.current;
             if (el) void el.play();
             yt.current?.playVideo();
+            dm.current?.setMute(muted);
+            dm.current?.play();
           }}
         >
           Lancer l’extrait
@@ -320,7 +447,7 @@ export function MediaStage({ media, active, kind, muted = false, picture }: Medi
           {error}
         </p>
       )}
-      {active && (
+      {active && replayable && (
         <button type="button" className="link-btn mq-replay" onClick={() => setReplay((n) => n + 1)}>
           Rejouer l’extrait
         </button>

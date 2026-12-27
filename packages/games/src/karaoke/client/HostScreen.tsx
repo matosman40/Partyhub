@@ -7,7 +7,7 @@ function seconds(ms: number): number {
 }
 
 /** Écran principal : le passage avec le son, la voix rejouée sans l’image, puis la note du public. */
-export function KaraokeHost({ publicState: pub, hostState, now }: HostViewProps) {
+export function KaraokeHost({ publicState: pub, hostState, now, onAction }: HostViewProps) {
   const remaining = useRemaining(pub?.endsAt, now);
   if (!pub) return null;
 
@@ -36,7 +36,7 @@ export function KaraokeHost({ publicState: pub, hostState, now }: HostViewProps)
     );
   }
 
-  const onScreen = pub.phase === 'sing' || pub.phase === 'replay';
+  const onScreen = pub.phase === 'load' || pub.phase === 'sing' || pub.phase === 'replay';
   const media = (hostState?.media ?? null) as HostMedia | null;
 
   return (
@@ -62,8 +62,23 @@ export function KaraokeHost({ publicState: pub, hostState, now }: HostViewProps)
 
       {onScreen && (
         <div className="karaoke-screen">
-          <MediaStage media={media} active={onScreen} kind="film" picture muted={Boolean(hostState?.muted)} />
+          <MediaStage
+            media={media}
+            active={onScreen}
+            kind="film"
+            picture
+            replayable={false}
+            muted={Boolean(hostState?.muted)}
+            onPlaying={(key) => void onAction?.('video-joue', { key })}
+            onRefused={(key) => void onAction?.('video-refusee', { key })}
+          />
         </div>
+      )}
+
+      {pub.phase === 'load' && (
+        <p className="karaoke-line">
+          La chanson arrive, parfois après une publicité. {pub.singerName}, tenez-vous prêt !
+        </p>
       )}
 
       {pub.phase === 'replay' && hostState?.clip && (
@@ -91,7 +106,7 @@ export function KaraokeHost({ publicState: pub, hostState, now }: HostViewProps)
       {pub.phase === 'reveal' && (
         <div className="karaoke-line">
           {pub.abandoned ? (
-            <p>Passage arrêté : aucun point.</p>
+            <p>Pas de chanson cette fois : aucun point.</p>
           ) : pub.average === null ? (
             <p>Pas de note pour ce passage.</p>
           ) : (

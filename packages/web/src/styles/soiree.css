@@ -124,6 +124,13 @@
   display: none;
 }
 
+.karaoke-screen .mq-yt iframe {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+}
+
 .karaoke-line {
   margin: 0;
   font-size: 1.5rem;

@@ -81,8 +81,9 @@ export function findGame(id: string): GameModule | undefined {
   return gameRegistry.find((g) => g.manifest.id === id);
 }
 
-export { karaoke, setKaraokeYoutube } from './karaoke/module.js';
-export type { KaraokeHit, KaraokeLookup, KaraokeVideo, KaraokeYoutube } from './karaoke/module.js';
+export { karaoke, setKaraokeVideos } from './karaoke/module.js';
+export type { KaraokeSource } from './karaoke/source.js';
+export type { KaraokeHit, KaraokeLookup, KaraokeVideo, KaraokeVideos } from './karaoke/module.js';
 export { humourNoir } from './humour-noir/module.js';
 export { derniereTournee } from './derniere-tournee/module.js';
 export { mortDeRire } from './mort-de-rire/module.js';

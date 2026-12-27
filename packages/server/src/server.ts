@@ -7,8 +7,10 @@ import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 import type { ClientToServerEvents, ServerToClientEvents } from '@partyhub/shared';
 import { appliedCadence } from '@partyhub/shared';
-import { gameRegistry, setKaraokeYoutube } from '@partyhub/games';
+import { gameRegistry, setKaraokeVideos } from '@partyhub/games';
 import { createYoutube } from './youtube.js';
+import { createDailymotion } from './dailymotion.js';
+import { createKaraokeVideos } from './karaoke-videos.js';
 import { MIGRATED_BUILTIN_IDS, resolveGame } from './games-registry.js';
 import { withOverrides } from './game-details.js';
 import { RoomMediaStore } from './rooms/media.js';
@@ -157,8 +159,14 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
   const dropEvery = opts.codeIntake?.watchEveryMs ?? 10_000;
   const stopDropWatch = dropEvery > 0 ? codeIntake.watch(dropEvery) : () => undefined;
   // Les jeux de code des sources GitHub et du magasin arrivent en attente de revue, comme les autres voies.
-  // Karaoké : vérification des vidéos (sans clé) et recherche (avec une clé facultative).
-  setKaraokeYoutube(createYoutube(() => config.youtubeKey ?? ''));
+  // Karaoké : la médiathèque, Dailymotion (sans clé), et YouTube (recherche avec une clé facultative).
+  setKaraokeVideos(
+    createKaraokeVideos(
+      () => assets.list(),
+      createDailymotion(),
+      createYoutube(() => config.youtubeKey ?? ''),
+    ),
+  );
   const packageSources = new PackageSourceService(store, packages, { token: config.githubToken, code: codeGames });
   // Magasin : les jeux intégrés au code ne sont jamais téléchargés, ils restent dans l’application.
   const builtinIds = new Set(gameRegistry.map((game) => game.manifest.id));

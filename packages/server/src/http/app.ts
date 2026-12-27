@@ -226,14 +226,16 @@ export function createApp(deps: AppDeps): express.Express {
       'accelerometer=(self), gyroscope=(self), magnetometer=(self), microphone=(self), camera=(self)',
     );
     // YouTube est autorisé uniquement pour les extraits des jeux de questions (API du lecteur,
-    // iframe du lecteur, oEmbed de l’administration). Tout le reste reste limité à ce site.
+    // iframe du lecteur, oEmbed de l’administration), et Dailymotion pour les chansons du karaoké (script et cadre de
+    // son lecteur). Tout le reste reste limité à ce site.
     res.setHeader(
       'Content-Security-Policy',
       // blob: : aperçus créés par la page elle-même (image du test, enregistrement du micro, photo de profil).
       // Une URL blob ne peut être créée que par ce site ; elle n’autorise pas de script ni de contenu externe.
       "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; " +
-        "script-src 'self' https://www.youtube.com; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; " +
-        "media-src 'self' data: blob:; connect-src 'self' ws: wss: https://www.youtube.com; object-src 'none'; " +
+        "script-src 'self' https://www.youtube.com https://geo.dailymotion.com; " +
+        "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://geo.dailymotion.com https://www.dailymotion.com; " +
+        "media-src 'self' data: blob:; connect-src 'self' ws: wss: https://www.youtube.com https://geo.dailymotion.com; object-src 'none'; " +
         "base-uri 'self'; frame-ancestors 'self'",
     );
     next();

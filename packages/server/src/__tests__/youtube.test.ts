@@ -9,7 +9,7 @@ describe('Accès YouTube du karaoké', () => {
     const yt = createYoutube(() => '', reply(200, { title: 'Chanson', author_name: 'Chaîne' }));
     expect(await yt.video('abcdefghijk')).toEqual({
       ok: true,
-      value: { videoId: 'abcdefghijk', title: 'Chanson', channel: 'Chaîne', durationSec: null },
+      value: { source: 'youtube', videoId: 'abcdefghijk', title: 'Chanson', channel: 'Chaîne', durationSec: null },
     });
   });
   it('signale une chaîne qui interdit la lecture ailleurs', async () => {

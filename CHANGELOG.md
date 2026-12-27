@@ -4,9 +4,22 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
-## [0.22.3] - 2026-12-27
+## [0.23.0] - 2026-12-27
+
+### Ajouté
+
+- Karaoké, Dailymotion : vingt chansons en version karaoké prêtes à chanter, et une recherche par titre ou artiste depuis le téléphone, sans clé ni compte.
+- Karaoké, vos vidéos : les fichiers MP4 et WebM de la médiathèque apparaissent en tête de la liste et se chantent sans internet ni publicité.
+- Karaoké : « Changer de chanson » et « Je passe mon tour ».
+
+### Modifié
+
+- Karaoké : l’enregistrement et le décompte ne commencent que lorsque la vidéo joue vraiment, après une publicité éventuelle. Le rejeu garde le même lecteur : la vidéo ne se recharge pas.
+- Karaoké : un robot passe son tour au lieu de lancer une fausse vidéo sur l’écran.
 
 ### Corrigé
+
+- Karaoké : une vidéo refusée ne laisse plus un écran noir. Le chanteur retrouve son choix, avec d’autres versions de la même chanson.
 
 - Téléphone bloqué sur « tente de télécharger un profil » : le fichier du certificat était gardé à la place de la page d’accueil, puis resservi à chaque ouverture quand le certificat n’était pas encore reconnu. Le mode hors ligne ne garde plus que de vraies pages.
 - Salon : l’adresse à taper est affichée en entier, avec « https:// ». Sans ce début, le téléphone ouvrait la page de connexion de CasaOS, qui partage la même adresse.
