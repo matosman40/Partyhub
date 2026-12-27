@@ -9,6 +9,7 @@ export const PENDING_LIST_GAMES: ReadonlySet<string> = new Set([
   'phrases-trous',
   'association',
   'plutot-qui',
+  'mort-de-rire',
   'imposteur',
   'plus-ou-moins',
   'micro-defis',

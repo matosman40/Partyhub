@@ -26,6 +26,8 @@ const DIRS: Record<Dir, [number, number]> = {
 };
 const DIR_NAMES = Object.keys(DIRS) as Dir[];
 const moveSchema = z.object({ dir: z.enum(['up', 'down', 'left', 'right']) });
+/** Direction maintenue sur la manette, ou null au relâchement. */
+const holdSchema = z.object({ dir: z.enum(['up', 'down', 'left', 'right']).nullable() });
 
 export const WIDTH = 13;
 export const HEIGHT = 11;
@@ -169,6 +171,8 @@ export interface BombesPartyState {
   winnerId: string | null;
   endsAt: number;
   /** Compteur d’événements : sert de clé stable pour les robots. */
+  /** Directions tenues sur les manettes, par joueur. */
+  held?: Record<string, HeldDir>;
   seq: number;
 }
 
@@ -372,7 +376,7 @@ function endRound(s: BombesPartyState, ctx: GameContext, winnerId: string | null
   ctx.cancel(NEXT_ROUND);
   ctx.schedule(NEXT_ROUND, ROUND_OVER_MS);
   return {
-    ...s,
+    ...dropAllHeld(s, ctx),
     phase: 'round-over',
     bombs: [],
     points: winnerId ? addPoints(s.points, winnerId, WIN_POINTS) : s.points,
@@ -392,7 +396,7 @@ function checkRoundEnd(s: BombesPartyState, ctx: GameContext): BombesPartyState 
 function finish(s: BombesPartyState, ctx: GameContext): BombesPartyState {
   for (const key of [ROUND_LIMIT, NEXT_ROUND, FIRE_KEY]) ctx.cancel(key);
   for (const b of s.bombs) ctx.cancel(bombKey(b.id));
-  return { ...s, phase: 'final', bombs: [], endsAt: 0, seq: s.seq + 1 };
+  return { ...dropAllHeld(s, ctx), phase: 'final', bombs: [], endsAt: 0, seq: s.seq + 1 };
 }
 
 function advance(s: BombesPartyState, ctx: GameContext): BombesPartyState {
@@ -463,6 +467,7 @@ function pruneFlames(s: BombesPartyState, ctx: GameContext): BombesPartyState {
   return { ...s, flames };
 }
 
+const HOLD_PREFIX = 'hold:';
 const EMOTE_PREFIX = 'emote:';
 
 /** Danse ou sourire : un instant sur place, sans bouger. Le serveur arrête l’expression au bout de sa durée. */
@@ -487,6 +492,54 @@ function endEmote(s: BombesPartyState, playerId: string, ctx: GameContext): Bomb
     return s;
   }
   return withUnit(s, playerId, { ...unit, emote: null }, s.seq + 1);
+}
+
+/** Direction tenue sur la manette. `stepped` : le premier pas est fait ; `released` : le doigt est déjà levé. */
+export interface HeldDir {
+  dir: Dir;
+  stepped: boolean;
+  released: boolean;
+}
+
+function dropHeld(s: BombesPartyState, playerId: string, ctx: GameContext): BombesPartyState {
+  ctx.cancel(HOLD_PREFIX + playerId);
+  if (!s.held?.[playerId]) return s;
+  const held = { ...s.held };
+  delete held[playerId];
+  return { ...s, held };
+}
+
+function dropAllHeld(s: BombesPartyState, ctx: GameContext): BombesPartyState {
+  return Object.keys(s.held ?? {}).reduce((state, id) => dropHeld(state, id, ctx), s);
+}
+
+/** Avance d’un pas dans la direction tenue, puis programme le suivant au rythme du personnage. */
+function stepHeld(s: BombesPartyState, playerId: string, ctx: GameContext): BombesPartyState {
+  const held = s.held?.[playerId];
+  const unit = s.units[playerId];
+  if (!held) return s;
+  if (s.phase !== 'play' || !unit?.alive) return dropHeld(s, playerId, ctx);
+  const wait = cooldownOf(unit) - (ctx.now() - unit.lastMoveAt);
+  if (wait > 0) {
+    ctx.schedule(HOLD_PREFIX + playerId, wait);
+    return s;
+  }
+  const next = move(s, playerId, held.dir, ctx);
+  // Un appui bref vaut toujours un pas, même levé avant que le personnage soit prêt.
+  if (held.released) return dropHeld(next, playerId, ctx);
+  ctx.schedule(HOLD_PREFIX + playerId, cooldownOf(next.units[playerId] ?? unit));
+  return { ...next, held: { ...next.held, [playerId]: { ...held, stepped: true } } };
+}
+
+function hold(s: BombesPartyState, playerId: string, dir: Dir | null, ctx: GameContext): BombesPartyState {
+  const current = s.held?.[playerId];
+  if (dir === null) {
+    if (current && !current.stepped) {
+      return { ...s, held: { ...s.held, [playerId]: { ...current, released: true } } };
+    }
+    return dropHeld(s, playerId, ctx);
+  }
+  return stepHeld({ ...s, held: { ...s.held, [playerId]: { dir, stepped: false, released: false } } }, playerId, ctx);
 }
 
 function withUnit(s: BombesPartyState, id: string, u: Unit, seq: number): BombesPartyState {
@@ -707,6 +760,7 @@ export const bombesParty: GameModule<BombesPartyState, BombesPartySettings> = {
 
   actions: {
     move: moveSchema,
+    hold: holdSchema,
     // Les gestes suivants ne portent aucune donnée.
     bomb: z.unknown(),
     lift: z.unknown(),
@@ -778,6 +832,11 @@ export const bombesParty: GameModule<BombesPartyState, BombesPartySettings> = {
       if (!parsed.success) return fail('Direction invalide');
       return ok(move(s, p.id, parsed.data.dir, ctx));
     }
+    if (type === 'hold') {
+      const parsed = holdSchema.safeParse(payload);
+      if (!parsed.success) return fail('Direction invalide');
+      return ok(hold(s, p.id, parsed.data.dir, ctx));
+    }
     if (type === 'bomb') return placeBomb(s, p.id, ctx);
     if (type === 'lift' || type === 'throw' || type === 'kick') return rideAction(s, p.id, type, ctx);
     if (type === 'dance' || type === 'smile') return emote(s, p.id, type, ctx);
@@ -787,6 +846,7 @@ export const bombesParty: GameModule<BombesPartyState, BombesPartySettings> = {
   onTimer(s, key, ctx) {
     if (key.startsWith('bomb:') && s.phase === 'play') return explode(s, key.slice('bomb:'.length), ctx);
     if (key.startsWith(EMOTE_PREFIX)) return endEmote(s, key.slice(EMOTE_PREFIX.length), ctx);
+    if (key.startsWith(HOLD_PREFIX)) return stepHeld(s, key.slice(HOLD_PREFIX.length), ctx);
     if (key === FIRE_KEY) return pruneFlames(s, ctx);
     if (key === ROUND_LIMIT && s.phase === 'play') return endRound(s, ctx, null);
     if (key === NEXT_ROUND && s.phase === 'round-over') return advance(s, ctx);

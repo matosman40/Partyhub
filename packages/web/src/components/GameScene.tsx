@@ -715,6 +715,52 @@ const funambule: Scene = (c) => {
   );
 };
 
+/** Course des sauteurs : ciel de pixels, nuages et collines en gradins, dans la palette du jeu. */
+const sauteurs: Scene = (c) => {
+  const px = 40;
+  const clouds: ReactNode[] = [];
+  for (let i = 0; i < 5; i++) {
+    const x = Math.round(span(c.r, 0, W - 280) / px) * px;
+    const y = Math.round(span(c.r, 40, 300) / px) * px;
+    clouds.push(
+      <g key={i}>
+        <rect x={x + px} y={y} width={px * 3} height={px} />
+        <rect x={x} y={y + px} width={px * 5} height={px} />
+      </g>,
+    );
+  }
+  const hills: ReactNode[] = [];
+  const cols = W / px;
+  for (let i = 0; i < cols; i++) {
+    const far = 3 + Math.round(2 + 2 * Math.sin(i * 0.45));
+    const near = 2 + Math.round(1.5 + 1.5 * Math.sin(i * 0.7 + 1.3));
+    hills.push(
+      <rect
+        key={`f${i}`}
+        x={i * px}
+        y={H - far * px - 4 * px}
+        width={px}
+        height={far * px + 4 * px}
+        fill="#1e6b3a"
+        opacity={0.55}
+      />,
+    );
+    hills.push(
+      <rect key={`n${i}`} x={i * px} y={H - near * px} width={px} height={near * px} fill="#3dbe5a" opacity={0.5} />,
+    );
+  }
+  return (
+    <g shapeRendering="crispEdges">
+      <rect x={W - 3 * px} y={px} width={2 * px} height={2 * px} fill="#ffd23f" opacity={0.5} />
+      <g fill="#ffffff" opacity={0.14}>
+        {clouds}
+      </g>
+      {hills}
+      <rect x={0} y={H - px} width={W} height={px} fill="#7a4a2a" opacity={0.6} />
+    </g>
+  );
+};
+
 /** Essai des appareils : un banc de mesure, cercles concentriques autour d’un objectif, et un horizon de collines. */
 const essaiAppareils: Scene = (c) => {
   const cx = W / 2;
@@ -1088,9 +1134,147 @@ const boum: Scene = (c) => {
   );
 };
 
+/** Cimetière en fête : une lune, des tombes et des guirlandes. `Scene` commune à Humour noir et Mort de rire. */
+const cimetiere =
+  (moonX: number, graves: Array<[number, number]>): Scene =>
+  (c) => (
+    <>
+      <circle cx={moonX} cy={240} r={150} fill={c.fill} opacity={0.85} />
+      <circle cx={moonX + 60} cy={205} r={130} fill={c.a} />
+      <Ridge c={c} base={740} amp={40} color={c.edge} opacity={0.35} />
+      {graves.map(([x, k], i) => (
+        <g key={i} transform={`translate(${x} ${H - 40}) scale(${k}) rotate(${i % 2 ? 4 : -5})`}>
+          <path d="M -70 0 V -150 A 70 70 0 0 1 70 -150 V 0 Z" fill={i % 2 ? c.edge : c.fill} />
+          <path d="M 0 -185 V -95 M -30 -150 H 30" stroke={c.ink} strokeWidth={14} />
+        </g>
+      ))}
+      <Ridge c={c} base={830} amp={20} color={c.ink} opacity={0.9} />
+    </>
+  );
+
+/** Karaoké : deux projecteurs croisés sur un micro. */
+const karaokeScene: Scene = (c) => (
+  <>
+    <path d={`M 200 0 L 520 ${H} H 1010 L 330 0 Z`} fill={c.fill} opacity={0.3} />
+    <path d={`M 1400 0 L 1080 ${H} H 590 L 1270 0 Z`} fill={c.edge} opacity={0.3} />
+    <ellipse cx={800} cy={H - 40} rx={420} ry={70} fill={c.edge} opacity={0.7} />
+    <path d={`M 792 ${H - 60} V 470 H 808 V ${H - 60} Z`} fill={c.ink} />
+    <path d="M 755 330 H 845 L 825 500 H 775 Z" fill={c.ink} />
+    <circle cx={800} cy={290} r={72} fill={c.fill} />
+    <path
+      d="M 735 265 H 865 M 728 295 H 872 M 740 325 H 860 M 780 222 V 358 M 820 222 V 358"
+      stroke={c.ink}
+      strokeWidth={8}
+    />
+  </>
+);
+
 const FALLBACK: Scene[] = [plutotQui, tarot, association, promoteur];
 
+/** Photo mystère : un globe quadrillé de méridiens et de parallèles, cadré par un viseur. */
+/** Tirage surprise : des dés et des chiffres sur un fond étoilé. */
+const tirageSurprise: Scene = (c) => {
+  const dots: ReactNode[] = Array.from({ length: 40 }, (_, i) => {
+    const x = Math.round(span(c.r, 40, W - 40) / 20) * 20;
+    const y = Math.round(span(c.r, 40, H - 40) / 20) * 20;
+    return <rect key={i} x={x} y={y} width={8} height={8} fill={c.edge} opacity={0.35} />;
+  });
+  return (
+    <>
+      {dots}
+      <rect
+        x={W / 2 - 220}
+        y={H / 2 - 220}
+        width={440}
+        height={440}
+        rx={60}
+        fill={c.fill}
+        opacity={0.2}
+        transform={`rotate(12 ${W / 2} ${H / 2})`}
+      />
+      <rect
+        x={W / 2 - 150}
+        y={H / 2 - 150}
+        width={300}
+        height={300}
+        rx={50}
+        fill={c.fill}
+        opacity={0.35}
+        transform={`rotate(-8 ${W / 2} ${H / 2})`}
+      />
+    </>
+  );
+};
+
+const photoMystere: Scene = (c) => {
+  const cx = W / 2;
+  const cy = H / 2 + 40;
+  const R = 330;
+  const meridians: ReactNode[] = [];
+  for (let i = -2; i <= 2; i++) {
+    meridians.push(
+      <ellipse
+        key={`m${i}`}
+        cx={cx}
+        cy={cy}
+        rx={Math.abs(i) * 110 + 4}
+        ry={R}
+        fill="none"
+        stroke={c.edge}
+        strokeOpacity={0.35}
+        strokeWidth={6}
+      />,
+    );
+  }
+  const parallels: ReactNode[] = [-0.5, 0, 0.5].map((k) => (
+    <ellipse
+      key={`p${k}`}
+      cx={cx}
+      cy={cy + k * R}
+      rx={Math.sqrt(1 - k * k) * R}
+      ry={18}
+      fill="none"
+      stroke={c.edge}
+      strokeOpacity={0.35}
+      strokeWidth={6}
+    />
+  ));
+  const pixels: ReactNode[] = Array.from({ length: 6 }, (_, i) => {
+    const x = Math.round(span(c.r, 180, W - 180) / 40) * 40;
+    const y = Math.round(span(c.r, 120, H - 160) / 40) * 40;
+    return <rect key={i} x={x} y={y} width={40} height={40} fill={c.fill} opacity={0.7} />;
+  });
+  return (
+    <>
+      {pixels}
+      <circle cx={cx} cy={cy} r={R} fill={c.fill} opacity={0.22} />
+      <circle cx={cx} cy={cy} r={R} fill="none" stroke={c.edge} strokeWidth={10} opacity={0.6} />
+      {meridians}
+      {parallels}
+      <g fill="none" stroke={c.fill} strokeWidth={12}>
+        <path d="M 60 170 V 60 H 170" />
+        <path d="M 1540 170 V 60 H 1430" />
+        <path d="M 60 730 V 840 H 170" />
+        <path d="M 1540 730 V 840 H 1430" />
+      </g>
+    </>
+  );
+};
+
 const SCENES: Record<string, Scene> = {
+  'mort-de-rire': cimetiere(1230, [
+    [180, 1.1],
+    [390, 0.8],
+    [1290, 0.9],
+    [1470, 1.2],
+  ]),
+  'humour-noir': cimetiere(360, [
+    [150, 0.8],
+    [1080, 0.7],
+    [1260, 1],
+    [1460, 1.3],
+  ]),
+  karaoke: karaokeScene,
   'quiz-party': quizParty,
   'phrases-trous': phrasesTrous,
   'bombes-party': bombes,
@@ -1108,6 +1292,9 @@ const SCENES: Record<string, Scene> = {
   association,
   'poker-texas': poker,
   funambule,
+  sauteurs,
+  'photo-mystere': photoMystere,
+  'tirage-surprise': tirageSurprise,
   'micro-defis': microDefis,
   'essai-appareils': essaiAppareils,
   'gags-en-rafale': gagsEnRafale,

@@ -25,6 +25,13 @@ export function motionNeedsPermission(): boolean {
   );
 }
 
+let motionGranted = false;
+
+/** Vrai s’il faut encore montrer un bouton pour autoriser le mouvement (iPhone, accès pas encore donné). */
+export function motionToAsk(): boolean {
+  return motionAvailable() && motionNeedsPermission() && !motionGranted;
+}
+
 /**
  * Demande l’accès aux capteurs. À appeler depuis un geste de l’utilisateur (un bouton) : iOS l’exige.
  * Android et ordinateurs n’ont pas de demande : l’accès est accordé dès que la page est en HTTPS.
@@ -42,7 +49,8 @@ export async function requestMotionAccess(): Promise<MotionAccess> {
     if (answer === 'granted' && typeof motion?.requestPermission === 'function') {
       await motion.requestPermission().catch(() => undefined);
     }
-    return answer === 'granted' ? 'granted' : 'denied';
+    motionGranted = answer === 'granted';
+    return motionGranted ? 'granted' : 'denied';
   } catch {
     return 'denied';
   }

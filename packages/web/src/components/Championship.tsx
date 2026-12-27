@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type {
   ChampionshipSettings,
   LastResultView,
@@ -8,14 +8,13 @@ import type {
   SeriesView,
 } from '@partyhub/shared';
 import { PlayerAvatar } from './PlayerAvatar.js';
+import { Icon } from './Icon.js';
 
 /**
  * Championnat d’un salon : podium de la dernière partie (pour tous les jeux), classement cumulé,
  * équipes, icônes de victoire et réglage avant la partie. Les calculs sont faits par le serveur ;
  * ici on n’affiche que ce qui est reçu.
  */
-
-const MEDALS = ['🥇', '🥈', '🥉'] as const;
 
 /** Vrai quand le salon joue un championnat (plusieurs manches ou des équipes), pas une simple partie. */
 export function hasChampionship(c: ChampionshipSettings): boolean {
@@ -57,8 +56,10 @@ function points(n: number): string {
   return `${n} point${n > 1 ? 's' : ''}`;
 }
 
-function medal(rank: number): string {
-  return MEDALS[rank - 1] ?? rankLabel(rank);
+function medal(rank: number): ReactNode {
+  if (rank === 1) return <Icon name="trophy" size={22} />;
+  if (rank <= 3) return <Icon name="star" size={22} />;
+  return rankLabel(rank);
 }
 
 type Champion = NonNullable<SeriesView['champion']>;
@@ -144,7 +145,7 @@ export function ChampionshipPanel({ series }: { series: SeriesView }) {
       </header>
       {series.champion && (
         <p className="champ-champion">
-          <span aria-hidden="true">🏆</span> {championText(series.champion, series.teams)}
+          <Icon name="trophy" size={18} /> {championText(series.champion, series.teams)}
         </p>
       )}
       {series.teams && <TeamStandings teams={series.teams} />}
@@ -257,8 +258,9 @@ export function MyResult({ lobby, playerId }: { lobby: LobbyView; playerId: stri
   const standing = series?.standings.find((r) => r.playerId === playerId);
   const teamIndex = lobby.players.find((p) => p.id === playerId)?.team ?? null;
   const team = teamIndex !== null ? series?.teams?.[teamIndex] : undefined;
+  const enChampionnat = hasChampionship(lobby.championship);
   // Un jeu sans score (contrôle, bilan) n’a rien à dire ici : pas de cadre vide.
-  if (!result && !standing && !team && !series?.champion) return null;
+  if (!result && !standing && !team && !(series?.champion && enChampionnat)) return null;
   return (
     <section className="my-result" aria-label="Votre résultat">
       {result && (
@@ -285,8 +287,11 @@ export function MyResult({ lobby, playerId }: { lobby: LobbyView; playerId: stri
           {points(team.points)}, {rankLabel(team.rank)}
         </p>
       )}
-      {standing && <BadgeList badges={standing.badges} />}
-      {series?.champion && <p className="champ-champion">{championText(series.champion, series.teams)}</p>}
+      {/* Badges et champion ne valent que pour un vrai championnat : après une partie unique, ils redisent le rang. */}
+      {standing && enChampionnat && <BadgeList badges={standing.badges} />}
+      {series?.champion && enChampionnat && (
+        <p className="champ-champion">{championText(series.champion, series.teams)}</p>
+      )}
     </section>
   );
 }

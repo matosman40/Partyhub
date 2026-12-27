@@ -7,8 +7,9 @@ import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 import type { ClientToServerEvents, ServerToClientEvents } from '@partyhub/shared';
 import { appliedCadence } from '@partyhub/shared';
-import { gameRegistry } from '@partyhub/games';
-import { resolveGame } from './games-registry.js';
+import { gameRegistry, setKaraokeYoutube } from '@partyhub/games';
+import { createYoutube } from './youtube.js';
+import { MIGRATED_BUILTIN_IDS, resolveGame } from './games-registry.js';
 import { CardGameService } from './cards/service.js';
 import { BoumBankService } from './boum/service.js';
 import { BoardGameService } from './boards/service.js';
@@ -37,6 +38,7 @@ import { AiRuntime } from './ai/runtime.js';
 import { IMAGES_DEFAULTS, buildImageProviders } from './images/config.js';
 import { createGameImages } from './images/game-images.js';
 import { ImageLibrary } from './images/library.js';
+import { PortraitGuard, portraitFromEnv, type PortraitSettings } from './images/portrait.js';
 import { GamePhotoStore } from './game-photos/store.js';
 import { DbBackupScheduler } from './db/backup.js';
 import { UpdateService, readAppVersion } from './update/service.js';
@@ -72,6 +74,8 @@ export interface ServerOptions {
   bootOverrides?: Record<string, string>;
   /** Redémarrage demandé depuis l’administration. Absent : la demande n’est pas proposée (tests). */
   onRestart?: () => void;
+  /** Personnage à partir d’une photo : analyseur injectable (essais). Absent : lu dans l’environnement. */
+  portrait?: Partial<PortraitSettings>;
 }
 
 /**
@@ -151,6 +155,8 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
   const dropEvery = opts.codeIntake?.watchEveryMs ?? 10_000;
   const stopDropWatch = dropEvery > 0 ? codeIntake.watch(dropEvery) : () => undefined;
   // Les jeux de code des sources GitHub et du magasin arrivent en attente de revue, comme les autres voies.
+  // Karaoké : vérification des vidéos (sans clé) et recherche (avec une clé facultative).
+  setKaraokeYoutube(createYoutube(() => config.youtubeKey ?? ''));
   const packageSources = new PackageSourceService(store, packages, { token: config.githubToken, code: codeGames });
   // Magasin : les jeux intégrés au code ne sont jamais téléchargés, ils restent dans l’application.
   const builtinIds = new Set(gameRegistry.map((game) => game.manifest.id));
@@ -158,7 +164,8 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
     dataDir: config.dataDir,
     defaultRepo: config.storeRepo,
     token: config.githubToken,
-    isBuiltin: (gameId) => builtinIds.has(gameId),
+    // Un jeu intégré migré vers le magasin s'y installe ; les autres restent dans l'application.
+    isBuiltin: (gameId) => builtinIds.has(gameId) && !MIGRATED_BUILTIN_IDS.has(gameId),
     code: codeGames,
   });
   const characterPacks = new CharacterPackService(store.db);
@@ -270,13 +277,19 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
     characterPacks,
     dbBackups,
     update,
+    portrait: new PortraitGuard(
+      opts.portrait
+        ? { analyzer: null, enabled: true, maxPerDay: 50, ...opts.portrait }
+        : portraitFromEnv(opts.bootEnv ?? process.env),
+    ),
   });
   dbBackups?.start();
   const httpServer = createHttpServer(app);
 
   const io = new Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>(httpServer, {
     serveClient: false,
-    maxHttpBufferSize: 64 * 1024,
+    // Voix du karaoké : jusqu’à 480 000 caractères. Chaque message reste borné par le schéma de son action.
+    maxHttpBufferSize: 512 * 1024,
     pingInterval: 20_000,
     pingTimeout: 20_000,
   });

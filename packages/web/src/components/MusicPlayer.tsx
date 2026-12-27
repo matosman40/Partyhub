@@ -1,6 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { isMuted, SoundToggle } from '@partyhub/games/client';
-import { loadSoundSettings, useActiveMusicSlot, useMuted, usePublicSounds } from '../sounds.js';
+import {
+  loadSoundSettings,
+  profileMusicFactor,
+  musicFile,
+  useActiveMusicFile,
+  useActiveMusicSlot,
+  useMuted,
+  usePublicSounds,
+} from '../sounds.js';
 
 /**
  * Lecteur de la musique de fond : une seule piste à la fois, celle de l’emplacement actif, en boucle.
@@ -11,8 +19,11 @@ export function MusicPlayer() {
   const slot = useActiveMusicSlot();
   const muted = useMuted();
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const url = slot && sounds ? sounds.music[slot] : null;
-  const volume = slot && sounds ? sounds.musicVolume[slot] / 100 : 0.5;
+  const file = useActiveMusicFile();
+  const url = slot && sounds ? musicFile(slot, sounds.music[slot], file) : null;
+  // Pendant la partie, la musique passe derrière les voix.
+  const duck = slot === 'partie' ? 0.55 : 1;
+  const volume = slot && sounds ? (sounds.musicVolume[slot] / 100) * profileMusicFactor() * duck : 0.5;
 
   useEffect(() => {
     void loadSoundSettings();

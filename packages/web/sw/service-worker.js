@@ -11,9 +11,20 @@
 const CACHE_PREFIX = 'partyhub-shell-';
 const CACHE = CACHE_PREFIX + '__SW_VERSION__';
 const SHELL_PATHS = ['/', '/manifest.webmanifest', '/icons/icon.svg'];
-const STATIC_PREFIXES = ['/assets/', '/fonts/', '/icons/'];
+const STATIC_PREFIXES = ['/assets/', '/fonts/', '/icons/', '/menus/', '/game-backgrounds/'];
 const NEVER_CACHED_PREFIXES = ['/api', '/socket.io'];
-const OFFLINE_MESSAGE = 'PartyHub a besoin de la connexion pour afficher cette page.';
+/**
+ * Page de secours, quand rien ne se charge. Le service worker se retire en même temps : la page suivante passe
+ * directement par le navigateur, qui peut alors montrer son avertissement de certificat.
+ */
+const OFFLINE_PAGE = `<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>PartyHub</title><style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#14122e;color:#eceae3;font:18px/1.5 system-ui,sans-serif}
+main{max-width:26rem;padding:1.5rem}a{display:block;margin:.8rem 0;padding:.9rem;border-radius:12px;background:#ffd23f;color:#14122e;font-weight:700;text-align:center;text-decoration:none}
+a.b{background:none;color:#eceae3;border:2px solid #eceae3}</style></head><body><main>
+<h1>PartyHub ne répond pas</h1><p>Vérifiez que ce téléphone est sur le même Wi-Fi que le serveur.</p>
+<p>C’est la première fois ? Installez d’abord le certificat : si le navigateur affiche un avertissement, continuez quand même.</p>
+<a href="/certificat">Installer le certificat</a><a class="b" href="">Réessayer</a></main></body></html>`;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -63,9 +74,10 @@ async function networkFirstPage(request) {
   } catch {
     const cached = await cache.match('/');
     if (cached) return cached;
-    return new Response(OFFLINE_MESSAGE, {
+    await self.registration.unregister().catch(() => undefined);
+    return new Response(OFFLINE_PAGE, {
       status: 503,
-      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      headers: { 'Content-Type': 'text/html; charset=utf-8' },
     });
   }
 }

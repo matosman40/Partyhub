@@ -56,6 +56,8 @@ export interface AppConfig {
    * mais sont désactivés, l’administrateur les active un par un. Absent : ils restent actifs (tests, usage en bibliothèque).
    */
   builtinGames?: boolean;
+  /** Clé de l’API YouTube Data (recherche du karaoké). Vide : pas de recherche. */
+  youtubeKey?: string;
   logLevel: string;
   /** Journal fichier tournant (LOG_DIR, LOG_MAX_MB, LOG_FILES). Absent = sortie standard seulement (tests). */
   logFile?: { dir: string; maxBytes: number; maxFiles: number };
@@ -341,6 +343,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     adminPassword,
     githubToken: env.GITHUB_TOKEN?.trim() || undefined,
     storeRepo: storeRepoFromEnv(env.PARTYHUB_STORE_REPO),
+    youtubeKey: env.YOUTUBE_API_KEY?.trim() ?? '',
     builtinGames: builtinGamesFromEnv(env.BUILTIN_GAMES),
     ai: aiFromEnv(env),
     images: imagesFromEnv(env),

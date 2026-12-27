@@ -2,16 +2,16 @@ import { Suspense, useCallback, useEffect, useRef, useState, type FormEvent, typ
 import {
   PLATEAU_TEST_ID,
   PROFILE_SESSION_EXPIRED,
+  type ActionGrille,
   type ChatMessage,
   type LobbyMoodChoice,
-  type LobbyPosition,
   type PlayerRoomView,
   type SensorSample,
 } from '@partyhub/shared';
 import { createSocket, type AppSocket } from '../realtime.js';
 import { newId } from '../api.js';
 import { viewsFor } from '../games.js';
-import { AvatarsContext, PauseContext, SensorSenderContext } from '@partyhub/games/client';
+import { AvatarsContext, GrilleControleur, PauseContext, SensorSenderContext } from '@partyhub/games/client';
 import { PlayerAvatar } from '../components/PlayerAvatar.js';
 import { ChatPanel, EmoteBar } from '../components/Social.js';
 import { Link } from 'react-router-dom';
@@ -23,10 +23,10 @@ import { ConnectingNotice } from '../components/ConnectingNotice.js';
 import { PendingNotice } from '../components/PendingNotice.js';
 import { rememberMyRoom } from './my-rooms.js';
 import { ACK_TIMEOUT_MS, canSend, NO_ANSWER_ERROR, OFFLINE_ACTION_ERROR, useConnection } from '../connection.js';
-import { LobbyHeads, LobbyMoodBar, LobbyPlateau } from '../components/LobbyPlateau.js';
+import { LobbyHeads, LobbyMoodBar } from '../components/LobbyPlateau.js';
+import { LobbyGrille } from '../components/LobbyGrille.js';
 import { TestModeBadge } from '../components/TestModeBadge.js';
-import { poseOf, useLobbyMoods } from '../components/useLobbyMoods.js';
-import { useLobbyPositions } from '../components/useLobbyPositions.js';
+import { useLobbyMoods } from '../components/useLobbyMoods.js';
 import { NoticeDialog } from '../components/NoticeDialog.js';
 import { GameViewBoundary } from '../components/GameView.js';
 import { Qr } from '../components/Qr.js';
@@ -35,6 +35,8 @@ import { MyResult, TeamBadge, championshipSummary, hasChampionship, replayLabel 
 import { getDevice } from '../device/device.js';
 import { SHARED_PLACE_PARAM } from './share.js';
 import { phaseOf, useGameCues } from '../tv/gameCues.js';
+import { CertificatNotice } from '../components/CertificatNotice.js';
+import { PreparerTelephone } from './PreparerTelephone.js';
 import { musicForLobby, useMusicSlot, usePackageSounds } from '../sounds.js';
 
 /**
@@ -124,12 +126,12 @@ export function PlayerSeat({
   const profileRef = useRef({ profileId, profileToken });
   profileRef.current = { profileId, profileToken };
   const emotes = useLobbyMoods(socket);
-  const positions = useLobbyPositions(socket);
-  const poses = Object.fromEntries(Object.entries(emotes).map(([id, e]) => [id, poseOf(e)]));
   const [joined, setJoined] = useState(false);
   const [view, setView] = useState<PlayerRoomView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [socialError, setSocialError] = useState<string | null>(null);
+  // Information (pas une erreur) : la place a été recréée après une absence trop longue.
+  const [rejoinNotice, setRejoinNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const { connected } = useConnection(socket);
   // Case « Je suis prêt » : le choix s’affiche tout de suite, le salon le confirme ensuite.
@@ -177,6 +179,13 @@ export function PlayerSeat({
       }
       socket.emit('player:join', { code, name: stored.name, token: stored.token, device: getDevice() }, (res) => {
         if (res.ok) {
+          // Après le délai de grâce, le serveur recrée le joueur : nouveau jeton, retour au départ.
+          if (res.token !== stored.token) {
+            writeSeat(code, seatId, { ...stored, token: res.token });
+            setRejoinNotice('Vous avez été absent trop longtemps : vous revenez au départ.');
+          } else {
+            setRejoinNotice(null);
+          }
           setJoined(true);
           setError(null);
           setEnded(null);
@@ -327,10 +336,15 @@ export function PlayerSeat({
     socket.volatile.emit('player:sensor', sample);
   }
 
-  function sendLobbyMove(position: LobbyPosition) {
-    if (!connected) return;
-    // Les refus de déplacement (débit, fin du salon) ne sont pas affichés : la place revient d’elle-même.
-    socket.emit('player:lobby-move', position, () => undefined);
+  /** Un geste sur le plateau en grille. Le message d’erreur (refus du plateau) est rendu par les commandes. */
+  function sendGrille(action: ActionGrille): Promise<string | null> {
+    if (!socket.connected) return Promise.resolve(OFFLINE_ACTION_ERROR);
+    return new Promise((resolve) => {
+      socket.timeout(ACK_TIMEOUT_MS).emit('player:grille', action, (err, res) => {
+        if (err) resolve(NO_ANSWER_ERROR);
+        else resolve(res.ok ? null : res.error);
+      });
+    });
   }
 
   function sendLobbyMood(choice: LobbyMoodChoice) {
@@ -390,6 +404,7 @@ export function PlayerSeat({
     }
     return wrapper(
       <form className="card join-card" onSubmit={join}>
+        <CertificatNotice />
         <h2>{profileToken ? 'Entrer avec mon profil' : `Entrer dans la salle ${code}`}</h2>
         {profileToken ? (
           <p>
@@ -496,6 +511,30 @@ export function PlayerSeat({
     hostSocket.emit('host:pause', { paused }, (res) => setError(res.ok ? null : res.error));
   }
 
+  // La manette du plateau de test couvre la page : les avis de connexion s’affichent dans sa bande.
+  const manetteAffichee = inLobby && lobby.game.id === PLATEAU_TEST_ID && !compact && !hidden && !!lobby.grille;
+  const avisBande = (
+    <>
+      {!connected && (
+        <span className="grille-bande-avis" role="status">
+          Connexion perdue. Reconnexion en cours…
+        </span>
+      )}
+      {rejoinNotice && (
+        <button type="button" className="grille-bande-avis" onClick={() => setRejoinNotice(null)}>
+          {rejoinNotice}
+        </button>
+      )}
+      {error && (
+        <span role="alert">
+          <button type="button" className="grille-bande-avis" onClick={() => setError(null)}>
+            {error}
+          </button>
+        </span>
+      )}
+    </>
+  );
+
   return wrapper(
     <AvatarsContext.Provider value={avatars}>
       <PauseContext.Provider value={lobby.paused}>
@@ -505,16 +544,26 @@ export function PlayerSeat({
           <span className="muted small">Salle {lobby.code}</span>
         </div>
 
-        {!connected && (
-          <p className="notice" role="status">
-            Connexion perdue. Reconnexion en cours…
-          </p>
-        )}
+        {!manetteAffichee && (
+          <>
+            {!connected && (
+              <p className="notice" role="status">
+                Connexion perdue. Reconnexion en cours…
+              </p>
+            )}
 
-        {error && (
-          <p className="error" role="alert" onClick={() => setError(null)}>
-            {error}
-          </p>
+            {rejoinNotice && (
+              <p className="notice" role="status" onClick={() => setRejoinNotice(null)}>
+                {rejoinNotice}
+              </p>
+            )}
+
+            {error && (
+              <p className="error" role="alert" onClick={() => setError(null)}>
+                {error}
+              </p>
+            )}
+          </>
         )}
 
         {inLobby ? (
@@ -531,6 +580,7 @@ export function PlayerSeat({
             <button type="button" className={`btn big ${readyNow ? 'ready' : 'primary'}`} onClick={toggleReady}>
               {readyNow ? 'Prêt ! Annuler' : 'Je suis prêt'}
             </button>
+            {!compact && <PreparerTelephone />}
             {isHost && lobby.game.id !== PLATEAU_TEST_ID ? (
               <div className="stack host-start">
                 <p className="muted small">Vous êtes l’hôte de la salle.</p>
@@ -591,16 +641,28 @@ export function PlayerSeat({
                 </button>
               ))}
             {lobby.game.id === PLATEAU_TEST_ID ? (
-              !compact && (
-                <LobbyPlateau
-                  players={lobby.players}
-                  poses={poses}
-                  emotes={emotes}
-                  positions={positions}
-                  me={you.id}
-                  onMove={sendLobbyMove}
-                  label="Salon : déplacez votre personnage"
-                />
+              !compact &&
+              !hidden &&
+              lobby.grille && (
+                <GrilleControleur
+                  etat={lobby.grille}
+                  moi={you.id}
+                  onAction={sendGrille}
+                  disabled={!connected}
+                  clavier={!hidden}
+                  theme={lobby.grille.theme}
+                  tiroir={<EmoteBar onPick={sendReaction} />}
+                  avis={avisBande}
+                >
+                  <LobbyGrille
+                    etat={lobby.grille}
+                    players={lobby.players}
+                    me={you.id}
+                    label="Plateau de test"
+                    theme={lobby.grille.theme}
+                    className="grille-plein"
+                  />
+                </GrilleControleur>
               )
             ) : (
               <>
@@ -617,8 +679,8 @@ export function PlayerSeat({
             {!compact && you.profile && you.avatar.character && profileToken && (
               <ExpressionRow character={you.avatar.character} token={profileToken} />
             )}
-            {!compact && <LobbyMoodBar onPick={sendLobbyMood} />}
-            <EmoteBar onPick={sendReaction} />
+            {!compact && lobby.game.id !== PLATEAU_TEST_ID && <LobbyMoodBar onPick={sendLobbyMood} />}
+            {(compact || lobby.game.id !== PLATEAU_TEST_ID) && <EmoteBar onPick={sendReaction} />}
             {!compact && you.profile && <VoiceBar socket={socket} token={profileToken} />}
             {!compact && you.profile && <CameraBubble token={profileToken} />}
             {!compact && you.profile && (

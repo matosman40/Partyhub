@@ -48,6 +48,12 @@ export function BombesPartyPlayer({ publicState: pub, playerState: me, send }: P
     });
   };
 
+  /** Direction maintenue : le serveur avance le personnage à son rythme, jusqu’au relâchement. */
+  const hold = (dir: Dir | null) => {
+    if (dir !== null && !canAct) return;
+    void send('hold', { dir });
+  };
+
   const bomb = () => {
     if (!canAct) return;
     setError(null);
@@ -133,7 +139,7 @@ export function BombesPartyPlayer({ publicState: pub, playerState: me, send }: P
   // Commandes fixes en bas : visibles en permanence pendant la manche.
   const dock = (
     <div className="control-dock">
-      <Gamepad onMove={move} onBomb={bomb} onRide={rideWith} ride={ride} onEmote={emote} disabled={!canAct} />
+      <Gamepad onHold={hold} onBomb={bomb} onRide={rideWith} ride={ride} onEmote={emote} disabled={!canAct} />
     </div>
   );
 

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
   MUSIC_LABELS,
+  MUSIC_DEFAULTS,
+  MUSIC_SILENCE,
   MUSIC_SLOTS,
   SFX_LABELS,
   SFX_NAMES,
@@ -15,6 +17,7 @@ import type { AssetRecord } from './AssetLibrary.js';
 /** Sons : une piste de fond par menu, et un bruitage remplaçable par jeu, pris dans la médiathèque. */
 
 const SILENCE = 'Silence';
+const PROVIDED = 'Musique de PartyHub';
 const ORIGINAL = 'Son d’origine';
 
 export function SoundSettingsAdmin({ libraryVersion }: { libraryVersion: number }) {
@@ -44,6 +47,10 @@ export function SoundSettingsAdmin({ libraryVersion }: { libraryVersion: number 
     setDraft((current) =>
       current ? { ...current, musicVolume: { ...current.musicVolume, [slot]: percent } } : current,
     );
+  }
+
+  function chooseSfxVolume(percent: number) {
+    setDraft((current) => (current ? { ...current, sfxVolume: percent } : current));
   }
 
   function chooseSfx(name: SfxName, id: string) {
@@ -99,16 +106,17 @@ export function SoundSettingsAdmin({ libraryVersion }: { libraryVersion: number 
             <label className="field">
               <span>{MUSIC_LABELS[slot]}</span>
               <select value={id ?? ''} onChange={(e) => chooseMusic(slot, e.target.value)}>
-                <option value="">{SILENCE}</option>
+                <option value="">{PROVIDED}</option>
+                <option value={MUSIC_SILENCE}>{SILENCE}</option>
                 {options}
               </select>
             </label>
-            {id && (
+            {id !== MUSIC_SILENCE && (
               <audio
                 controls
                 loop
                 preload="none"
-                src={`/api/assets/${id}`}
+                src={id ? `/api/assets/${id}` : MUSIC_DEFAULTS[slot]}
                 aria-label={`Écouter : ${MUSIC_LABELS[slot]}`}
               />
             )}
@@ -120,7 +128,7 @@ export function SoundSettingsAdmin({ libraryVersion }: { libraryVersion: number 
                 max={100}
                 step={5}
                 value={draft.musicVolume[slot]}
-                disabled={!id}
+                disabled={id === MUSIC_SILENCE}
                 onChange={(e) => chooseVolume(slot, Number(e.target.value))}
               />
             </label>
@@ -129,6 +137,17 @@ export function SoundSettingsAdmin({ libraryVersion }: { libraryVersion: number 
       })}
 
       <h3>Bruitages des jeux</h3>
+      <label className="field">
+        <span>Volume général des bruitages : {draft.sfxVolume} %</span>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          value={draft.sfxVolume}
+          onChange={(e) => chooseSfxVolume(Number(e.target.value))}
+        />
+      </label>
       <p className="muted small">Un fichier remplace le son synthétisé d’origine de l’effet correspondant.</p>
       {SFX_NAMES.map((name) => {
         const id = draft.sfx[name];

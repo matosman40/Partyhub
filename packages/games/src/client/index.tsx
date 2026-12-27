@@ -7,7 +7,13 @@ export { Avatar } from './ui.js';
 export { AvatarsContext, MoodsContext } from './avatar-context.js';
 export type { AvatarData } from './avatar-context.js';
 export { Character } from './character.js';
+export { PixelSprite, pixelBitmapFor } from './PixelSprite.js';
+export type { PixelSpriteProps } from './PixelSprite.js';
 export { Plateau, PLATEAU_KEY_STEP } from './plateau.js';
+export { GrilleView } from './grille/GrilleView.js';
+export type { GrilleApparence, GrilleViewProps } from './grille/GrilleView.js';
+export { GrilleControleur, actionDepuisTouche, libelleDevant } from './grille/GrilleControleur.js';
+export type { ActionTouche, CibleTouche, GrilleControleurProps, ToucheInfo } from './grille/GrilleControleur.js';
 export type { PlateauFigure, PlateauProps } from './plateau.js';
 export { PrairieScene } from './plateau-scene.js';
 export type { CharacterProps } from './character.js';
@@ -21,6 +27,10 @@ export {
   canUseMedia,
   parseMediaPrefs,
   readMediaPrefs,
+  deviceReady,
+  onDevicesChange,
+  prepareDevices,
+  releaseDevices,
   requestCamera,
   requestMicrophone,
   saveMediaPrefs,
@@ -39,6 +49,7 @@ export {
   playCue,
   setMuted,
   setSfxFiles,
+  setSoundLevels,
   startMusic,
   stopMusic,
   playLoopFile,
@@ -50,6 +61,7 @@ export { SoundToggle } from './SoundToggle.js';
 export {
   motionAvailable,
   motionNeedsPermission,
+  motionToAsk,
   requestMotionAccess,
   SensorsContext,
   SensorSenderContext,
@@ -117,6 +129,26 @@ export const clientViews: Record<string, GameClientViews> = {
     ]);
     return { Settings: QuizSettings, Host: QuizHost, Player: QuizPlayer };
   }),
+  'tirage-surprise': lazyViews(async () => {
+    const [{ TirageHost }, { TiragePlayer }, { TirageSettings }] = await Promise.all([
+      import('../tirage/client/HostScreen.js'),
+      import('../tirage/client/PlayerScreen.js'),
+      import('../tirage/client/Settings.js'),
+    ]);
+    return {
+      Settings: TirageSettings,
+      Host: TirageHost,
+      Player: TiragePlayer,
+    };
+  }),
+  'photo-mystere': lazyViews(async () => {
+    const [{ PhotoHost }, { PhotoPlayer }, { PhotoSettings }] = await Promise.all([
+      import('../photo-mystere/client/HostScreen.js'),
+      import('../photo-mystere/client/PlayerScreen.js'),
+      import('../photo-mystere/client/Settings.js'),
+    ]);
+    return { Settings: PhotoSettings, Host: PhotoHost, Player: PhotoPlayer };
+  }),
   'phrases-trous': lazyViews(async () => {
     const [{ PhrasesHost }, { PhrasesPlayer }, { PhrasesSettings }] = await Promise.all([
       import('../phrases-trous/client/HostScreen.js'),
@@ -137,6 +169,36 @@ export const clientViews: Record<string, GameClientViews> = {
       ]),
       Host: AssociationHost,
       Player: AssociationPlayer,
+    };
+  }),
+  karaoke: lazyViews(async () => {
+    const [{ KaraokeHost }, { KaraokePlayer }] = await Promise.all([
+      import('../karaoke/client/HostScreen.js'),
+      import('../karaoke/client/PlayerScreen.js'),
+    ]);
+    return {
+      Settings: fieldSettings([
+        { key: 'segmentSeconds', label: 'Secondes par passage', min: 6, max: 25 },
+        { key: 'pickSeconds', label: 'Secondes pour choisir', min: 20, max: 180 },
+      ]),
+      Host: KaraokeHost,
+      Player: KaraokePlayer,
+    };
+  }),
+  'humour-noir': recipeViews,
+  'mort-de-rire': lazyViews(async () => {
+    const [{ MortHost }, { MortPlayer }] = await Promise.all([
+      import('../mort-de-rire/client/HostScreen.js'),
+      import('../mort-de-rire/client/PlayerScreen.js'),
+    ]);
+    return {
+      Settings: fieldSettings([
+        { key: 'tours', label: 'Tours', min: 1, max: 4 },
+        { key: 'writeSeconds', label: 'Secondes pour écrire', min: 30, max: 120 },
+        { key: 'voteSeconds', label: 'Secondes pour voter', min: 10, max: 60 },
+      ]),
+      Host: MortHost,
+      Player: MortPlayer,
     };
   }),
   'plutot-qui': lazyViews(async () => {
@@ -203,6 +265,20 @@ export const clientViews: Record<string, GameClientViews> = {
       Settings: fieldSettings([{ key: 'rounds', label: 'Manches', min: 1, max: 6 }]),
       Host: FunambuleHost,
       Player: FunambulePlayer,
+    };
+  }),
+  sauteurs: lazyViews(async () => {
+    const [{ SauteursHost }, { SauteursPlayer }] = await Promise.all([
+      import('../sauteurs/client/HostScreen.js'),
+      import('../sauteurs/client/PlayerScreen.js'),
+    ]);
+    return {
+      Settings: fieldSettings([
+        { key: 'levelCount', label: 'Niveaux (1 à 3)', min: 1, max: 3 },
+        { key: 'singleLevel', label: 'Niveau joué si un seul (1 à 3)', min: 1, max: 3 },
+      ]),
+      Host: SauteursHost,
+      Player: SauteursPlayer,
     };
   }),
   'aventure-ia': lazyViews(async () => {
@@ -320,5 +396,5 @@ export type { Group } from '../promoteur/board.js';
 export type { PlayerPub, PromoteurPub, TilePub } from '../promoteur/client/types.js';
 export { useSteppedPositions } from '../promoteur/client/useStepped.js';
 export { usePrefersReducedMotion } from './motion.js';
-export { PauseContext, useRemaining } from './hooks.js';
+export { BotsContext, PauseContext, useRemaining } from './hooks.js';
 export { TimerBar } from './ui.js';

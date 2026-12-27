@@ -4,9 +4,110 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.21.0] - 2026-12-27
+
 ### Ajouté
 
+- Mort de rire (nouveau jeu, 3 à 12 joueurs) : la Faucheuse anime la soirée. Procès absurdes, duels de répliques, bluffs sur de vraies morts idiotes, bilans avec gages et testament final. On écrit et on vote sur son téléphone.
+- Humour noir et Karaoké sont intégrés à l’application : plus rien à installer depuis le magasin.
+- Accueil : bandeau « Ce soir, on joue à », avec les jeux de soirée en premier.
+- Musiques d’ambiance : six morceaux fournis (accueil, salon, partie, macabre, cartes, fin), joués sans réglage. Ils se remplacent ou se coupent dans l’administration.
+- Salon du téléphone : une carte « Préparer mon téléphone » demande une seule fois le micro, la caméra et les mouvements utiles au jeu. Les écrans suivants réutilisent ces accès.
+- Certificat local : la page pour rejoindre et la création de profil indiquent qu’il faut l’installer d’abord, et la TV affiche son propre QR code.
+- Karaoké : 14 chansons proposées, dont la lecture hors de YouTube a été contrôlée. Un lien collé est vérifié avant d’être accepté. Recherche YouTube avec la clé facultative `YOUTUBE_API_KEY`.
 - Application Android TV (`android-tv/`) : trouve le serveur, ouvre PartyHub en plein écran et se pilote à la télécommande. Elle est publiée à part, sous les tags `tv-vX.Y.Z`.
+
+### Corrigé
+
+- Manette : la croix et les boutons tiennent toujours en entier dans l’écran du téléphone, en portrait comme en paysage. Le pouce peut glisser d’une direction à l’autre, et un second doigt ne relâche plus la direction.
+- Manette : les commandes de jeu ont leur propre limite d’envoi ; elles étaient coupées après 20 appuis en 5 secondes. Dans Bombes Party, le serveur fait avancer le personnage tant que la direction est tenue.
+- Un ancien paquet Karaoké encore installé ne masque plus la version intégrée.
+- Bouton du son : il ne pousse plus la page et ne la fait plus déborder sur téléphone ; c’est maintenant une pastille ronde.
+- Karaoké : la vidéo YouTube était refusée (erreur 153), la recherche n’était pas branchée et les enregistrements d’iPhone dépassaient la taille admise.
+- Téléphone : le message « PartyHub a besoin de la connexion » n’apparaît plus à cause d’un certificat non installé.
+- Temps réel : si WebSocket échoue, la connexion se rabat sur un autre transport.
+
+## [0.20.0] - 2026-11-06
+
+### Ajouté
+
+- Accueil réduit à deux actions, « Jouer » (défilement vers le catalogue, avec confettis) et « Rejoindre ». Magasin et administration restent dans le menu.
+- Catalogue : catégories en pastilles sur une ligne ; les autres filtres sont derrière « Plus de filtres ».
+- Cartes et liste du catalogue : emblème illustré pour les 29 jeux intégrés, logo SVG en secours pour les jeux importés.
+- Animations d'entrée en cascade et réactions au survol des cartes, coupées si l'appareil demande moins de mouvement.
+- Photo mystère (nouveau jeu) : une photo s'affiche dans un viseur ; chacun place son point sur la carte du monde, et gagne d'autant plus de points qu'il est proche du lieu. 29 photos de Wikimedia Commons (licences libres, auteur et source affichés).
+- Tirage surprise (nouveau jeu) : chaque manche tire une question au hasard, sans répétition, dans les thèmes cochés au lancement (Animaux, Monuments, Peintures, Pays, Littérature).
+- Tirage surprise, mode Estimer : des chiffres réels de Wikidata à deviner ; le score dépend de l'écart et du niveau de difficulté. 67 questions : 59 pays et 8 sommets très documentés.
+- Tirage surprise, mode Identifier : un tableau à attribuer (60 œuvres du Met Museum, CC0), une espèce à reconnaître (63 photos iNaturalist sous licence libre, crédit affiché) ou un livre dont il faut trouver l'auteur (60 livres d'Open Library, métadonnées CC0, sans couverture). Quatre choix, 1000 points pour la bonne réponse.
+- Tirage surprise, mode Chronologie : « Lequel a été publié en premier ? », entre deux titres, d'après l'année de première publication (Open Library).
+- Tirage surprise, mode Localiser : une photo de lieu (celles de Photo mystère, licences contrôlées) à placer sur la carte ; le score suit le barème de Photo mystère.
+- Tirage surprise, thème libre : l'hôte tape un thème (ex. « fleuves ») ; Wikidata en donne la classe, puis des questions « Dans quel pays se trouve… ? » et des estimations de longueur (en kilomètres, quand Wikidata la donne). Si une IA est configurée, elle aide seulement à comprendre le thème tapé (termes de recherche) : questions et réponses viennent toujours de Wikidata, et l'écran principal montre la classe retenue.
+- Quiz Party : 79 questions tirées de données ouvertes (Wikidata, API Géo) : capitales, symboles chimiques, tableaux célèbres, départements. Script de génération et bilan des API publiques étudiées dans `docs/API-PUBLIQUES.md`.
+- Quiz Party : image jointe aux questions, et 13 questions « Qui a peint ce tableau ? » à partir de tableaux du Metropolitan Museum (CC0).
+- Quiz Party et Photo mystère : curseur de difficulté (quiz : 2, 3 ou 4 choix ; photo : échelle de points, et pays affiché au niveau facile).
+- Volumes : réglage général des bruitages dans l'administration, et volumes personnels de la musique et des bruitages sur chaque profil (page Profil). Appliqués tout de suite, sur toutes les pages.
+- Sons : lot de 8 sons libres (CC0, Openverse) dans `packages/web/public/sons/`, avec leur source dans `SOURCES.json`, non affectés par défaut. `scripts/sons-activer.mjs` les téléverse dans la médiathèque d'une installation et affecte cinq bruitages (clic, carte, explosion, victoire, votre tour).
+- Magasin : Plus ou moins, Réflexe et Plutôt qui ? sont construits en paquets de code signés (premier pas vers le magasin comme source unique des jeux). Une version de code remplace le jeu intégré de même identifiant ; le jeu intégré revient si le paquet est retiré.
+- Vues des jeux de code : elles reçoivent le style de l'application et ne se connectent plus au réseau pour les personnages.
+- Publication des jeux de code depuis le dépôt `jeux-partyhub` : workflow `publier-code.yml` (tags `<jeu>-vX.Y.Z`, les seuls que lit le magasin), avec signature et contrôle.
+- Documentation : `docs/PLAN-MAGASIN-UNIQUE.md` (plan et avancement), `docs/JEU-TIRAGE.md`, `docs/OUTILS-EXTERNES.md`.
+
+### Modifié
+
+- Plus ou moins, Réflexe et Plutôt qui ? : version 2.0.4 du paquet de code (le numéro passe au-dessus des paquets de données publiés).
+- Interface « nuit » : aplats, ombres décalées réservées aux éléments cliquables (jaune pour l'action principale, outremer pour la secondaire, rose pour le danger), icônes SVG à la place des emoji d'interface.
+- Jetons de couleur `--ink-emblem-background` ajoutés pour les vignettes avec emblème.
+
+## [0.19.0] - 2026-11-03
+
+### Ajouté
+
+- Jeu « Course des sauteurs » : une course de plateforme en pixel art, avec classement, pièces, plusieurs niveaux, des robots, et une manette de téléphone à trois boutons (gauche, droite, saut). Le clavier (flèches et espace) commande le premier joueur sur l'écran principal. Il a son logo, son fond et ses photos de salon.
+- Personnages en pixel art : portrait (8 expressions), corps entier (8 poses) et marche animée (4 images, 3 directions), dessinés à partir du personnage du profil.
+- Course des sauteurs : les robots courent, avec peu de clairvoyance et des distractions. Ils finissent plus lentement qu'un joueur attentif et tombent parfois.
+- Refonte visuelle : jetons de design communs, rideau de théâtre et confettis sur l'accueil, fonds illustrés pour 29 jeux (dont Poker et Rami 51), animations d'entrée discrètes (écrans, cartes du catalogue, résultats, podium), absentes si l'on demande moins de mouvement, images de menu (accueil, salon, rejoindre, victoire, égalité, fin de partie, bandeau du catalogue) et nouveaux favicons.
+
+### Modifié
+
+- Style « nuit » : les fonds des 29 jeux et les 7 images de menu sont redessinés en affiche sérigraphiée sur fond nuit-encre, aux quatre encres de la charte (rose fluo, outremer, jaune soleil, papier), avec un centre calme qui garde le texte lisible sous le voile. L'image « Rejoindre » est composée pour le téléphone en portrait.
+- Logos des jeux aux encres de la charte, avec un décalage de repérage et une trame de points ; les jeux sans logo dessiné reçoivent la même palette.
+- Nouvelle icône de l'application (chapeau de fête sur fond nuit), favicons et couleur de thème `#14122E`.
+- Quiz Party et quiz média : les robots répondent dans la seconde moitié du temps imparti, au hasard (Quiz Party) ou une fois sur cinq avec la bonne réponse (quiz média). Ils ne gagnent plus de bonus de rapidité. Un jeu peut fixer l'attente d'un robot (`delayMs` de `BotSuggestion`).
+
+### Corrigé
+
+- Profil : « Créer depuis une photo » reprend maintenant la barbe et la couleur des yeux détectées, qui étaient écartées.
+- Serveur : une base refusée (plus récente que le programme) ou une migration en échec ne laisse plus le fichier de la base ouvert.
+
+## [0.18.0] - 2026-10-29
+
+### Ajouté
+
+- Plateau de test : un outil de test non listé, absent de l'accueil. Une salle s'ouvre par l'API (`POST /api/rooms`, avec `gameId` « plateau-test »), et le jeu figure dans l'administration, où il peut être désactivé. Sept décors (pelouse de fête, plateforme de combat, banquise en mer, arène ronde, court de tennis, mur d'escalade, île tropicale), en 3D sur l'écran principal et en 2D si le navigateur ne sait pas afficher la 3D.
+- Plateau de test : manette sur le téléphone, avec la croix de direction (ou les flèches du clavier), Action, Sauter, Saluer et un tiroir d'actions. Action pousse une caisse ou un ballon, et porte ou pose une boîte. On monte sur une plateforme en sautant, et on en descend en marchant.
+- Profil : « Créer depuis une photo », dans l'éditeur de personnage, crée un personnage à partir d'une photo de votre visage (teint, coiffure, couleur de cheveux, accessoire, expression), que vous pouvez ensuite modifier. Il faut cocher l'accord (pour un enfant, celui d'un parent). La photo est analysée par Cloudflare Workers AI, mais elle n'est ni enregistrée, ni journalisée, ni sauvegardée : seul le personnage est gardé. Le navigateur retire au passage les métadonnées, dont la position GPS. Le bouton n'apparaît que si l'installation a activé la fonction.
+- Serveur : `GET /api/features` indique les fonctions facultatives activées (pour l'instant `portrait`), sans aucun secret. L'interface n'affiche une fonction que si le serveur la propose.
+
+### Modifié
+
+- Plateau de test : la salle de test affiche la grille à la place du plateau à prairie. Le salon des autres jeux n'utilise plus ce plateau : les joueurs y apparaissent comme des têtes avec leur pseudo.
+
+### Corrigé
+
+- Serveur : il ne s'arrête plus quand un client envoie un message sans accusé de réception.
+- Plateau de test : une rafale de gestes ne bloque plus les autres commandes du joueur.
+- Plateau de test : un geste sans effet, comme marcher contre un mur, n'est plus rediffusé à toute la salle.
+- Plateau de test : on ne monte plus sur une plateforme en poussant une caisse.
+- Plateau de test : un robot ajouté dans le salon est placé sur le plateau.
+- Plateau de test : fluidité du rendu 3D (décor mémorisé, ombres figées, résolution adaptée à la taille de la fenêtre).
+- Plateau de test, manette : Entrée et Espace n'activent plus la manette à la place du bouton qui a le focus, la bande de messages et le menu ne se chevauchent plus, et le plateau entier tient à l'écran sur tablette, ordinateur et petits téléphones. Le contraste et les marges des écrans à encoche sont améliorés.
+- Plateau de test, télévision : les noms des joueurs sont lisibles, et le panneau du code et du QR code ne masque plus une case de départ.
+- Reprise de session : un joueur dont l'absence a dépassé le délai de grâce retrouve son siège, et ne voit plus de message d'erreur.
+- Sécurité : les tentatives de connexion à l'administration et aux profils sont comptées même lorsqu'elles arrivent en rafale.
+- Sécurité : la consultation des codes de salle est limitée à 60 par minute et par adresse.
+- Sécurité : le jeton d'hôte est comparé en temps constant.
+- Sécurité : un cookie mal encodé ne provoque plus d'erreur 500.
+- Quiz et jeux : les libellés du classement ne se répètent plus (par exemple « 1er de la partie » suivi de « 1ᵉ du classement »).
 
 ## [0.17.5] - 2026-10-27
 

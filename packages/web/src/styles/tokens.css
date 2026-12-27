@@ -1,0 +1,137 @@
+/* ==========================================================================
+   PartyHub : jetons de conception (couleurs sémantiques, espacements, rayons, ombres, typographie, appareils).
+
+   Ce fichier est chargé AVANT styles.css : il ne définit que des noms nouveaux (--color-*, --space-*, --fs-*, ...)
+   qui s'appuient sur les variables d'origine (--bg0, --text, --muted, --sun, ...) sans les remplacer. Les écrans
+   les plus vus (accueil, rejoindre, salon, quiz, fin de partie) les utilisent via styles/refonte.css ; le reste de
+   la feuille migre au fil des changements.
+
+   Contrastes WCAG sur nuit : papier 15,1:1 · texte atténué 10,9:1 · rose 5,8:1 · jaune 12,6:1.
+   ========================================================================== */
+
+:root {
+  /* Palette d’encres : les feuilles de composants consomment ces jetons. */
+  --ink-night: #14122e;
+  --ink-emblem-background: #111031;
+  --ink-marine: #1b1a4b;
+  --ink-paper: #eceae3;
+  --ink-rose: #ff4f8b;
+  --ink-ultramarine: #3247e0;
+  --ink-yellow: #ffd23f;
+  --ink-muted: #c9c6d8;
+  --ink-faint: #b7b3ca;
+  --ink-night-rgb: 20, 18, 46;
+  --ink-paper-rgb: 236, 234, 227;
+
+  /* --- Couleurs sémantiques --- */
+  --color-bg: var(--ink-night);
+  --color-bg-raised: var(--ink-marine);
+  --color-surface: var(--ink-marine);
+  --color-surface-strong: var(--ink-marine);
+  --color-border: var(--ink-paper);
+  --color-border-strong: var(--ink-rose);
+  --color-text: var(--ink-paper);
+  --color-text-muted: var(--ink-muted);
+  --color-text-subtle: var(--ink-faint);
+  --color-accent: var(--ink-yellow);
+  --color-accent-ink: var(--ink-night);
+  --color-link: var(--ink-rose);
+  --color-success: var(--ink-yellow);
+  --color-danger: var(--ink-rose);
+  --color-focus: var(--ink-yellow);
+
+  /* Voile sous le texte posé sur une image : l'image reste visible sur les bords, le centre est sombre. */
+  --scrim-ink: var(--ink-night-rgb);
+  --scrim: linear-gradient(
+    180deg,
+    rgba(var(--scrim-ink), 0.72) 0%,
+    rgba(var(--scrim-ink), 0.8) 45%,
+    rgba(var(--scrim-ink), 0.9) 100%
+  );
+  --scrim-strong: rgba(var(--scrim-ink), 0.86);
+
+  /* --- Espacement (échelle de 4 px, en rem pour suivre l'échelle de l'appareil) --- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  /* Gouttière de page : fluide entre 16 px (petit téléphone) et 40 px (écran large). */
+  --gutter: clamp(1rem, 3.5vw, 2.5rem);
+
+  /* --- Rayons --- */
+  --radius-sm: var(--r-sm);
+  --radius-md: var(--r-md);
+  --radius-lg: var(--r-lg);
+  --radius-xl: var(--r-xl);
+  --radius-pill: 999px;
+
+  /* --- Ombres --- */
+  --shadow-button-secondary: 4px 4px 0 var(--ink-ultramarine);
+  --shadow-button-secondary-hover: 6px 6px 0 var(--ink-ultramarine);
+  --shadow-button-secondary-press: 1px 1px 0 var(--ink-ultramarine);
+  --shadow-button-primary: 4px 4px 0 var(--ink-yellow);
+  --shadow-button-primary-hover: 6px 6px 0 var(--ink-yellow);
+  --shadow-button-primary-press: 1px 1px 0 var(--ink-yellow);
+  --shadow-button-danger: 4px 4px 0 var(--ink-rose);
+  --shadow-button-danger-hover: 6px 6px 0 var(--ink-rose);
+  --shadow-button-danger-press: 1px 1px 0 var(--ink-rose);
+  --shadow-card: 4px 4px 0 var(--ink-ultramarine);
+  --shadow-card-hover: 6px 6px 0 var(--ink-ultramarine);
+  --shadow-active: 3px 3px 0 var(--ink-yellow);
+  --shadow-1: var(--shadow-button-secondary);
+  --shadow-2: 5px 5px 0 var(--ink-rose);
+  --shadow-3: 7px 7px 0 var(--ink-marine);
+  --shadow-glow: var(--shadow-button-primary);
+
+  /* Durées et courbes des animations courtes, ainsi que le repérage des encres. */
+  --duration-fast: 120ms;
+  --duration-medium: 220ms;
+  --duration-long: 520ms;
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-snappy: cubic-bezier(0.2, 1, 0.2, 1);
+  --ease-rebound: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-bounce: cubic-bezier(0.28, 1.8, 0.5, 1);
+  --registre-x: 4px;
+  --registre-y: 3px;
+
+  /* --- Échelle typographique fluide (de 320 px à 1920 px de large) --- */
+  --fs-xs: clamp(0.8125rem, 0.78rem + 0.15vw, 0.875rem);
+  --fs-sm: clamp(0.9rem, 0.86rem + 0.2vw, 1rem);
+  --fs-md: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  --fs-lg: clamp(1.15rem, 1rem + 0.7vw, 1.5rem);
+  --fs-xl: clamp(1.4rem, 1.1rem + 1.4vw, 2.1rem);
+  --fs-2xl: clamp(1.8rem, 1.2rem + 2.6vw, 3.2rem);
+  --fs-display: clamp(2.6rem, 1.4rem + 6vw, 6.5rem);
+
+  /* --- Cibles et focus --- */
+  --tap: 44px;
+  --focus-ring: 3px solid var(--color-focus);
+  --focus-offset: 3px;
+
+  /* --- Zones sûres (encoche, barres système, marges TV) --- */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+
+  /* --- Télévision lue à 3 m : texte important à 28 px à 1920x1080 (1,46 vw), proportionnel ensuite. --- */
+  --tv-text: clamp(16px, min(1.46vw, 2.6vh), 72px);
+  --tv-text-lg: calc(var(--tv-text) * 1.3);
+  --tv-text-xl: calc(var(--tv-text) * 1.8);
+  --tv-title: calc(var(--tv-text) * 2.4);
+  /* Marge de sécurité des téléviseurs (surbalayage) : 3,5 % de chaque côté. */
+  --tv-safe-x: 3.5vw;
+  --tv-safe-y: 3.5vh;
+}
+
+/* Thème clair : mêmes noms, valeurs pour papier lilas (contrastes >= 4,5:1 sur #f3efff). */
+:root[data-theme='light'] {
+  --color-accent-ink: var(--ink-night);
+  --color-border: var(--ink-paper);
+  --color-border-strong: var(--ink-rose);
+  --scrim-ink: var(--ink-night-rgb);
+}

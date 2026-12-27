@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { PlayerViewProps } from '../../client/types.js';
 import { FinalScreen, WaitingScreen } from '../../client/ui.js';
-import { motionAvailable, motionNeedsPermission, requestMotionAccess } from '../../client/sensors.js';
-import { readMediaPrefs, requestMicrophone } from '../../client/media.js';
+import { motionToAsk, requestMotionAccess } from '../../client/sensors.js';
+import { deviceReady, readMediaPrefs, requestMicrophone } from '../../client/media.js';
 import { useLocalStart } from '../../client/hooks.js';
 import {
   BlowChallenge,
@@ -110,12 +110,12 @@ function IntroPhone({ pub, game }: { pub: MicroDefisPub; game: MicrogameView }) 
       <h2 className="mdf-name">{game.name}</h2>
       <p className="mdf-instruction">{game.instruction}</p>
       <p className="muted small">{game.hint}</p>
-      {needsMotion && motionAvailable() && motionNeedsPermission() && (
+      {needsMotion && motionToAsk() && (
         <button type="button" className="btn small" onClick={allowMotion}>
           Autoriser le mouvement
         </button>
       )}
-      {needsMic && (
+      {needsMic && !deviceReady('micro') && (
         <button type="button" className="btn small" onClick={allowMic}>
           Autoriser le micro
         </button>

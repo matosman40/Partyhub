@@ -1,16 +1,18 @@
 import { Suspense, lazy, useEffect, useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import type { ChampionshipSettings, CharacterMood, ChatMessage, HostRoomView } from '@partyhub/shared';
-import { DEVICE_KIND_ICONS, DEVICE_KIND_LABELS } from '@partyhub/shared';
+import type { ChampionshipSettings, ChatMessage, HostRoomView } from '@partyhub/shared';
+import { DEVICE_KIND_LABELS } from '@partyhub/shared';
 import { getSocket } from '../realtime.js';
 import { viewsFor } from '../games.js';
 import { PlayerAvatar } from '../components/PlayerAvatar.js';
+import { DeviceIcons } from '../components/DeviceIcons.js';
 import { GameLogo } from '../components/GameLogo.js';
 import { GameScene } from '../components/GameScene.js';
+import { StagePhoto } from '../components/StagePhoto.js';
+import { gameBackgroundUrl, menuImageUrl } from '../gameBackgrounds.js';
 import { logoFor } from '../components/gameLogos.js';
 import { useArrivalMoods } from '../components/useArrivalMoods.js';
-import { poseOf, useLobbyMoods } from '../components/useLobbyMoods.js';
-import { useLobbyPositions } from '../components/useLobbyPositions.js';
+import { useLobbyMoods } from '../components/useLobbyMoods.js';
 import { RoomSensors } from '../components/RoomSensors.js';
 import { ChatPanel, EmoteBar, ReactionLayer } from '../components/Social.js';
 import { VoiceLayer } from '../components/VoiceLayer.js';
@@ -21,7 +23,14 @@ import { FitStage } from '../components/FitStage.js';
 import { Boundary } from '../components/Boundary.js';
 import { GameViewBoundary } from '../components/GameView.js';
 import { read3DPreference, supportsWebGL, write3DPreference } from '../three/prefs.js';
-import { AvatarsContext, MoodsContext, PauseContext, useWakeLock, type PromoteurPub } from '@partyhub/games/client';
+import {
+  AvatarsContext,
+  BotsContext,
+  MoodsContext,
+  PauseContext,
+  useWakeLock,
+  type PromoteurPub,
+} from '@partyhub/games/client';
 import { TvLobby, type HandoffCode } from './tv/TvLobby.js';
 import { CornerMenu, DrawerSection } from '../components/CornerMenu.js';
 import {
@@ -34,7 +43,7 @@ import {
 import { useActiveProfile } from '../profile/useProfile.js';
 import { useActivity } from './tv/useActivity.js';
 import { useGamePhotoCapture } from '../tv/useGamePhotoCapture.js';
-import { musicForLobby, useMusicSlot, usePackageSounds } from '../sounds.js';
+import { musicForRoom, useMusicSlot, usePackageSounds } from '../sounds.js';
 import { phaseOf, useGameCues } from '../tv/gameCues.js';
 import { canSend, OFFLINE_ACTION_ERROR, useConnection } from '../connection.js';
 
@@ -65,16 +74,6 @@ export function TvPage() {
   const arrivals = useArrivalMoods(view ? view.lobby.players.map((p) => p.name) : []);
   // Émotions du salon (par identifiant) et saluts d’arrivée (par pseudo) réunis par identifiant.
   const emotes = useLobbyMoods(getSocket());
-  const positions = useLobbyPositions(getSocket());
-  const lobbyPoses: Record<string, CharacterMood> = {
-    ...Object.fromEntries(Object.entries(emotes).map(([id, e]) => [id, poseOf(e)])),
-    ...Object.fromEntries(
-      Object.entries(arrivals).flatMap(([name, mood]) => {
-        const id = view?.lobby.players.find((p) => p.name === name)?.id;
-        return id ? [[id, mood]] : [];
-      }),
-    ),
-  };
   // Menu discret et commandes de partie : elles reviennent au moindre mouvement, puis s’effacent.
   // Code pour ouvrir l’écran hôte sur un téléphone (affiché dans le salon, jamais envoyé aux joueurs).
   const [handoff, setHandoff] = useState<HandoffCode | null>(null);
@@ -124,8 +123,9 @@ export function TvPage() {
     };
   }, [code, hostToken]);
 
-  // Musique de la salle : menus avant la partie, fin de partie aux résultats, silence pendant le jeu.
-  useMusicSlot(musicForLobby(view?.lobby.status));
+  // Musique de la salle : salon, partie (selon le jeu), résultats. En pause, tout se tait.
+  const music = musicForRoom(view?.lobby.status, view?.lobby.game.id, view?.lobby.game.category);
+  useMusicSlot(view?.lobby.paused ? null : music.slot, music.file);
   // Sons du jeu importé (paquet) : bruitages et musique de partie pendant la partie.
   usePackageSounds(view?.lobby.game.id ?? null, view?.lobby.status === 'in_game');
   // Bruitages de partie (début, bilan, fin) : tous les jeux qui annoncent leur étape en profitent.
@@ -173,6 +173,7 @@ export function TvPage() {
   const socket = getSocket();
   // Avatars de la salle par pseudo : les jeux affichent photo ou emoji sans rien transmettre de plus.
   const avatars = Object.fromEntries(lobby.players.map((p) => [p.name, p.avatar]));
+  const bots = new Set(lobby.players.filter((p) => p.bot).map((p) => p.id));
   // Équipe d’un joueur (nom, icône, couleur) : null sans équipes.
   const teamNameOf = (index: number | null) => (index === null ? null : (lobby.series?.teams?.[index] ?? null));
   // Pastille du salon : réglage du championnat, ou manche en cours.
@@ -194,6 +195,19 @@ export function TvPage() {
     </RoomSensors>
   );
   const sky = logoFor(lobby.game.id, lobby.game.name).sky;
+  // Photo d'ambiance : le salon, puis le fond du jeu ; en fin de partie, victoire, égalité ou résultats.
+  const ranking = lobby.lastResult?.ranking ?? [];
+  const winners = ranking.filter((r) => r.rank === 1).length;
+  const photo: { url: string; variant: 'lobby' | 'game' | 'end' } | null = inLobby
+    ? { url: menuImageUrl('salon'), variant: 'lobby' }
+    : lobby.status === 'ended' && hasEndResults(lobby)
+      ? {
+          url: menuImageUrl(winners > 1 ? 'egalite' : winners === 1 ? 'victoire' : 'fin-de-partie'),
+          variant: 'end',
+        }
+      : gameBackgroundUrl(lobby.game.id)
+        ? { url: gameBackgroundUrl(lobby.game.id)!, variant: 'game' }
+        : null;
   const skyStyle = { '--sky-a': sky[0], '--sky-b': sky[1] } as CSSProperties;
 
   /** Action propre au jeu, demandée par l’écran principal (ex. générer des personnages). */
@@ -331,7 +345,7 @@ export function TvPage() {
                 )}
                 {p.devices.length > 0 && (
                   <span className="device-icons" title={p.devices.map((d) => DEVICE_KIND_LABELS[d]).join(', ')}>
-                    {p.devices.map((d) => DEVICE_KIND_ICONS[d]).join(' ')}
+                    <DeviceIcons devices={p.devices} />
                   </span>
                 )}
                 {p.bot ? (
@@ -461,112 +475,113 @@ export function TvPage() {
     <AvatarsContext.Provider value={avatars}>
       <MoodsContext.Provider value={arrivals}>
         <PauseContext.Provider value={lobby.paused}>
-          <main
-            className={`stage ${inLobby ? 'is-lobby' : 'is-game'}${lobby.status === 'ended' && hasEndResults(lobby) ? ' has-results' : ''}`}
-            style={skyStyle}
-          >
-            <GameScene
-              gameId={lobby.game.id}
-              name={lobby.game.name}
-              className={`stage-scene${inLobby ? '' : ' is-quiet'}`}
-            />
-            <ReactionLayer socket={socket} />
-            <VoiceLayer socket={socket} />
-
-            {error && (
-              <p className="stage-toast" role="alert" onClick={() => setError(null)}>
-                {error}
-              </p>
-            )}
-            {connection.lost && !connection.connected && (
-              <p className="stage-toast" role="status">
-                Connexion au serveur perdue. Reconnexion en cours…
-              </p>
-            )}
-
-            {pill && <p className="champ-pill">{pill}</p>}
-            {inLobby ? (
-              <TvLobby
-                lobby={lobby}
-                joinUrl={joinUrl}
-                canStart={canStart}
-                poses={lobbyPoses}
-                emotes={emotes}
-                positions={positions}
-                onStart={() => emitAck('host:start')}
-                handoff={handoff}
-                onHandoff={createHandoff}
-                onAddBot={addBot}
+          <BotsContext.Provider value={bots}>
+            <main
+              className={`stage ${inLobby ? 'is-lobby' : 'is-game'}${lobby.status === 'ended' && hasEndResults(lobby) ? ' has-results' : ''}`}
+              style={skyStyle}
+            >
+              <GameScene
+                gameId={lobby.game.id}
+                name={lobby.game.name}
+                className={`stage-scene${inLobby ? '' : ' is-quiet'}`}
               />
-            ) : (
-              <>
-                <div className={`stage-mini${active ? ' is-visible' : ''}`} aria-hidden={!active}>
-                  <GameLogo gameId={lobby.game.id} name={lobby.game.name} className="stage-mini-logo" />
-                  <span>Salle {lobby.code}</span>
-                </div>
+              {photo && <StagePhoto url={photo.url} variant={photo.variant} />}
+              <ReactionLayer socket={socket} />
+              <VoiceLayer socket={socket} />
 
-                <div className="stage-game">
-                  {use3d && game?.public ? (
-                    <Boundary fallback={flat} onError={() => setBoard3dFailed(true)}>
-                      <Suspense fallback={flat}>
-                        <PromoteurStage pub={game.public as PromoteurPub} now={view.now} flat={flat} />
-                      </Suspense>
-                    </Boundary>
-                  ) : (
-                    flat
-                  )}
-                </div>
+              {error && (
+                <p className="stage-toast" role="alert" onClick={() => setError(null)}>
+                  {error}
+                </p>
+              )}
+              {connection.lost && !connection.connected && (
+                <p className="stage-toast" role="status">
+                  Connexion au serveur perdue. Reconnexion en cours…
+                </p>
+              )}
 
-                {lobby.status === 'ended' && <GameEndPanel lobby={lobby} />}
-
-                {lobby.paused && lobby.status === 'in_game' && (
-                  <div className="stage-pause" role="status">
-                    <p className="stage-pause-title">Partie en pause</p>
-                    <p className="muted">Les décomptes et les actions sont suspendus.</p>
-                    <button type="button" className="btn primary" onClick={() => setPause(false)}>
-                      Reprendre la partie
-                    </button>
+              {pill && <p className="champ-pill">{pill}</p>}
+              {inLobby ? (
+                <TvLobby
+                  lobby={lobby}
+                  joinUrl={joinUrl}
+                  canStart={canStart}
+                  emotes={emotes}
+                  onStart={() => emitAck('host:start')}
+                  handoff={handoff}
+                  onHandoff={createHandoff}
+                  onAddBot={addBot}
+                />
+              ) : (
+                <>
+                  <div className={`stage-mini${active ? ' is-visible' : ''}`} aria-hidden={!active}>
+                    <GameLogo gameId={lobby.game.id} name={lobby.game.name} className="stage-mini-logo" />
+                    <span>Salle {lobby.code}</span>
                   </div>
-                )}
 
-                <div
-                  className={`stage-bar${active ? ' is-visible' : ''}`}
-                  onFocus={() => setBarFocused(true)}
-                  onBlur={() => setBarFocused(false)}
-                >
-                  {lobby.status === 'in_game' && (
-                    <>
-                      <button type="button" className="btn primary" onClick={() => emitAck('host:next')}>
-                        Étape suivante
+                  <div className="stage-game">
+                    {use3d && game?.public ? (
+                      <Boundary fallback={flat} onError={() => setBoard3dFailed(true)}>
+                        <Suspense fallback={flat}>
+                          <PromoteurStage pub={game.public as PromoteurPub} now={view.now} flat={flat} />
+                        </Suspense>
+                      </Boundary>
+                    ) : (
+                      flat
+                    )}
+                  </div>
+
+                  {lobby.status === 'ended' && <GameEndPanel lobby={lobby} />}
+
+                  {lobby.paused && lobby.status === 'in_game' && (
+                    <div className="stage-pause" role="status">
+                      <p className="stage-pause-title">Partie en pause</p>
+                      <p className="muted">Les décomptes et les actions sont suspendus.</p>
+                      <button type="button" className="btn primary" onClick={() => setPause(false)}>
+                        Reprendre la partie
                       </button>
-                      <button type="button" className="btn ghost" onClick={() => setPause(!lobby.paused)}>
-                        {lobby.paused ? 'Reprendre la partie' : 'Mettre en pause'}
-                      </button>
-                      <button type="button" className="btn ghost" onClick={() => emitAck('host:end')}>
-                        Arrêter la partie
-                      </button>
-                    </>
+                    </div>
                   )}
-                  {lobby.status === 'ended' && (
-                    <>
-                      <button type="button" className="btn primary" onClick={() => emitAck('host:replay')}>
-                        {replayLabel(lobby)}
-                      </button>
-                      <button type="button" className="btn ghost" onClick={backToCatalog}>
-                        Retour au catalogue
-                      </button>
-                    </>
-                  )}
-                </div>
-              </>
-            )}
 
-            <CornerMenu open={menuOpen} visible={active} onOpen={() => setMenuOpen(true)} onClose={closeMenu}>
-              {menu}
-            </CornerMenu>
+                  <div
+                    className={`stage-bar${active ? ' is-visible' : ''}`}
+                    onFocus={() => setBarFocused(true)}
+                    onBlur={() => setBarFocused(false)}
+                  >
+                    {lobby.status === 'in_game' && (
+                      <>
+                        <button type="button" className="btn primary" onClick={() => emitAck('host:next')}>
+                          Étape suivante
+                        </button>
+                        <button type="button" className="btn ghost" onClick={() => setPause(!lobby.paused)}>
+                          {lobby.paused ? 'Reprendre la partie' : 'Mettre en pause'}
+                        </button>
+                        <button type="button" className="btn ghost" onClick={() => emitAck('host:end')}>
+                          Arrêter la partie
+                        </button>
+                      </>
+                    )}
+                    {lobby.status === 'ended' && (
+                      <>
+                        <button type="button" className="btn primary" onClick={() => emitAck('host:replay')}>
+                          {replayLabel(lobby)}
+                        </button>
+                        <button type="button" className="btn ghost" onClick={backToCatalog}>
+                          Retour au catalogue
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </>
+              )}
 
-            {noticeOpen && <NoticeDialog game={lobby.game} onClose={() => setNoticeOpen(false)} />}
-          </main>
+              <CornerMenu open={menuOpen} visible={active} onOpen={() => setMenuOpen(true)} onClose={closeMenu}>
+                {menu}
+              </CornerMenu>
+
+              {noticeOpen && <NoticeDialog game={lobby.game} onClose={() => setNoticeOpen(false)} />}
+            </main>
+          </BotsContext.Provider>
         </PauseContext.Provider>
       </MoodsContext.Provider>
     </AvatarsContext.Provider>

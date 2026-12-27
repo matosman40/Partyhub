@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { PlayerViewProps } from '../../client/types.js';
 import { FinalScreen, WaitingScreen } from '../../client/ui.js';
-import { motionAvailable, motionNeedsPermission, requestMotionAccess } from '../../client/sensors.js';
+import { motionToAsk, requestMotionAccess } from '../../client/sensors.js';
 import { useLocalStart } from '../../client/hooks.js';
 import {
   BalloonChallenge,
@@ -105,7 +105,7 @@ function IntroPhone({ pub, gag }: { pub: GagsPub; gag: GagView }) {
       <p className="gag-flavor">{gag.flavor}</p>
       <p className="gag-instruction">{gag.instruction}</p>
       <p className="muted small">{gag.hint}</p>
-      {needsMotion && motionAvailable() && motionNeedsPermission() && (
+      {needsMotion && motionToAsk() && (
         <button type="button" className="btn small" onClick={allowMotion}>
           Autoriser le mouvement
         </button>

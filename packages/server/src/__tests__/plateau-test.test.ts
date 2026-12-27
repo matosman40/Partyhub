@@ -1,12 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { io as ioClient, type Socket } from 'socket.io-client';
-import type {
-  CatalogGame,
-  ClientToServerEvents,
-  HostRoomView,
-  LobbyPositionEvent,
-  ServerToClientEvents,
-} from '@partyhub/shared';
+import type { CatalogGame, ClientToServerEvents, HostRoomView, ServerToClientEvents } from '@partyhub/shared';
 import { createServer, type PartyServer } from '../server.js';
 import { createLogger } from '../logger.js';
 import type { AppConfig } from '../config.js';
@@ -78,11 +72,11 @@ async function until<T>(list: T[], predicate: (v: T) => boolean, ms = 3000): Pro
   throw new Error('Condition non atteinte à temps');
 }
 
-async function createPlateau() {
+async function createPlateau(extra: Record<string, unknown> = {}) {
   const res = await fetch(`${base}/api/rooms`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ gameId: 'plateau-test', practice: false }),
+    body: JSON.stringify({ gameId: 'plateau-test', practice: false, ...extra }),
   });
   expect(res.ok).toBe(true);
   return (await res.json()) as { code: string; hostToken: string };
@@ -100,7 +94,6 @@ describe('Plateau de test', () => {
   it('ouvre une salle, où le lancement est refusé (aucune partie)', async () => {
     const { code, hostToken } = await createPlateau();
     const host = await connect();
-    clients.push(host);
     const views = track<HostRoomView>(host, 'room:host');
     expect((await call(host, 'host:connect', { code, hostToken })).ok).toBe(true);
     const view = await until(views, (v) => v.lobby.game.id === 'plateau-test');
@@ -108,7 +101,6 @@ describe('Plateau de test', () => {
 
     // Avec un joueur présent, la vérification du nombre passe : c'est le plateau qui refuse.
     const player = await connect();
-    clients.push(player);
     expect((await call(player, 'player:join', { code, name: 'Test' })).ok).toBe(true);
     const start = await call(host, 'host:start');
     expect(start.ok).toBe(false);
@@ -117,23 +109,82 @@ describe('Plateau de test', () => {
     player.disconnect();
   });
 
-  it('un joueur se déplace sur le plateau : la position est partagée à la salle', async () => {
+  it('un joueur marche, salue, et un geste refusé le dit sans toucher au compteur', async () => {
     const { code, hostToken } = await createPlateau();
     const host = await connect();
-    clients.push(host);
+    const views = track<HostRoomView>(host, 'room:host');
     await call(host, 'host:connect', { code, hostToken });
-    const moves = track<LobbyPositionEvent>(host, 'room:lobby-position');
 
     const player = await connect();
-    clients.push(player);
-    const joined = await call(player, 'player:join', { code, name: 'Lina' });
+    const joined = await call(player, 'player:join', { code, name: 'Max' });
     expect(joined.ok).toBe(true);
+    const id = joined.playerId as string;
 
-    const moved = await call(player, 'player:lobby-move', { x: 0.2, y: 0.7 });
-    expect(moved.ok).toBe(true);
-    const seen = await until(moves, (m) => m.position.x === 0.2 && m.position.y === 0.7);
-    expect(seen.playerId).toBe(joined.playerId);
+    const debut = await until(views, (v) => v.lobby.grille?.personnages[id] !== undefined);
+    const depart = debut.lobby.grille!.personnages[id]!;
+    const seqDebut = debut.lobby.grille!.seq;
+
+    // Marcher : le départ est déterministe et la case à droite est libre, on avance d’une case.
+    const marche = await call(player, 'player:grille', { type: 'marcher', dir: 'right' });
+    expect(marche.ok).toBe(true);
+    const apresMarche = await until(views, (v) => (v.lobby.grille?.seq ?? -1) === seqDebut + 1);
+    const pos = apresMarche.lobby.grille!.personnages[id]!;
+    expect(pos.dir).toBe('right');
+    expect(pos.x).toBe(depart.x + 1);
+    expect(pos.y).toBe(depart.y);
+
+    // Saluer : le geste est partagé à la salle, avec son auteur.
+    const salut = await call(player, 'player:grille', { type: 'saluer' });
+    expect(salut.ok).toBe(true);
+    const apresSalut = await until(views, (v) => v.lobby.grille?.dernier?.geste === 'salut');
+    expect(apresSalut.lobby.grille!.dernier!.joueur).toBe(id);
+
+    // Pousser sans rien devant : refusé avec la raison, et l’état ne bouge pas.
+    const seqAvant = apresSalut.lobby.grille!.seq;
+    const refus = await call(player, 'player:grille', { type: 'pousser', dir: 'up' });
+    expect(refus.ok).toBe(false);
+    expect(refus.error).toMatch(/Rien à pousser/);
+    await new Promise((r) => setTimeout(r, 150));
+    expect(Math.max(...views.map((v) => v.lobby.grille?.seq ?? -1))).toBe(seqAvant);
+
+    // Le geste suivant est le premier à faire avancer le compteur : le refus n’en a consommé aucun.
+    expect((await call(player, 'player:grille', { type: 'saluer' })).ok).toBe(true);
+    const apresRefus = await until(views, (v) => (v.lobby.grille?.seq ?? -1) > seqAvant);
+    expect(apresRefus.lobby.grille!.seq).toBe(seqAvant + 1);
+
+    // Une action inconnue est rejetée par le schéma.
+    const invalide = await call(player, 'player:grille', { type: 'voler' });
+    expect(invalide.ok).toBe(false);
+
     host.disconnect();
     player.disconnect();
+  });
+});
+
+describe('Décor du plateau', () => {
+  it('la salle prend le décor demandé, et le décor par défaut sinon', async () => {
+    const choisi = await createPlateau({ theme: 'arene' });
+    const defaut = await createPlateau();
+    const hostChoisi = await connect();
+    const hostDefaut = await connect();
+    const viewsChoisi = track<HostRoomView>(hostChoisi, 'room:host');
+    const viewsDefaut = track<HostRoomView>(hostDefaut, 'room:host');
+    expect((await call(hostChoisi, 'host:connect', { code: choisi.code, hostToken: choisi.hostToken })).ok).toBe(true);
+    expect((await call(hostDefaut, 'host:connect', { code: defaut.code, hostToken: defaut.hostToken })).ok).toBe(true);
+    const vChoisi = await until(viewsChoisi, (v) => v.lobby.grille !== null);
+    const vDefaut = await until(viewsDefaut, (v) => v.lobby.grille !== null);
+    expect(vChoisi.lobby.grille!.theme).toBe('arene');
+    expect(vDefaut.lobby.grille!.theme).toBe('fete');
+    hostChoisi.disconnect();
+    hostDefaut.disconnect();
+  });
+
+  it('un décor inconnu est refusé à la création', async () => {
+    const res = await fetch(`${base}/api/rooms`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ gameId: 'plateau-test', practice: false, theme: 'volcan' }),
+    });
+    expect(res.status).toBe(400);
   });
 });
