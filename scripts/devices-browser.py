@@ -175,8 +175,8 @@ def room_flow(browser) -> None:
     # La liste des joueurs est dans le tiroir du menu d'angle (fermé par défaut).
     tv_page.get_by_role("button", name="Menu").click()
     tv_page.wait_for_selector(".corner-players .device-icons", timeout=10000)
-    icons = tv_page.locator(".corner-players .device-icons").first.inner_text()
-    check("📱" in icons, f"TV : icône téléphone affichée ({icons!r})")
+    icons = tv_page.locator(".corner-players .device-icons").first.get_attribute("title") or ""
+    check("Téléphone" in icons, f"TV : icône téléphone affichée ({icons!r})")
     tv_page.screenshot(path=str(SHOTS_DIR / "tv-salon-avec-joueur.png"))
 
     # Spectateur : tablette qui regarde le salon.

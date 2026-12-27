@@ -879,3 +879,33 @@
     display: none;
   }
 }
+
+/* ---- Bouton du son ----
+   `#root > *` le rendait relatif : il poussait la page et la faisait déborder en largeur sur téléphone. */
+#root > .music-toggle {
+  position: fixed;
+  z-index: 60;
+}
+
+/* Une pastille ronde, sans texte visible (le nom accessible reste) : elle ne cache presque rien. */
+.music-toggle .btn.sound-toggle {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  font-size: 0;
+}
+
+.music-toggle .btn.sound-toggle > span {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+/* Absente pendant qu'on tient la manette. */
+body:has(.control-dock) .music-toggle {
+  display: none;
+}

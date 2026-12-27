@@ -22,6 +22,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 - Manette : la croix et les boutons tiennent toujours en entier dans l’écran du téléphone, en portrait comme en paysage. Le pouce peut glisser d’une direction à l’autre, et un second doigt ne relâche plus la direction.
 - Manette : les commandes de jeu ont leur propre limite d’envoi ; elles étaient coupées après 20 appuis en 5 secondes. Dans Bombes Party, le serveur fait avancer le personnage tant que la direction est tenue.
 - Un ancien paquet Karaoké encore installé ne masque plus la version intégrée.
+- Bouton du son : il ne pousse plus la page et ne la fait plus déborder sur téléphone ; c’est maintenant une pastille ronde.
 - Karaoké : la vidéo YouTube était refusée (erreur 153), la recherche n’était pas branchée et les enregistrements d’iPhone dépassaient la taille admise.
 - Téléphone : le message « PartyHub a besoin de la connexion » n’apparaît plus à cause d’un certificat non installé.
 - Temps réel : si WebSocket échoue, la connexion se rabat sur un autre transport.
