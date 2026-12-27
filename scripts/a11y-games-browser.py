@@ -111,8 +111,10 @@ HOUSES = itertools.count(1)
 
 
 def is_ours(message) -> bool:
-    """Erreur de l'application. Le lecteur YouTube tente de lire les capteurs, que l'application lui refuse exprès."""
-    return message.type == "error" and not message.text.startswith("Potential permissions policy violation")
+    """Erreur de l'application, et non du lecteur YouTube (capteurs refusés exprès, requêtes internes de Google)."""
+    source = message.location.get("url") or BASE_URL
+    foreign = not source.startswith(BASE_URL)
+    return message.type == "error" and not foreign and not message.text.startswith("Potential permissions policy")
 
 
 def watch(page, report: Report) -> None:
@@ -141,13 +143,18 @@ def audit_game(browser, game: dict) -> Report:
     code, token = room["code"], room["hostToken"]
 
     # Une adresse par jeu, comme autant de foyers : le serveur limite les profils créés depuis une même adresse.
-    house = {"X-Forwarded-For": f"10.77.0.{next(HOUSES)}"}
+    house = f"10.77.0.{next(HOUSES)}"
     tv_context = browser.new_context(
-        viewport={"width": 1920, "height": 1080}, bypass_csp=True, extra_http_headers=house
+        viewport={"width": 1920, "height": 1080}, bypass_csp=True
     )
     phone_context = browser.new_context(
-        viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, bypass_csp=True, extra_http_headers=house
+        viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, bypass_csp=True
     )
+    for context in (tv_context, phone_context):
+        context.route(
+            f"{BASE_URL}/api/profiles**",
+            lambda route: route.continue_(headers={**route.request.headers, "x-forwarded-for": house}),
+        )
     tv = tv_context.new_page()
     phone = phone_context.new_page()
     watch(tv, report)
