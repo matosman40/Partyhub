@@ -41,6 +41,15 @@ def key(*names: str, wait: float = 1.0) -> None:
         time.sleep(wait)
 
 
+def check_alive() -> None:
+    """L'application est toujours au premier plan ; sinon, sa trace d'erreur est affichée."""
+    if PACKAGE in adb("shell", "dumpsys activity activities | grep -E 'ResumedActivity'"):
+        return
+    print(adb("logcat", "-d", "-b", "crash")[-6000:])
+    print(adb("logcat", "-d", "-s", "chromium:*", "cr_*:*", "AndroidRuntime:*", "ActivityManager:W")[-3000:])
+    sys.exit("PartyHub TV n'est plus à l'écran")
+
+
 def native_text(expected: str, timeout: int) -> str:
     """Attend un texte dans les écrans natifs de l'application."""
     end = time.time() + timeout
@@ -59,8 +68,6 @@ def qr_url(timeout: int) -> str:
     end = time.time() + timeout
     while time.time() < end:
         path = shot("salle")
-        if step > 9:
-            break
         text = subprocess.run(["zbarimg", "-q", "--raw", str(path)], capture_output=True, text=True).stdout.strip()
         if text:
             return text
@@ -85,6 +92,7 @@ def main() -> None:
     shot("certificat")
     key("DPAD_CENTER", wait=12)
     shot("profil")
+    check_alive()
     key("DPAD_CENTER", wait=5)
     shot("accueil")
     key("DPAD_CENTER", wait=3)
@@ -93,6 +101,7 @@ def main() -> None:
     shot("catalogue")
     key("DPAD_CENTER", wait=4)
     shot("fiche")
+    check_alive()
     key("DPAD_CENTER", wait=4)
 
     url = qr_url(40)
