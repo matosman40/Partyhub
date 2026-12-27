@@ -59,7 +59,7 @@
   function focus(el) {
     try {
       el.focus({ preventScroll: true, focusVisible: true });
-    } catch (e) {
+    } catch (_e) {
       el.focus();
     }
     el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'auto' });
@@ -148,7 +148,7 @@
     var pos;
     try {
       pos = el.selectionStart;
-    } catch (e) {
+    } catch (_e) {
       return false;
     }
     if (pos === null || pos === undefined) return false;
