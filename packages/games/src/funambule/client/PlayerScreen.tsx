@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { PlayerViewProps } from '../../client/types.js';
 import { FinalScreen, WaitingScreen } from '../../client/ui.js';
-import { motionAvailable, motionNeedsPermission, requestMotionAccess } from '../../client/sensors.js';
+import { motionAvailable, motionToAsk, requestMotionAccess } from '../../client/sensors.js';
 import { useLocalStart } from '../../client/hooks.js';
 import { WALK_MS } from '../rules.js';
 import { WalkChallenge } from './phone-walk.js';
@@ -106,7 +106,7 @@ function SettledPhone({ crossed, error }: { crossed: boolean; error: string | nu
 /** Présentation de la manche, avec le bouton d’autorisation (iOS demande un appui pour les capteurs). */
 function IntroPhone({ pub, wind }: { pub: FunambulePub; wind: WindView }) {
   const [note, setNote] = useState<string | null>(null);
-  const canAsk = motionAvailable() && motionNeedsPermission();
+  const canAsk = motionToAsk();
 
   async function allowMotion() {
     const access = await requestMotionAccess();

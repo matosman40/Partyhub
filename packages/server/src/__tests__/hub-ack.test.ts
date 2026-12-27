@@ -121,3 +121,22 @@ describe('Geste du plateau : budget séparé', () => {
     expect(prete.error ?? '').not.toMatch(/Trop de commandes/);
   });
 });
+
+describe('Manette : une rafale d’actions de jeu', () => {
+  it('n’est plus coupée au bout de vingt commandes', async () => {
+    const res = await fetch(`${base}/api/rooms`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ gameId: 'bombes-party', practice: false }),
+    });
+    const { code } = (await res.json()) as { code: string };
+    const joueur = await connect();
+    expect((await call(joueur, 'player:join', { code, name: 'Pouce' })).ok).toBe(true);
+    const reponses: Ack[] = [];
+    for (let i = 0; i < 60; i++)
+      reponses.push(
+        await call(joueur, 'player:action', { commandId: `c${i}-manette`, type: 'hold', payload: { dir: null } }),
+      );
+    expect(reponses.some((r) => r.error?.startsWith('Trop de commandes'))).toBe(false);
+  });
+});

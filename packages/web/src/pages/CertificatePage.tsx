@@ -10,8 +10,8 @@ const INSTALL_STEPS: Record<Platform, { title: string; steps: string[] }> = {
   ios: {
     title: 'iPhone et iPad',
     steps: [
-      'Ouvrez le fichier téléchargé : Réglages affiche « Profil téléchargé ».',
-      'Touchez Installer et saisissez le code de l’appareil.',
+      'Touchez Télécharger, puis Autoriser. Faites-le dans Safari : Chrome ne propose pas toujours le profil.',
+      'Ouvrez Réglages : touchez « Profil téléchargé » en haut, puis Installer.',
       'Allez dans Réglages → Général → Informations → Réglages des certificats.',
       'Activez la confiance totale pour « Caddy Local Authority ». Sans cette dernière étape, Safari affiche encore l’avertissement.',
     ],

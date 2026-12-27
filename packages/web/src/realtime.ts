@@ -30,6 +30,8 @@ function options(autoConnect: boolean) {
   return {
     autoConnect,
     transports: ['websocket', 'polling'] as ('websocket' | 'polling')[],
+    // Sans certificat installé, un iPhone refuse la connexion rapide : on passe alors par l’autre voie, plus lente.
+    tryAllTransports: true,
     reconnection: true,
     reconnectionDelay: 500,
     reconnectionDelayMax: 1500,

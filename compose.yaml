@@ -7,7 +7,7 @@ name: partyhub
 
 services:
   partyhub:
-    image: ghcr.io/matosman40/partyhub:0.20.0
+    image: ghcr.io/matosman40/partyhub:0.21.0
     pull_policy: missing
     container_name: partyhub
     restart: unless-stopped
@@ -72,6 +72,7 @@ services:
       AI_MAX_CALLS_PER_HOUR: '${AI_MAX_CALLS_PER_HOUR:-300}'
       CLOUDFLARE_ACCOUNT_ID: '${CLOUDFLARE_ACCOUNT_ID:-}'
       CLOUDFLARE_API_TOKEN: '${CLOUDFLARE_API_TOKEN:-}'
+      YOUTUBE_API_KEY: '${YOUTUBE_API_KEY:-}'
       MODELSCOPE_API_KEY: '${MODELSCOPE_API_KEY:-}'
       MODELSCOPE_ALLOW_NONCOMMERCIAL: '${MODELSCOPE_ALLOW_NONCOMMERCIAL:-}'
       IMAGE_PROVIDERS: '${IMAGE_PROVIDERS:-}'

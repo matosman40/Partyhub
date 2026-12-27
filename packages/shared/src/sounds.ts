@@ -44,12 +44,24 @@ export const SFX_LABELS: Record<SfxName, string> = {
 };
 
 /** Emplacements de musique de fond. */
-export const MUSIC_SLOTS = ['accueil', 'menus', 'fin'] as const;
+export const MUSIC_SLOTS = ['accueil', 'menus', 'partie', 'fin'] as const;
 export type MusicSlot = (typeof MUSIC_SLOTS)[number];
+
+/** Musiques fournies avec l’application (`scripts/musiques.py`) : jouées tant que rien d’autre n’est choisi. */
+export const MUSIC_DEFAULTS: Record<MusicSlot, string> = {
+  accueil: '/sons/musique-accueil.mp3',
+  menus: '/sons/musique-salon.mp3',
+  partie: '/sons/musique-partie.mp3',
+  fin: '/sons/musique-fin.mp3',
+};
+
+/** Valeur de réglage qui coupe un emplacement (null laisse la musique fournie). */
+export const MUSIC_SILENCE = 'silence';
 
 export const MUSIC_LABELS: Record<MusicSlot, string> = {
   accueil: 'Accueil',
   menus: 'Menus (rejoindre, profil, salon avant la partie)',
+  partie: 'Pendant la partie',
   fin: 'Fin de partie (résultats)',
 };
 

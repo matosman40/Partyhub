@@ -49,6 +49,8 @@ import {
 } from '../backup.js';
 import {
   gameDetailsSchema,
+  MUSIC_DEFAULTS,
+  MUSIC_SILENCE,
   MUSIC_SLOTS,
   SFX_NAMES,
   settingsIssueMessage,
@@ -207,7 +209,9 @@ export function createApp(deps: AppDeps): express.Express {
 
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Referrer-Policy', 'same-origin');
+    // YouTube refuse un lecteur intégré sans référent (erreur 153). Seule l’adresse du site part, jamais celle de la page :
+    // un code de salle ou un jeton n’est donc pas transmis.
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     // Capteurs (gyroscope, accéléromètre, magnétomètre) et appareils (micro, caméra) : réservés à ce site.
     // Le navigateur refuse les capteurs hors HTTPS ; cet en-tête évite qu’une politique héritée les coupe.
@@ -1876,7 +1880,14 @@ export function createApp(deps: AppDeps): express.Express {
       return asset && asset.kind === 'audio' ? `/api/assets/${asset.id}` : null;
     };
     return {
-      music: Object.fromEntries(MUSIC_SLOTS.map((slot) => [slot, url(stored.music[slot])])),
+      // Rien de choisi : la musique fournie. « Silence » est un choix, à part.
+      music: Object.fromEntries(
+        MUSIC_SLOTS.map((slot) => {
+          const chosen = stored.music[slot];
+          if (chosen === MUSIC_SILENCE) return [slot, null];
+          return [slot, url(chosen) ?? MUSIC_DEFAULTS[slot]];
+        }),
+      ),
       musicVolume: stored.musicVolume,
       sfxVolume: stored.sfxVolume,
       sfx: Object.fromEntries(SFX_NAMES.map((name) => [name, url(stored.sfx[name])])),
@@ -1974,7 +1985,7 @@ export function createApp(deps: AppDeps): express.Express {
       return;
     }
     for (const id of Object.values(parsed.data)) {
-      if (id === null) continue;
+      if (id === null || id === MUSIC_SILENCE) continue;
       const asset = assets.get(id);
       if (!asset || asset.kind !== 'image') {
         res.status(400).json({ error: 'Choisissez une image de la médiathèque.' });
@@ -2108,7 +2119,7 @@ export function createApp(deps: AppDeps): express.Express {
     }
     const ids = [...Object.values(parsed.data.music), ...Object.values(parsed.data.sfx)];
     for (const id of ids) {
-      if (id === null) continue;
+      if (id === null || id === MUSIC_SILENCE) continue;
       const asset = assets.get(id);
       if (!asset || asset.kind !== 'audio') {
         res.status(400).json({ error: 'Choisissez un fichier audio de la médiathèque.' });

@@ -1,0 +1,253 @@
+{
+  "accusations": [
+    "Qui survivrait le moins longtemps en prison ?",
+    "Qui tuerait quelqu’un par accident, puis demanderait s’il reste du dessert ?",
+    "Qui finirait avec une statue dans une secte ?",
+    "Qui a déjà répété son discours pour l’enterrement de quelqu’un ici ?",
+    "Qui vendrait le groupe pour une place de parking ?",
+    "Qui mourrait en faisant un selfie ?",
+    "Qui se ferait manger en premier après un crash d’avion ?",
+    "Qui a le plus de choses à cacher dans son téléphone ?",
+    "Qui rirait à un enterrement ?",
+    "Qui serait le pire otage du monde ?",
+    "Qui a le plus une tête de suspect ?",
+    "Qui se perdrait dans un magasin de meubles et y referait sa vie ?",
+    "Qui appellerait son ex à trois heures du matin ?",
+    "Qui laisserait mourir tout le monde pour sauver son chat ?",
+    "Qui ferait le pire témoin à un procès ?",
+    "Qui finira par épouser quelqu’un pour sa mutuelle ?",
+    "Qui survivrait à l’apocalypse, rien que pour nous embêter ?",
+    "Qui mentirait sur son lit de mort ?",
+    "Qui serait le premier à trahir pendant un braquage ?",
+    "Qui a déjà dit « on se rappelle » en sachant que non ?",
+    "Qui serait le plus insupportable en fantôme ?",
+    "Qui dépenserait l’héritage avant la mise en terre ?",
+    "Qui se ferait expulser d’un enterrement ?",
+    "Qui accepterait un rein, mais refuserait de rendre une perceuse ?",
+    "Qui aurait besoin d’un avocat ce soir ?",
+    "Qui serait le pire chirurgien ?",
+    "Qui a la conscience la moins tranquille de la pièce ?",
+    "Qui se ferait arnaquer par un faux prince ?",
+    "Qui vieillira le plus mal ?",
+    "Qui finira dans un documentaire criminel, et dans quel rôle ?",
+    "Qui ferait semblant de dormir pour éviter un incendie ?",
+    "Qui répondrait à un mail professionnel depuis l’ambulance ?",
+    "Qui a déjà souhaité la mort d’une imprimante à voix haute ?",
+    "Qui serait renvoyé du Paradis dès le premier soir ?",
+    "Qui oublierait un enfant sur une aire d’autoroute ?",
+    "Qui aurait le plus de monde à son enterrement, mais pour vérifier ?"
+  ],
+  "duels": [
+    "La première chose à dire en se réveillant dans son cercueil",
+    "Un nom de code pour une opération qui va très mal finir",
+    "Le pire slogan pour une maison de retraite",
+    "Ce que la boîte noire a enregistré juste avant le crash",
+    "Une excuse valable pour rater l’enterrement de sa belle-mère",
+    "Le plat servi au dernier repas du condamné le moins aimé",
+    "Un titre de film d’horreur qui se passe à la CAF",
+    "Le conseil que donnerait un tueur en série en développement personnel",
+    "La pire annonce dans un avion déjà en l’air",
+    "Ce que votre squelette pense de votre canapé",
+    "Le nom d’un cocktail servi uniquement aux enterrements",
+    "Une phrase à graver sur l’urne de Tonton Gérard",
+    "Le pire métier pour quelqu’un qui s’évanouit à la vue du sang",
+    "Ce que le fossoyeur dit pour détendre l’atmosphère",
+    "Une activité à proscrire à la maison de retraite",
+    "Le vrai motif du licenciement du Père Fouettard",
+    "Ce que l’on trouve au fond du congélateur des voisins",
+    "La pire réponse à « chéri, on doit parler »",
+    "Un nom rassurant pour un parachute d’occasion",
+    "Ce que votre banquier dira à votre enterrement",
+    "Le pire moment pour découvrir que le micro est ouvert",
+    "Une clause oubliée dans un contrat avec le Diable",
+    "La réclamation la plus fréquente au service client de l’Enfer",
+    "Le message d’absence d’un médecin légiste",
+    "Une épreuve olympique pour les plus de quatre-vingt-dix ans",
+    "Ce que dit le GPS quand il a perdu tout espoir",
+    "Un surnom affectueux pour un bourreau",
+    "Le pire cadeau de départ pour un démineur",
+    "La consigne de sécurité ajoutée à cause d’un seul idiot",
+    "Ce qu’un vampire commande au restaurant pour ne pas se faire remarquer",
+    "La pire chose à crier dans un hôpital",
+    "La recette de Mamie qui a fait trois victimes",
+    "Un parfum de bougie que personne n’achètera",
+    "L’avis laissé par un otage sur son ravisseur",
+    "Ce que disent les plantes vertes que vous avez tuées",
+    "Le pire thème pour une soirée costumée au crématorium",
+    "La dernière notification reçue avant la fin du monde",
+    "Un argument de vente pour une corde usée",
+    "Le pire endroit pour ressusciter",
+    "Ce que Dieu répond enfin à vos prières",
+    "Un hobby suspect pour un pharmacien",
+    "La phrase d’accroche d’un croque-mort sur une appli de rencontre",
+    "Le pire objet à oublier dans un patient",
+    "Ce que l’on murmure à son patron endormi",
+    "Une bonne raison d’exhumer quelqu’un",
+    "La question que le détecteur de mensonges a refusé d’entendre",
+    "Une nouvelle règle pour rendre les enterrements plus conviviaux"
+  ],
+  "testaments": [
+    "Votre épitaphe, en étant parfaitement honnête",
+    "Vos derniers mots, juste avant une très mauvaise idée",
+    "Ce que vous léguez au groupe, et que personne ne voulait",
+    "Le mot que vous laissez à la personne assise à votre gauche",
+    "La cause officielle de votre mort, version embarrassante",
+    "La chanson, ou le bruit, joué à votre enterrement",
+    "Ce que la Faucheuse va regretter après vous avoir emporté",
+    "Votre première plainte en arrivant dans l’au-delà",
+    "La phrase que votre famille dira « pour vous rendre hommage »",
+    "Votre slogan de campagne pour présider l’Enfer"
+  ],
+  "bluffs": [
+    {
+      "q": "Selon la légende, le poète grec Eschyle est mort en recevant sur la tête…",
+      "r": "une tortue"
+    },
+    {
+      "q": "Le roi Charles VIII est mort après s’être cogné la tête contre…",
+      "r": "un linteau de porte"
+    },
+    {
+      "q": "Le compositeur Lully est mort après s’être frappé le pied avec…",
+      "r": "son bâton de chef d’orchestre"
+    },
+    {
+      "q": "Au Moyen Âge, des tribunaux français ont jugé et condamné à mort…",
+      "r": "des cochons"
+    },
+    {
+      "q": "En 1932, l’armée australienne a perdu une « guerre » contre…",
+      "r": "des émeus"
+    },
+    {
+      "q": "En 1919, à Boston, vingt et une personnes sont mortes noyées dans une vague de…",
+      "r": "mélasse"
+    },
+    {
+      "q": "En 1814, à Londres, un quartier a été inondé par…",
+      "r": "de la bière"
+    },
+    {
+      "q": "En 897, l’Église a fait un procès à un pape alors qu’il était…",
+      "r": "déjà mort"
+    },
+    {
+      "q": "Au XIXᵉ siècle, certains cercueils étaient équipés d’une…",
+      "r": "clochette d’alarme"
+    },
+    {
+      "q": "Certains Romains se blanchissaient les dents avec…",
+      "r": "de l’urine"
+    },
+    {
+      "q": "Le wombat est célèbre pour ses crottes en forme de…",
+      "r": "cube"
+    },
+    {
+      "q": "Après la mort d’Einstein, le médecin légiste est reparti avec…",
+      "r": "son cerveau"
+    },
+    {
+      "q": "En Suisse, la loi interdit de posséder un seul…",
+      "r": "cochon d’Inde"
+    },
+    {
+      "q": "En 1912, un tailleur a sauté de la tour Eiffel pour tester…",
+      "r": "son manteau-parachute"
+    },
+    {
+      "q": "Pendant longtemps, les peintres ont utilisé un brun fabriqué avec…",
+      "r": "des momies broyées"
+    },
+    {
+      "q": "Après Waterloo, on a fabriqué des dentiers avec…",
+      "r": "les dents des soldats morts"
+    },
+    {
+      "q": "En 1518, à Strasbourg, une épidémie a forcé les gens à…",
+      "r": "danser sans s’arrêter"
+    },
+    {
+      "q": "L’astronome Tycho Brahe portait un faux…",
+      "r": "nez en métal"
+    },
+    {
+      "q": "Pour se défendre, un lézard d’Amérique projette du sang avec…",
+      "r": "ses yeux"
+    },
+    {
+      "q": "En 1962, en Afrique de l’Est, des écoles ont fermé à cause d’une épidémie de…",
+      "r": "fou rire"
+    },
+    {
+      "q": "En 1923, un jockey a gagné sa course alors qu’il était…",
+      "r": "mort en selle"
+    },
+    {
+      "q": "Le philosophe Jeremy Bentham a demandé que son corps soit…",
+      "r": "exposé dans une vitrine"
+    },
+    {
+      "q": "Pour se rafraîchir, le vautour fait pipi sur…",
+      "r": "ses propres pattes"
+    },
+    {
+      "q": "Le président Félix Faure est mort à l’Élysée en compagnie de…",
+      "r": "sa maîtresse"
+    }
+  ],
+  "gages": [
+    "Faites votre propre éloge funèbre, en vingt secondes, avec émotion.",
+    "Parlez comme une présentatrice météo jusqu’à la prochaine épreuve.",
+    "Lisez votre dernier SMS à voix haute, d’un ton dramatique.",
+    "Imitez un joueur de la pièce jusqu’à ce que quelqu’un devine qui.",
+    "Demandez pardon à une chaise. Il faut qu’on y croie.",
+    "Mimez votre mort la plus ridicule. Le public doit trouver la cause.",
+    "Finissez toutes vos phrases par « et c’est comme ça qu’il est mort ».",
+    "Faites la statue jusqu’à ce que quelqu’un rie.",
+    "Vendez-nous l’objet le plus proche comme si votre vie en dépendait.",
+    "Racontez votre journée comme un documentaire animalier.",
+    "Offrez un compliment sincère à chacun. C’est ça, la vraie douleur.",
+    "Chantez « Joyeux anniversaire » comme à un enterrement.",
+    "Annoncez une rupture amoureuse à votre téléphone.",
+    "Servez à boire à tout le monde, avec le sourire d’un croque-mort.",
+    "Marchez comme un zombie jusqu’à la porte, aller et retour.",
+    "Donnez une conférence de trente secondes sur votre coude gauche.",
+    "Laissez votre voisin de droite choisir votre photo de profil pour une heure.",
+    "Riez comme un méchant de film pendant dix secondes. Sans vous arrêter.",
+    "Faites deviner un film uniquement avec les sourcils.",
+    "Appelez tout le monde « Maître » jusqu’à la fin du tour."
+  ],
+  "repliques": {
+    "accusation": [
+      "Bonsoir. Je suis la Faucheuse. J’ai deux heures d’avance, alors on va jouer.",
+      "Un petit procès sans preuves ? Mon exercice préféré.",
+      "Dénoncez-vous les uns les autres. Ça me fait gagner du temps.",
+      "La justice est aveugle. Vous, vous avez juste mauvais esprit."
+    ],
+    "duel": [
+      "Deux réponses entrent, une seule ressort. J’ai déjà creusé le trou.",
+      "Soyez drôles. J’ai vu des comas plus animés que vous.",
+      "Écrivez comme si c’était votre dernière phrase. On ne sait jamais.",
+      "Le ridicule ne tue pas. C’est bien dommage, je suis payée à la pièce."
+    ],
+    "bluff": [
+      "Tout est vrai, sauf vous. Inventez un mensonge crédible.",
+      "L’Histoire est pleine de morts idiotes. Je le sais, j’y étais.",
+      "Mentez bien. À vos âges, vous devriez savoir faire."
+    ],
+    "testament": [
+      "C’est la fin. Mots comptent double, regrets non remboursés.",
+      "Dernière épreuve. Après, il y en a un que je raccompagne."
+    ],
+    "bilan": [
+      "Regardez ce classement. On dirait ma liste de rendez-vous.",
+      "Le dernier a un gage. Le premier a juste une cible dans le dos.",
+      "Je note des noms. Ne faites pas attention."
+    ],
+    "final": [
+      "Le gagnant vivra. Un peu plus longtemps, en tout cas.",
+      "Bravo. On se revoit bientôt. Moi, je ne suis jamais en retard."
+    ]
+  }
+}

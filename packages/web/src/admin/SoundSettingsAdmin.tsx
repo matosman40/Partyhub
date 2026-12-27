@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
   MUSIC_LABELS,
+  MUSIC_DEFAULTS,
+  MUSIC_SILENCE,
   MUSIC_SLOTS,
   SFX_LABELS,
   SFX_NAMES,
@@ -15,6 +17,7 @@ import type { AssetRecord } from './AssetLibrary.js';
 /** Sons : une piste de fond par menu, et un bruitage remplaçable par jeu, pris dans la médiathèque. */
 
 const SILENCE = 'Silence';
+const PROVIDED = 'Musique de PartyHub';
 const ORIGINAL = 'Son d’origine';
 
 export function SoundSettingsAdmin({ libraryVersion }: { libraryVersion: number }) {
@@ -103,16 +106,17 @@ export function SoundSettingsAdmin({ libraryVersion }: { libraryVersion: number 
             <label className="field">
               <span>{MUSIC_LABELS[slot]}</span>
               <select value={id ?? ''} onChange={(e) => chooseMusic(slot, e.target.value)}>
-                <option value="">{SILENCE}</option>
+                <option value="">{PROVIDED}</option>
+                <option value={MUSIC_SILENCE}>{SILENCE}</option>
                 {options}
               </select>
             </label>
-            {id && (
+            {id !== MUSIC_SILENCE && (
               <audio
                 controls
                 loop
                 preload="none"
-                src={`/api/assets/${id}`}
+                src={id ? `/api/assets/${id}` : MUSIC_DEFAULTS[slot]}
                 aria-label={`Écouter : ${MUSIC_LABELS[slot]}`}
               />
             )}
@@ -124,7 +128,7 @@ export function SoundSettingsAdmin({ libraryVersion }: { libraryVersion: number 
                 max={100}
                 step={5}
                 value={draft.musicVolume[slot]}
-                disabled={!id}
+                disabled={id === MUSIC_SILENCE}
                 onChange={(e) => chooseVolume(slot, Number(e.target.value))}
               />
             </label>

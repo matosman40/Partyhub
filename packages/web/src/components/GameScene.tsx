@@ -1134,6 +1134,41 @@ const boum: Scene = (c) => {
   );
 };
 
+/** Cimetière en fête : une lune, des tombes et des guirlandes. `Scene` commune à Humour noir et Mort de rire. */
+const cimetiere =
+  (moonX: number, graves: Array<[number, number]>): Scene =>
+  (c) => (
+    <>
+      <circle cx={moonX} cy={240} r={150} fill={c.fill} opacity={0.85} />
+      <circle cx={moonX + 60} cy={205} r={130} fill={c.a} />
+      <Ridge c={c} base={740} amp={40} color={c.edge} opacity={0.35} />
+      {graves.map(([x, k], i) => (
+        <g key={i} transform={`translate(${x} ${H - 40}) scale(${k}) rotate(${i % 2 ? 4 : -5})`}>
+          <path d="M -70 0 V -150 A 70 70 0 0 1 70 -150 V 0 Z" fill={i % 2 ? c.edge : c.fill} />
+          <path d="M 0 -185 V -95 M -30 -150 H 30" stroke={c.ink} strokeWidth={14} />
+        </g>
+      ))}
+      <Ridge c={c} base={830} amp={20} color={c.ink} opacity={0.9} />
+    </>
+  );
+
+/** Karaoké : deux projecteurs croisés sur un micro. */
+const karaokeScene: Scene = (c) => (
+  <>
+    <path d={`M 200 0 L 520 ${H} H 1010 L 330 0 Z`} fill={c.fill} opacity={0.3} />
+    <path d={`M 1400 0 L 1080 ${H} H 590 L 1270 0 Z`} fill={c.edge} opacity={0.3} />
+    <ellipse cx={800} cy={H - 40} rx={420} ry={70} fill={c.edge} opacity={0.7} />
+    <path d={`M 792 ${H - 60} V 470 H 808 V ${H - 60} Z`} fill={c.ink} />
+    <path d="M 755 330 H 845 L 825 500 H 775 Z" fill={c.ink} />
+    <circle cx={800} cy={290} r={72} fill={c.fill} />
+    <path
+      d="M 735 265 H 865 M 728 295 H 872 M 740 325 H 860 M 780 222 V 358 M 820 222 V 358"
+      stroke={c.ink}
+      strokeWidth={8}
+    />
+  </>
+);
+
 const FALLBACK: Scene[] = [plutotQui, tarot, association, promoteur];
 
 /** Photo mystère : un globe quadrillé de méridiens et de parallèles, cadré par un viseur. */
@@ -1227,6 +1262,19 @@ const photoMystere: Scene = (c) => {
 };
 
 const SCENES: Record<string, Scene> = {
+  'mort-de-rire': cimetiere(1230, [
+    [180, 1.1],
+    [390, 0.8],
+    [1290, 0.9],
+    [1470, 1.2],
+  ]),
+  'humour-noir': cimetiere(360, [
+    [150, 0.8],
+    [1080, 0.7],
+    [1260, 1],
+    [1460, 1.3],
+  ]),
+  karaoke: karaokeScene,
   'quiz-party': quizParty,
   'phrases-trous': phrasesTrous,
   'bombes-party': bombes,

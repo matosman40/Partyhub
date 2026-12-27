@@ -35,6 +35,8 @@ import { MyResult, TeamBadge, championshipSummary, hasChampionship, replayLabel 
 import { getDevice } from '../device/device.js';
 import { SHARED_PLACE_PARAM } from './share.js';
 import { phaseOf, useGameCues } from '../tv/gameCues.js';
+import { CertificatNotice } from '../components/CertificatNotice.js';
+import { PreparerTelephone } from './PreparerTelephone.js';
 import { musicForLobby, useMusicSlot, usePackageSounds } from '../sounds.js';
 
 /**
@@ -402,6 +404,7 @@ export function PlayerSeat({
     }
     return wrapper(
       <form className="card join-card" onSubmit={join}>
+        <CertificatNotice />
         <h2>{profileToken ? 'Entrer avec mon profil' : `Entrer dans la salle ${code}`}</h2>
         {profileToken ? (
           <p>
@@ -577,6 +580,7 @@ export function PlayerSeat({
             <button type="button" className={`btn big ${readyNow ? 'ready' : 'primary'}`} onClick={toggleReady}>
               {readyNow ? 'Prêt ! Annuler' : 'Je suis prêt'}
             </button>
+            {!compact && <PreparerTelephone />}
             {isHost && lobby.game.id !== PLATEAU_TEST_ID ? (
               <div className="stack host-start">
                 <p className="muted small">Vous êtes l’hôte de la salle.</p>

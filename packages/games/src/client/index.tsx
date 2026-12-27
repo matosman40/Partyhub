@@ -27,6 +27,10 @@ export {
   canUseMedia,
   parseMediaPrefs,
   readMediaPrefs,
+  deviceReady,
+  onDevicesChange,
+  prepareDevices,
+  releaseDevices,
   requestCamera,
   requestMicrophone,
   saveMediaPrefs,
@@ -57,6 +61,7 @@ export { SoundToggle } from './SoundToggle.js';
 export {
   motionAvailable,
   motionNeedsPermission,
+  motionToAsk,
   requestMotionAccess,
   SensorsContext,
   SensorSenderContext,
@@ -164,6 +169,36 @@ export const clientViews: Record<string, GameClientViews> = {
       ]),
       Host: AssociationHost,
       Player: AssociationPlayer,
+    };
+  }),
+  karaoke: lazyViews(async () => {
+    const [{ KaraokeHost }, { KaraokePlayer }] = await Promise.all([
+      import('../karaoke/client/HostScreen.js'),
+      import('../karaoke/client/PlayerScreen.js'),
+    ]);
+    return {
+      Settings: fieldSettings([
+        { key: 'segmentSeconds', label: 'Secondes par passage', min: 6, max: 25 },
+        { key: 'pickSeconds', label: 'Secondes pour choisir', min: 20, max: 180 },
+      ]),
+      Host: KaraokeHost,
+      Player: KaraokePlayer,
+    };
+  }),
+  'humour-noir': recipeViews,
+  'mort-de-rire': lazyViews(async () => {
+    const [{ MortHost }, { MortPlayer }] = await Promise.all([
+      import('../mort-de-rire/client/HostScreen.js'),
+      import('../mort-de-rire/client/PlayerScreen.js'),
+    ]);
+    return {
+      Settings: fieldSettings([
+        { key: 'tours', label: 'Tours', min: 1, max: 4 },
+        { key: 'writeSeconds', label: 'Secondes pour écrire', min: 30, max: 120 },
+        { key: 'voteSeconds', label: 'Secondes pour voter', min: 10, max: 60 },
+      ]),
+      Host: MortHost,
+      Player: MortPlayer,
     };
   }),
   'plutot-qui': lazyViews(async () => {

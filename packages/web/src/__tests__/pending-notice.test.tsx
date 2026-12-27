@@ -13,8 +13,8 @@ import {
  * seulement quand des joueurs sont attendus, et sans toucher aux autres jeux.
  */
 describe('Bandeau « En attente » sur le téléphone', () => {
-  it('couvre les onze jeux qui publient la liste', () => {
-    expect(PENDING_LIST_GAMES.size).toBe(11);
+  it('couvre les douze jeux qui publient la liste', () => {
+    expect(PENDING_LIST_GAMES.size).toBe(12);
     expect(PENDING_LIST_GAMES.has('quiz-party')).toBe(true);
     expect(PENDING_LIST_GAMES.has('aventure-ia')).toBe(true);
   });

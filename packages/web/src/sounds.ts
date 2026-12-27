@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { isMuted, onMuteChange, playLoopFile, setSfxFiles, setSoundLevels, stopLoopFile } from '@partyhub/games/client';
 import { authHeaders, readProfileToken } from './profile/session.js';
-import type { MusicSlot, SfxName } from '@partyhub/shared';
+import { MUSIC_DEFAULTS, type MusicSlot, type SfxName } from '@partyhub/shared';
 import { api } from './api.js';
 
 /**
@@ -163,6 +163,8 @@ export function usePackageSounds(gameId: string | null, playing: boolean): void 
 interface Claim {
   token: symbol;
   slot: MusicSlot;
+  /** Musique fournie propre au jeu : elle remplace la musique fournie de l’emplacement, jamais un choix de l’administrateur. */
+  file?: string;
 }
 
 const claims: Claim[] = [];
@@ -173,8 +175,8 @@ function notifyClaims(): void {
 }
 
 /** Réclame un emplacement de musique ; renvoie la fonction qui le libère. */
-export function claimMusic(slot: MusicSlot): () => void {
-  const claim: Claim = { token: Symbol(slot), slot };
+export function claimMusic(slot: MusicSlot, file?: string): () => void {
+  const claim: Claim = { token: Symbol(slot), slot, file };
   claims.push(claim);
   notifyClaims();
   return () => {
@@ -190,11 +192,60 @@ export function activeMusicSlot(): MusicSlot | null {
 }
 
 /** Réclame un emplacement pendant la durée de la page ; `null` ne réclame rien (silence). */
-export function useMusicSlot(slot: MusicSlot | null): void {
+export function useMusicSlot(slot: MusicSlot | null, file?: string): void {
   useEffect(() => {
     if (!slot) return;
-    return claimMusic(slot);
-  }, [slot]);
+    return claimMusic(slot, file);
+  }, [slot, file]);
+}
+
+/** Jeux silencieux pendant la partie : on y écoute une vidéo, un micro, ou le jeu a déjà ses sons. */
+const QUIET_GAMES: ReadonlySet<string> = new Set([
+  'karaoke',
+  'imite-moi',
+  'boum',
+  'aventure-ia',
+  'essai-appareils',
+  'plateau-test',
+]);
+const MACABRE_GAMES: ReadonlySet<string> = new Set(['mort-de-rire', 'humour-noir', 'loups-village', 'imposteur']);
+
+/** Musique de l’écran principal selon la salle : le salon, la partie (choisie pour le jeu), ou les résultats. */
+export function musicForRoom(
+  status: string | undefined,
+  gameId: string | undefined,
+  category: string | undefined,
+): { slot: MusicSlot | null; file?: string } {
+  if (status !== 'in_game') return { slot: musicForLobby(status) };
+  // Un jeu importé a ses propres sons ; un quiz vidéo a les siens.
+  if (!gameId || QUIET_GAMES.has(gameId) || isImportedGame(gameId) || gameId.startsWith('media-'))
+    return { slot: null };
+  if (MACABRE_GAMES.has(gameId)) return { slot: 'partie', file: '/sons/musique-macabre.mp3' };
+  if (category === 'cartes') return { slot: 'partie', file: '/sons/musique-cartes.mp3' };
+  if (category === 'solo') return { slot: 'partie', file: '/sons/musique-salon.mp3' };
+  return { slot: 'partie' };
+}
+
+/** Fichier à jouer pour la demande en cours, selon les réglages publics. */
+export function musicFile(slot: MusicSlot, chosen: string | null, file: string | undefined): string | null {
+  return file && chosen === MUSIC_DEFAULTS[slot] ? file : chosen;
+}
+
+export function activeMusicFile(): string | undefined {
+  return claims.at(-1)?.file;
+}
+
+export function useActiveMusicFile(): string | undefined {
+  return useSyncExternalStore(
+    (listener) => {
+      claimListeners.add(listener);
+      return () => {
+        claimListeners.delete(listener);
+      };
+    },
+    activeMusicFile,
+    () => undefined,
+  );
 }
 
 export function useActiveMusicSlot(): MusicSlot | null {

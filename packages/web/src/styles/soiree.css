@@ -1,0 +1,881 @@
+/* ==========================================================================
+   Version 0.21 : sélection de soirée, certificat, préparation du téléphone,
+   karaoké et « Mort de rire ».
+   ========================================================================== */
+
+/* ---- Accueil : la sélection du soir ---- */
+.tonight {
+  margin-block: clamp(1rem, 3vh, 2rem);
+}
+
+.tonight ul {
+  list-style: none;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: clamp(0.7rem, 1.4vw, 1.2rem);
+}
+
+.tonight .game-card {
+  height: 100%;
+}
+
+.tonight .game-card-name {
+  font-size: 1.25rem;
+}
+
+@media (max-width: 640px) {
+  .tonight ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tonight .game-card-desc {
+    display: none;
+  }
+}
+
+/* ---- Certificat ---- */
+/* Logo et consigne sur une même ligne : les boutons du bas restent visibles sur une TV 16:9. */
+.stage-lobby-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem 2.5rem;
+}
+
+.stage-lobby-top .stage-cert {
+  flex: 0 1 560px;
+}
+
+/* Petite hauteur (l'appli Android TV voit la page en 960 × 540). */
+@media (min-width: 800px) and (max-height: 640px) {
+  .stage-lobby:has(.stage-cert) {
+    gap: 0.6rem;
+  }
+
+  .stage-lobby-top {
+    flex-wrap: nowrap;
+    gap: 1.5rem;
+  }
+
+  .stage-lobby .stage-lobby-top .stage-logo {
+    flex: none;
+    width: 200px;
+    height: auto;
+    max-height: 84px;
+    margin: 0;
+  }
+
+  .stage-lobby-top .stage-cert {
+    padding-block: 0.35rem;
+  }
+
+  html.is-tv .stage-lobby:has(.stage-cert) .stage-qr img.qr {
+    width: 150px;
+    height: 150px;
+  }
+}
+
+.stage-cert {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: 860px;
+  padding: 0.6rem 1.2rem 0.6rem 0.6rem;
+  border: 2px solid var(--sun, #ffd23f);
+  border-radius: 18px;
+  background: rgba(8, 6, 26, 0.6);
+  text-align: left;
+}
+
+.stage-cert p {
+  margin: 0;
+  font-size: max(16px, 1.05rem);
+}
+
+.stage-cert strong {
+  color: var(--sun, #ffd23f);
+}
+
+.stage-cert-qr {
+  flex: none;
+  padding: 0.35rem;
+  border-radius: 10px;
+  background: #fff;
+  line-height: 0;
+}
+
+.stage-cert-qr img.qr {
+  width: clamp(76px, 11vh, 110px);
+  height: auto;
+}
+
+.cert-notice,
+.prep-card {
+  display: grid;
+  gap: 0.6rem;
+  margin-block: 0.4rem 1rem;
+  padding: 1rem;
+  border: 2px solid #ffd23f;
+  border-radius: 16px;
+  background: rgba(255, 210, 63, 0.1);
+  text-align: left;
+}
+
+.cert-notice p,
+.prep-card p,
+.prep-card h3 {
+  margin: 0;
+}
+
+.prep-card {
+  border-color: #5b70ff;
+  background: rgba(50, 71, 224, 0.18);
+}
+
+.prep-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+}
+
+.prep-ok {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* ---- Salon TV : lisible depuis le canapé ---- */
+.stage-people .stage-label {
+  font-size: max(17px, 1.2rem);
+  opacity: 0.9;
+}
+
+.stage-start .stage-hint {
+  font-size: max(16px, 1.05rem);
+}
+
+/* ---- Karaoké ---- */
+.karaoke-host {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  width: 100%;
+  text-align: center;
+}
+
+.karaoke-head h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(2rem, 5vh, 3.6rem);
+}
+
+.karaoke-song {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.karaoke-screen {
+  position: relative;
+  width: min(100%, 100vh);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #000;
+}
+
+.karaoke-screen .mq-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  aspect-ratio: auto;
+}
+
+/* Les paroles sont dans la vidéo : rien ne doit la couvrir. */
+.karaoke-screen .mq-yt-cover {
+  display: none;
+}
+
+.karaoke-line {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.karaoke-count {
+  font-family: var(--display);
+  color: var(--sun);
+}
+
+.karaoke-play {
+  display: grid;
+  gap: 0.9rem;
+  text-align: center;
+}
+
+.karaoke-title {
+  margin: 0;
+}
+
+.karaoke-hits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.karaoke-tubes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.karaoke-hits .choice-btn {
+  display: grid;
+  gap: 0.15rem;
+  width: 100%;
+  height: 100%;
+  min-height: 60px;
+  padding: 0.6rem 0.7rem;
+  text-align: left;
+}
+
+.karaoke-hit-title {
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.karaoke-search {
+  display: grid;
+  gap: 0.5rem;
+  text-align: left;
+}
+
+.karaoke-chosen {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1rem;
+  border: 2px solid var(--sun);
+  border-radius: 16px;
+  text-align: left;
+}
+
+.karaoke-chosen p {
+  margin: 0;
+}
+
+.karaoke-stars {
+  display: flex;
+  justify-content: center;
+  gap: 0.3rem;
+}
+
+.karaoke-star {
+  width: 17%;
+  max-width: 68px;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffd23f;
+  font-size: 2.1rem;
+  cursor: pointer;
+}
+
+.karaoke-star.selected {
+  background: #ffd23f;
+  color: #14122e;
+}
+
+.karaoke-ranking {
+  list-style: none;
+  padding: 0;
+  font-size: 1.5rem;
+}
+
+.karaoke-ranking li {
+  display: flex;
+  justify-content: space-between;
+  gap: 2rem;
+}
+
+/* ---- Mort de rire : écran principal ---- */
+.mdr {
+  --os: #eceae3;
+  display: grid;
+  justify-items: center;
+  gap: clamp(0.8rem, 2.4vh, 1.6rem);
+  width: 100%;
+  color: var(--os);
+}
+
+.mdr-step {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.mdr-step small {
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+.mdr-prompt {
+  max-width: 22ch;
+  max-width: min(94%, 1200px);
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(2rem, 6.4vh, 4.4rem);
+  font-weight: 400;
+  line-height: 1.08;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.mdr-rule {
+  margin: 0;
+  font-size: clamp(1.1rem, 2.8vh, 1.7rem);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.mdr-pending {
+  margin: 0;
+  font-size: 1.25rem;
+  opacity: 0.8;
+}
+
+.mdr-reaper {
+  flex: none;
+  width: clamp(120px, 20vh, 210px);
+  height: auto;
+  animation: mdr-float 3.4s ease-in-out infinite;
+}
+
+.mdr-reaper.is-big {
+  width: clamp(200px, 46vh, 460px);
+}
+
+.mdr-reaper.is-talking .mdr-jaw {
+  animation: mdr-talk 0.24s ease-in-out 14 alternate;
+}
+
+.mdr-scythe {
+  transform-origin: 214px 250px;
+  animation: mdr-swing 3.4s ease-in-out infinite;
+}
+
+.mdr-eyes {
+  animation: mdr-blink 4.2s infinite;
+  transform-origin: 128px 160px;
+}
+
+.mdr-intro {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  max-width: 1250px;
+  margin-inline: auto;
+  text-align: left;
+}
+
+.mdr-intro .mdr-rule,
+.mdr-intro .mdr-title {
+  text-align: left;
+}
+
+.mdr-title {
+  margin: 1rem 0 0.4rem;
+  font-family: var(--display);
+  font-size: clamp(2.6rem, 9vh, 6rem);
+  font-weight: 400;
+  line-height: 1;
+  color: #ffd23f;
+}
+
+.mdr-bubble {
+  position: relative;
+  margin: 0;
+  padding: 0.9rem 1.3rem;
+  border-radius: 18px;
+  background: var(--os);
+  color: #14122e;
+  font-size: clamp(1.15rem, 3.2vh, 2rem);
+  font-weight: 600;
+  line-height: 1.25;
+  animation: mdr-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.mdr-bubble::before {
+  content: '';
+  position: absolute;
+  left: -14px;
+  top: 50%;
+  border: 10px solid transparent;
+  border-left-width: 0;
+  border-right: 16px solid var(--os);
+}
+
+.mdr-speech-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.6rem;
+}
+
+.mdr-options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+  width: 100%;
+}
+
+.mdr-options li {
+  flex: 1 1 300px;
+  max-width: 560px;
+  display: grid;
+  align-content: center;
+  gap: 0.4rem;
+  min-height: 90px;
+  padding: 1rem 1.2rem;
+  border-radius: 16px;
+  background: var(--os);
+  color: #14122e;
+  text-align: center;
+  animation: mdr-pop 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.mdr-options.n2 li {
+  min-height: 170px;
+}
+
+.mdr-answer {
+  margin: 0;
+  font-size: clamp(1.2rem, 3.4vh, 2.1rem);
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.mdr-by {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.mdr-options li.is-best,
+.mdr-options li.is-truth {
+  background: #ffd23f;
+  box-shadow: 0 0 0 5px #ff4f8b;
+}
+
+.mdr-options li.is-other {
+  background: #c9c6da;
+}
+
+.mdr-verdict {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+  width: min(100%, 900px);
+}
+
+.mdr-verdict li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 1rem;
+  padding: 0.5rem 1rem;
+  border-radius: 14px;
+  background: rgba(12, 10, 31, 0.65);
+  font-size: 1.35rem;
+}
+
+.mdr-verdict li small {
+  margin-left: auto;
+  font-size: 1rem;
+  opacity: 0.8;
+}
+
+.mdr-verdict li.is-guilty {
+  background: #ff4f8b;
+  color: #14122e;
+}
+
+.mdr-bilan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2rem;
+  width: 100%;
+}
+
+.mdr-gage {
+  max-width: 560px;
+  padding: 1.2rem 1.4rem;
+  border-radius: 18px;
+  background: #ff4f8b;
+  color: #14122e;
+}
+
+.mdr-gage-title {
+  margin: 0 0 0.4rem;
+  font-family: var(--display);
+  font-size: 1.7rem;
+}
+
+.mdr-gage-text {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* ---- Mort de rire : téléphone ---- */
+.mdr-phone {
+  text-align: center;
+}
+
+.mdr-phone-icon {
+  margin: 0;
+  font-size: 4rem;
+  line-height: 1;
+}
+
+.mdr-phone .mdr-gage-title {
+  font-size: 1.3rem;
+}
+
+.mdr-phone .mdr-gage-text {
+  font-size: 1.15rem;
+}
+
+.mdr-write {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.mdr-write label {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.mdr-write textarea {
+  width: 100%;
+  padding: 0.8rem;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 1.15rem;
+  resize: none;
+}
+
+.mdr-write p {
+  margin: 0;
+}
+
+.mdr-sent {
+  font-size: 1.4rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.mdr-choices {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.mdr-choices button {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 58px;
+  padding: 0.7rem 1rem;
+  border: 0;
+  border-radius: 14px;
+  background: #eceae3;
+  color: #14122e;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.mdr-choices button:disabled {
+  opacity: 0.5;
+}
+
+.mdr-choices button.is-mine {
+  opacity: 1;
+  background: #ffd23f;
+}
+
+.mdr-choices small {
+  margin-left: auto;
+}
+
+@keyframes mdr-float {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes mdr-swing {
+  50% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes mdr-talk {
+  to {
+    transform: translateY(7px);
+  }
+}
+@keyframes mdr-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.15);
+  }
+}
+@keyframes mdr-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+@media (max-width: 720px) {
+  .mdr-intro {
+    grid-template-columns: 1fr;
+  }
+  .stage-cert {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mdr-reaper,
+  .mdr-reaper *,
+  .mdr-bubble,
+  .mdr-options li {
+    animation: none;
+  }
+}
+
+/* ---- Écran manette : tout tient dans l'écran du téléphone, sans défilement ----
+   Une animation avec `transform` sur un parent changeait le repère de la manette (position fixe) : elle se calait
+   en bas de la page, hors de l'écran. L'écran devient ici une colonne à hauteur fixe. */
+.seat-panel:has(.control-dock) .fade-in,
+.page.player:has(.control-dock) {
+  animation: none;
+  transform: none;
+}
+
+@media (max-width: 900px) {
+  .seat-panel:has(.control-dock) {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: none;
+    margin: 0;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 12px calc(10px + env(safe-area-inset-bottom, 0px));
+    overflow: hidden;
+    background: var(--bg0);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .seat-panel:has(.control-dock) .seat-head {
+    flex: none;
+    margin: 0;
+    padding: 2px 10px 2px 2px;
+    transform: none;
+  }
+
+  .seat-panel:has(.control-dock) > .stack:has(.control-dock),
+  .stack:has(> .player-game > .control-dock) > .player-game {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+  }
+
+  .player-game:has(> .control-dock) > .arena-player {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    border: 0;
+    border-radius: 14px;
+    background: none;
+    box-shadow: none;
+  }
+
+  /* Le plateau calcule sa hauteur d'après sa largeur : on borne donc la largeur par la place disponible. */
+  .player-game:has(> .control-dock) > .arena-player {
+    container-type: size;
+  }
+
+  .player-game:has(> .control-dock) > .arena-player > :is(.board-canvas, .ban-stage) {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .player-game:has(> .control-dock) > .arena-player > .board-canvas {
+    width: min(100cqw, 100cqh * 1.16) !important;
+  }
+
+  .player-game:has(> .control-dock) > .arena-player > .ban-stage {
+    width: min(100cqw, 100cqh * 1.48);
+  }
+
+  .player-game:has(> .control-dock) > .player-foot,
+  .stack:has(> .player-game > .control-dock) > :not(.player-game):not(.host-bar):not(.seat-pause) {
+    display: none;
+  }
+
+  .player-game:has(> .control-dock) > :is(p, .hud-chips) {
+    flex: none;
+    margin: 0;
+  }
+
+  .player-game:has(> .control-dock) > .hud-chips {
+    list-style: none;
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    padding: 0;
+    font-size: 0.95rem;
+  }
+
+  .player-game:has(> .control-dock) > .control-dock {
+    position: static;
+    flex: none;
+    padding: 4px 0 0;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .control-dock .gamepad,
+  .control-dock .ban-controls {
+    max-width: 520px;
+    padding-inline: 4px;
+  }
+
+  .control-dock .emote-btn,
+  .control-dock .ride-btn {
+    min-height: 34px;
+    padding-block: 0.2rem;
+  }
+
+  .control-dock .gamepad .a-btn {
+    width: min(28vw, 112px);
+    height: min(28vw, 112px);
+    font-size: 2.2rem;
+  }
+
+  /* Deux boutons en biais, sous l'arc naturel du pouce droit. */
+  .control-dock .ban-actions {
+    position: relative;
+    display: block;
+    width: 160px;
+    height: 170px;
+  }
+
+  .control-dock .ban-round {
+    position: absolute;
+    width: 92px;
+    height: 92px;
+  }
+
+  .control-dock .ban-round:first-child {
+    top: 0;
+    right: 0;
+  }
+
+  .control-dock .ban-round--push {
+    bottom: 0;
+    left: 0;
+  }
+}
+
+/* Téléphone couché : le plateau au milieu, un pouce de chaque côté. */
+@media (max-width: 960px) and (max-height: 500px) and (orientation: landscape) {
+  .seat-panel:has(.control-dock) .seat-head {
+    position: absolute;
+    top: 6px;
+    left: 8px;
+    z-index: 2;
+  }
+
+  .player-game:has(> .control-dock) > .arena-player {
+    width: auto;
+    max-width: none;
+    margin-inline: 190px;
+  }
+
+  .player-game:has(> .control-dock) > .control-dock {
+    position: absolute;
+    right: 14px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    left: 14px;
+    pointer-events: none;
+  }
+
+  .control-dock .gamepad,
+  .control-dock .ban-controls {
+    width: 100%;
+    max-width: none;
+    padding: 0;
+  }
+
+  .control-dock .croix {
+    grid-template-columns: repeat(3, 56px);
+    grid-template-rows: repeat(3, 56px);
+    gap: 4px;
+    padding: 4px;
+    pointer-events: auto;
+  }
+
+  .control-dock .a-btn,
+  .control-dock :is(.emote-btn, .ride-btn) {
+    pointer-events: auto;
+  }
+
+  .control-dock .gamepad-stack {
+    display: block;
+  }
+
+  /* Gestes et expressions : à droite, au-dessus du bouton A. */
+  .control-dock :is(.emote-row, .ride-row) {
+    grid-template-columns: 1fr;
+    width: 96px;
+    margin: 0 0 6px auto;
+  }
+
+  .control-dock .emote-row {
+    display: none;
+  }
+}

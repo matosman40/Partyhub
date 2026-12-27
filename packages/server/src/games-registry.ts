@@ -14,10 +14,6 @@ export function setCustomGames(source: CustomSource, modules: GameModule[]): voi
   customBySource.set(source, new Map(modules.map((m) => [m.manifest.id, m])));
 }
 
-function customGames(): GameModule[] {
-  return [...customBySource.values()].flatMap((games) => [...games.values()]);
-}
-
 /**
  * Jeux intégrés dont un paquet de code prend la place (migration vers le magasin). Pour ces identifiants, le paquet
  * actif remplace le jeu intégré : il est résolu d'abord, et le jeu intégré revient quand le paquet est retiré.
@@ -25,15 +21,22 @@ function customGames(): GameModule[] {
  */
 export const MIGRATED_BUILTIN_IDS: ReadonlySet<string> = new Set(['plus-ou-moins', 'reflexe', 'plutot-qui']);
 
-/** Identifiants des jeux de code actifs qui remplacent un jeu intégré. */
-function replacedIds(): Set<string> {
-  const code = customBySource.get('code');
-  return new Set([...(code?.keys() ?? [])].filter((id) => findGame(id)));
+/**
+ * Un paquet peut-il servir ce jeu ? Oui si l'identifiant est libre, ou s'il fait partie de la migration (jeux de code).
+ * Un jeu devenu intégré (Karaoké, Humour noir) passe devant l'ancien paquet encore installé : sinon la version
+ * dépassée masquerait celle de l'application, ou le jeu apparaîtrait en double.
+ */
+function serves(source: CustomSource, id: string): boolean {
+  return !findGame(id) || (source === 'code' && MIGRATED_BUILTIN_IDS.has(id));
+}
+
+function customModule(source: CustomSource, id: string): GameModule | undefined {
+  return serves(source, id) ? customBySource.get(source)?.get(id) : undefined;
 }
 
 export function resolveGame(id: string): GameModule | undefined {
-  // Un paquet de code actif passe avant le jeu intégré du même identifiant.
-  const replaced = customBySource.get('code')?.get(id);
+  // Un paquet de code actif passe avant le jeu intégré du même identifiant, pour les jeux migrés.
+  const replaced = customModule('code', id);
   if (replaced) return replaced;
   if (findGame(id)) return findGame(id);
   for (const games of customBySource.values()) {
@@ -45,7 +48,7 @@ export function resolveGame(id: string): GameModule | undefined {
 
 /** Table qui porte un jeu : code de l’application (« builtin ») ou source administrée. */
 export function sourceOf(id: string): CustomSource | 'builtin' | undefined {
-  if (customBySource.get('code')?.has(id)) return 'code';
+  if (customModule('code', id)) return 'code';
   if (findGame(id)) return 'builtin';
   for (const [source, games] of customBySource) {
     if (games.has(id)) return source;
@@ -54,6 +57,9 @@ export function sourceOf(id: string): CustomSource | 'builtin' | undefined {
 }
 
 export function allGames(): GameModule[] {
-  const replaced = replacedIds();
-  return [...gameRegistry.filter((game) => !replaced.has(game.manifest.id)), ...customGames()];
+  const custom = [...customBySource].flatMap(([source, games]) =>
+    [...games].filter(([id]) => serves(source, id)).map(([, module]) => module),
+  );
+  const replaced = new Set(custom.map((game) => game.manifest.id));
+  return [...gameRegistry.filter((game) => !replaced.has(game.manifest.id)), ...custom];
 }

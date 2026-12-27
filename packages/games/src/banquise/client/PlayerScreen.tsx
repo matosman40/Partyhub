@@ -76,6 +76,12 @@ export function BanquisePlayer({ publicState, playerState, playerId, send }: Pla
     syncDir();
   };
 
+  const setHeld = (sides: Side[]) => {
+    const on = canControlRef.current ? sides : [];
+    for (const side of ['left', 'right', 'up', 'down'] as Side[]) held.current[side] = on.includes(side);
+    syncDir();
+  };
+
   const jump = () => {
     if (!canControlRef.current) return;
     void sendRef.current('jump').then((res) => {
@@ -182,7 +188,7 @@ export function BanquisePlayer({ publicState, playerState, playerId, send }: Pla
         disabled={!canControl}
         canJump={!!me?.canJump}
         pushCooldownMs={me?.pushReadyIn ?? 0}
-        onHold={setSide}
+        onHold={setHeld}
         onJump={jump}
         onPush={push}
       />

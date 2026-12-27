@@ -4,6 +4,7 @@ import { Breadcrumb } from '../components/Breadcrumb.js';
 import { api } from '../api.js';
 import { isValidRoomCode, ROOM_CODE_MAX_LENGTH } from '@partyhub/shared';
 import { QrScanner, canScanQr } from '../components/QrScanner.js';
+import { CertificatNotice } from '../components/CertificatNotice.js';
 import { useMusicSlot } from '../sounds.js';
 
 /** Extrait le code de salle d’un QR code (lien /j/CODE) ou d’un code saisi à la main. */
@@ -64,6 +65,7 @@ export function JoinPage() {
   return (
     <main className="page player center fade-in">
       <h1>Rejoindre une salle</h1>
+      <CertificatNotice />
 
       {scanning ? (
         <QrScanner onResult={onScanned} onClose={() => setScanning(false)} />

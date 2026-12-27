@@ -4,9 +4,28 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.21.0] - 2026-12-27
+
 ### Ajouté
 
+- Mort de rire (nouveau jeu, 3 à 12 joueurs) : la Faucheuse anime la soirée. Procès absurdes, duels de répliques, bluffs sur de vraies morts idiotes, bilans avec gages et testament final. On écrit et on vote sur son téléphone.
+- Humour noir et Karaoké sont intégrés à l’application : plus rien à installer depuis le magasin.
+- Accueil : bandeau « Ce soir, on joue à », avec les jeux de soirée en premier.
+- Musiques d’ambiance : six morceaux fournis (accueil, salon, partie, macabre, cartes, fin), joués sans réglage. Ils se remplacent ou se coupent dans l’administration.
+- Salon du téléphone : une carte « Préparer mon téléphone » demande une seule fois le micro, la caméra et les mouvements utiles au jeu. Les écrans suivants réutilisent ces accès.
+- Certificat local : la page pour rejoindre et la création de profil indiquent qu’il faut l’installer d’abord, et la TV affiche son propre QR code.
+- Karaoké : 14 chansons proposées, dont la lecture hors de YouTube a été contrôlée. Un lien collé est vérifié avant d’être accepté. Recherche YouTube avec la clé facultative `YOUTUBE_API_KEY`.
 - Application Android TV (`android-tv/`) : trouve le serveur, ouvre PartyHub en plein écran et se pilote à la télécommande. Elle est publiée à part, sous les tags `tv-vX.Y.Z`.
+
+### Corrigé
+
+- Manette : la croix et les boutons tiennent toujours en entier dans l’écran du téléphone, en portrait comme en paysage. Le pouce peut glisser d’une direction à l’autre, et un second doigt ne relâche plus la direction.
+- Manette : les commandes de jeu ont leur propre limite d’envoi ; elles étaient coupées après 20 appuis en 5 secondes. Dans Bombes Party, le serveur fait avancer le personnage tant que la direction est tenue.
+- Un ancien paquet Karaoké encore installé ne masque plus la version intégrée.
+- Karaoké : la vidéo YouTube était refusée (erreur 153), la recherche n’était pas branchée et les enregistrements d’iPhone dépassaient la taille admise.
+- Téléphone : le message « PartyHub a besoin de la connexion » n’apparaît plus à cause d’un certificat non installé.
+- Temps réel : si WebSocket échoue, la connexion se rabat sur un autre transport.
+
 ## [0.20.0] - 2026-11-06
 
 ### Ajouté

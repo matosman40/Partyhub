@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { ProfileView } from '@partyhub/shared';
 import { api } from '../api.js';
+import { CertificatNotice } from '../components/CertificatNotice.js';
 import { CreateProfileForm } from './CreateProfileForm.js';
 import {
   activeDeviceProfile,
@@ -123,6 +124,7 @@ export function ProfileGate({ children }: { children: ReactNode }) {
             au réseau, puis appuyez sur Continuer.
           </p>
         )}
+        <CertificatNotice />
         <CreateProfileForm onCreated={() => setStatus('ready')} />
       </main>
     );

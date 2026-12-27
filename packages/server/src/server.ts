@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 import type { ClientToServerEvents, ServerToClientEvents } from '@partyhub/shared';
 import { appliedCadence } from '@partyhub/shared';
-import { gameRegistry } from '@partyhub/games';
+import { gameRegistry, setKaraokeYoutube } from '@partyhub/games';
+import { createYoutube } from './youtube.js';
 import { MIGRATED_BUILTIN_IDS, resolveGame } from './games-registry.js';
 import { CardGameService } from './cards/service.js';
 import { BoumBankService } from './boum/service.js';
@@ -154,6 +155,8 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
   const dropEvery = opts.codeIntake?.watchEveryMs ?? 10_000;
   const stopDropWatch = dropEvery > 0 ? codeIntake.watch(dropEvery) : () => undefined;
   // Les jeux de code des sources GitHub et du magasin arrivent en attente de revue, comme les autres voies.
+  // Karaoké : vérification des vidéos (sans clé) et recherche (avec une clé facultative).
+  setKaraokeYoutube(createYoutube(() => config.youtubeKey ?? ''));
   const packageSources = new PackageSourceService(store, packages, { token: config.githubToken, code: codeGames });
   // Magasin : les jeux intégrés au code ne sont jamais téléchargés, ils restent dans l’application.
   const builtinIds = new Set(gameRegistry.map((game) => game.manifest.id));
@@ -285,7 +288,8 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
 
   const io = new Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>(httpServer, {
     serveClient: false,
-    maxHttpBufferSize: 64 * 1024,
+    // Voix du karaoké : jusqu’à 480 000 caractères. Chaque message reste borné par le schéma de son action.
+    maxHttpBufferSize: 512 * 1024,
     pingInterval: 20_000,
     pingTimeout: 20_000,
   });

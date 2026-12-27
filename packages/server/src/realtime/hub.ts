@@ -90,6 +90,11 @@ const EVENEMENT_SANS_ACCUSE = 'player:sensor';
 
 const COMMANDS_PER_WINDOW = 20;
 const WINDOW_MS = 5000;
+/**
+ * Actions de jeu : budget à part, large. Une manette envoie plusieurs gestes par seconde ; avec le budget commun,
+ * elle était coupée au bout de deux secondes. Chaque jeu garde ses propres délais entre deux gestes.
+ */
+const ACTIONS_PER_WINDOW = 150;
 /** Discussion et réactions : plus strictes, pour éviter le spam dans la salle. */
 const CHAT_PER_WINDOW = 6;
 const CHAT_WINDOW_MS = 10_000;
@@ -221,6 +226,7 @@ export class RealtimeHub {
 
   private onConnection(socket: TypedSocket): void {
     const limiter = new RateLimiter(COMMANDS_PER_WINDOW, WINDOW_MS);
+    const actionLimiter = new RateLimiter(ACTIONS_PER_WINDOW, WINDOW_MS);
     const chatLimiter = new RateLimiter(CHAT_PER_WINDOW, CHAT_WINDOW_MS);
     const reactionLimiter = new RateLimiter(REACTIONS_PER_WINDOW, CHAT_WINDOW_MS);
     // Déplacements : jusqu’à 30 par seconde (glisser suit le doigt) ; émotions : 6 toutes les 4 secondes.
@@ -523,7 +529,7 @@ export class RealtimeHub {
     });
 
     socket.on('player:action', (p, ack) => {
-      if (limited(ack)) return;
+      if (!actionLimiter.take()) return ack({ ok: false, error: 'Trop de commandes : patientez une seconde.' });
       const current = this.playerRoomOf(socket);
       if (!current) return invalid(ack, 'Vous n’êtes pas dans une salle.');
       const parsed = actionSchema.safeParse(p);

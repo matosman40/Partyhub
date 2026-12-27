@@ -147,6 +147,14 @@ export const SERVER_SETTINGS: readonly ServerSettingDef[] = [
     defaultValue: 'off',
   },
   {
+    env: 'YOUTUBE_API_KEY',
+    kind: 'secret',
+    label: 'YouTube : clé d’API (karaoké)',
+    help: 'Facultative et gratuite : ajoute la recherche de chansons au karaoké. Reste sur le serveur.',
+    group: 'jeux',
+    defaultValue: '',
+  },
+  {
     env: 'CLOUDFLARE_ACCOUNT_ID',
     kind: 'text',
     label: 'Cloudflare : identifiant du compte',

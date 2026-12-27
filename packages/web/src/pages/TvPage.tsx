@@ -43,7 +43,7 @@ import {
 import { useActiveProfile } from '../profile/useProfile.js';
 import { useActivity } from './tv/useActivity.js';
 import { useGamePhotoCapture } from '../tv/useGamePhotoCapture.js';
-import { musicForLobby, useMusicSlot, usePackageSounds } from '../sounds.js';
+import { musicForRoom, useMusicSlot, usePackageSounds } from '../sounds.js';
 import { phaseOf, useGameCues } from '../tv/gameCues.js';
 import { canSend, OFFLINE_ACTION_ERROR, useConnection } from '../connection.js';
 
@@ -123,8 +123,9 @@ export function TvPage() {
     };
   }, [code, hostToken]);
 
-  // Musique de la salle : menus avant la partie, fin de partie aux résultats, silence pendant le jeu.
-  useMusicSlot(musicForLobby(view?.lobby.status));
+  // Musique de la salle : salon, partie (selon le jeu), résultats. En pause, tout se tait.
+  const music = musicForRoom(view?.lobby.status, view?.lobby.game.id, view?.lobby.game.category);
+  useMusicSlot(view?.lobby.paused ? null : music.slot, music.file);
   // Sons du jeu importé (paquet) : bruitages et musique de partie pendant la partie.
   usePackageSounds(view?.lobby.game.id ?? null, view?.lobby.status === 'in_game');
   // Bruitages de partie (début, bilan, fin) : tous les jeux qui annoncent leur étape en profitent.

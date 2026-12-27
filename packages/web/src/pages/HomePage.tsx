@@ -29,6 +29,8 @@ import { ConfettiBurst } from '../components/ConfettiBurst.js';
 
 const SORT_CHOICES = Object.keys(SORT_LABEL) as SortKey[];
 const MAX_RECENT_SHOWN = 6;
+/** Sélection « Ce soir » : jeux qui font rire, vite expliqués. L’ordre est celui de l’affichage. */
+const PARTY_PICKS = ['mort-de-rire', 'humour-noir', 'karaoke', 'plutot-qui', 'bombes-party', 'imposteur'];
 
 function countLabel(n: number): string {
   if (n === 0) return 'Aucun jeu';
@@ -84,6 +86,12 @@ export function HomePage() {
         .filter((g): g is CatalogGame => g !== undefined)
         .slice(0, MAX_RECENT_SHOWN),
     [games, recentIds],
+  );
+
+  const picks = useMemo(
+    () =>
+      PARTY_PICKS.map((id) => (games ?? []).find((g) => g.id === id)).filter((g): g is CatalogGame => g !== undefined),
+    [games],
   );
 
   function commit(next: CatalogFilters) {
@@ -181,6 +189,21 @@ export function HomePage() {
         </Link>
       </nav>
       <ConfettiBurst trigger={playTrigger} />
+
+      {picks.length > 0 && activeCount === 0 && (
+        <section className="tonight" aria-labelledby="tonight-title">
+          <h2 id="tonight-title" className="catalog-title">
+            Ce soir, on joue à
+          </h2>
+          <ul>
+            {picks.map((g) => (
+              <li key={g.id}>
+                <GameCard game={g} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {error && (
         <p className="error" role="alert">

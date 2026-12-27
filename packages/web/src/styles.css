@@ -2472,8 +2472,7 @@ button.bet:active:not(:disabled) {
     box-shadow 0.08s ease;
 }
 
-.dpad-key.is-held,
-.dpad-key:active:not(:disabled) {
+.dpad-key.is-held {
   transform: translateY(5px);
   box-shadow: 0 2px 0 #0a0820;
 }
@@ -2505,6 +2504,44 @@ button.bet:active:not(:disabled) {
 .a-btn:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+/* Croix commune : toute la zone est tactile, les touches ne font que montrer la direction tenue. */
+.croix {
+  position: relative;
+  padding: 6px;
+  border-radius: 34px;
+  background: rgba(255, 255, 255, 0.05);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.croix .dpad-key {
+  pointer-events: none;
+  transition: none;
+}
+
+.croix .dpad-key.is-held {
+  background: linear-gradient(180deg, #ffd43b, #f0a500);
+  color: #14122e;
+}
+
+.croix[aria-disabled='true'] .dpad-key,
+.a-btn[aria-disabled='true'] {
+  opacity: 0.45;
+}
+
+.ban-croix {
+  grid-template-columns: repeat(3, min(16vw, 60px));
+  grid-template-rows: repeat(3, min(16vw, 60px));
+  gap: 4px;
+}
+
+.control-dock {
+  touch-action: none;
+  -webkit-touch-callout: none;
 }
 
 /* Gestes du kangourou : une rangée de trois boutons au-dessus de la croix, estompés hors monture. */

@@ -28,6 +28,9 @@ import { aventureIa } from './aventure/module.js';
 import { sauteurs } from './sauteurs/module.js';
 import { tirageSurprise } from './tirage/module.js';
 import { photoMystere } from './photo-mystere/module.js';
+import { karaoke } from './karaoke/module.js';
+import { humourNoir } from './humour-noir/module.js';
+import { mortDeRire } from './mort-de-rire/module.js';
 
 /**
  * Registre explicite des jeux disponibles.
@@ -35,6 +38,9 @@ import { photoMystere } from './photo-mystere/module.js';
  * dynamique depuis le disque ou la configuration). Voir docs/ADDING-A-GAME.md.
  */
 export const gameRegistry: GameModule[] = [
+  mortDeRire,
+  humourNoir,
+  karaoke,
   quizParty,
   phrasesTrous,
   association,
@@ -73,6 +79,10 @@ export function findGame(id: string): GameModule | undefined {
   return gameRegistry.find((g) => g.manifest.id === id);
 }
 
+export { karaoke, setKaraokeYoutube } from './karaoke/module.js';
+export type { KaraokeHit, KaraokeLookup, KaraokeVideo, KaraokeYoutube } from './karaoke/module.js';
+export { humourNoir } from './humour-noir/module.js';
+export { mortDeRire } from './mort-de-rire/module.js';
 export { quizParty } from './quiz-party/module.js';
 export { phrasesTrous } from './phrases-trous/module.js';
 export type { QuizSettings, QuizState } from './quiz-party/module.js';

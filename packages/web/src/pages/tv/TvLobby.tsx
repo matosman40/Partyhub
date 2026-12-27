@@ -7,6 +7,7 @@ import { LobbyGrille, apparencesGrille } from '../../components/LobbyGrille.js';
 import { Boundary } from '../../components/Boundary.js';
 import { supportsWebGL } from '../../three/prefs.js';
 import { TestModeBadge } from '../../components/TestModeBadge.js';
+import { usesLocalCertificate } from '../../certificate/local.js';
 import type { LobbyEmote } from '../../components/useLobbyMoods.js';
 
 /** Le plateau 3D charge Three.js : il n’est chargé que sur le salon de test. */
@@ -42,6 +43,7 @@ export function TvLobby({
   /** Ajoute un robot (utile pour essayer seul ou compléter une salle). Absent : pas de bouton. */
   onAddBot?: () => void;
 }) {
+  const certificate = usesLocalCertificate(new URL(joinUrl)) ? `${new URL(joinUrl).origin}/certificat` : null;
   const connected = lobby.players.filter((p) => p.connected).length;
   const apparences = useMemo(() => apparencesGrille(lobby.players), [lobby.players]);
   // Sans WebGL, ou si le plateau 3D échoue : le plateau 2D prend le relais (comme le Promoteur).
@@ -88,7 +90,20 @@ export function TvLobby({
   }
   return (
     <section className="stage-lobby" aria-label="Salon de la partie">
-      <GameLogo gameId={lobby.game.id} name={lobby.game.name} className="stage-logo" />
+      <div className="stage-lobby-top">
+        <GameLogo gameId={lobby.game.id} name={lobby.game.name} className="stage-logo" />
+        {certificate && (
+          <div className="stage-cert">
+            <div className="stage-cert-qr">
+              <Qr value={certificate} size={120} />
+            </div>
+            <p>
+              <strong>Première fois avec ce téléphone ?</strong> Scannez d’abord ce petit code pour installer le
+              certificat : une minute, une seule fois. Sinon, passez directement au grand code.
+            </p>
+          </div>
+        )}
+      </div>
 
       {lobby.practice && (
         <p className="stage-note">Entraînement : les robots jouent avec vous. Rien n’est enregistré.</p>

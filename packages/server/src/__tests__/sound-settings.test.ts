@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { EMPTY_SOUND_SETTINGS, MUSIC_SLOTS, SFX_NAMES } from '@partyhub/shared';
+import { EMPTY_SOUND_SETTINGS, MUSIC_DEFAULTS, MUSIC_SILENCE, MUSIC_SLOTS, SFX_NAMES } from '@partyhub/shared';
 import { createServer, type PartyServer } from '../server.js';
 import { createLogger } from '../logger.js';
 import type { AppConfig } from '../config.js';
@@ -85,11 +85,11 @@ describe('Sons (administration)', () => {
   let track: string;
   let image: string;
 
-  it('part sans son choisi : musique coupée, bruitages d’origine', async () => {
+  it('part sans son choisi : musiques fournies, bruitages d’origine', async () => {
     const sounds = await publicSounds();
     expect(Object.keys(sounds.music).sort()).toEqual([...MUSIC_SLOTS].sort());
     expect(Object.keys(sounds.sfx).sort()).toEqual([...SFX_NAMES].sort());
-    expect(Object.values(sounds.music).every((v) => v === null)).toBe(true);
+    expect(sounds.music).toEqual(MUSIC_DEFAULTS);
     expect(Object.values(sounds.sfx).every((v) => v === null)).toBe(true);
     expect(EMPTY_SOUND_SETTINGS.sfx.explode).toBeNull();
   });
@@ -136,9 +136,19 @@ describe('Sons (administration)', () => {
 
     const sounds = await publicSounds();
     expect(sounds.music.accueil).toBe(`/api/assets/${track}`);
-    expect(sounds.music.menus).toBeNull();
+    expect(sounds.music.menus).toBe(MUSIC_DEFAULTS.menus);
     expect(sounds.sfx.explode).toBe(`/api/assets/${track}`);
     expect(sounds.sfx.win).toBeNull();
+  });
+
+  it('coupe une musique quand « Silence » est choisi', async () => {
+    const before = ((await (await admin('/sound-settings')).json()) as { sounds: typeof EMPTY_SOUND_SETTINGS }).sounds;
+    const saved = await admin('/sound-settings', {
+      method: 'PUT',
+      body: JSON.stringify({ sounds: { ...before, music: { ...before.music, partie: MUSIC_SILENCE } } }),
+    });
+    expect(saved.status).toBe(200);
+    expect((await publicSounds()).music.partie).toBeNull();
   });
 
   it('empêche de supprimer un fichier utilisé comme son, en le nommant', async () => {
@@ -157,7 +167,7 @@ describe('Sons (administration)', () => {
       body: JSON.stringify({ sounds: EMPTY_SOUND_SETTINGS }),
     });
     expect(reset.status).toBe(200);
-    expect((await publicSounds()).music.accueil).toBeNull();
+    expect((await publicSounds()).music.accueil).toBe(MUSIC_DEFAULTS.accueil);
 
     const released = await admin(`/assets/${track}`, { method: 'DELETE' });
     expect(released.status).toBe(200);

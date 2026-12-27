@@ -79,13 +79,91 @@ export function canUseMedia(): boolean {
   return typeof navigator !== 'undefined' && typeof navigator.mediaDevices?.getUserMedia === 'function';
 }
 
+/*
+ * Autorisation unique. Un iPhone redemande l’accès à chaque ouverture du micro ou de la caméra. Une fois les appareils
+ * préparés (`prepareDevices`), leurs flux restent ouverts, coupés, et chaque jeu en reçoit une copie : plus aucune
+ * demande tant que la page reste ouverte.
+ */
+type Source = 'audio' | 'video';
+const kept: Partial<Record<Source, MediaStreamTrack>> = {};
+const keptListeners = new Set<() => void>();
+
+function changed(): void {
+  for (const listener of keptListeners) listener();
+}
+
+function keptTrack(kind: Source): MediaStreamTrack | null {
+  const track = kept[kind];
+  return track && track.readyState === 'live' ? track : null;
+}
+
+/** Copie d’un flux déjà autorisé, ou null. Le jeu arrête sa copie sans toucher à l’original. */
+function borrow(kind: Source): MediaStream | null {
+  const track = keptTrack(kind);
+  if (!track) return null;
+  const copy = track.clone();
+  copy.enabled = true;
+  return new MediaStream([copy]);
+}
+
+export function deviceReady(kind: 'micro' | 'camera'): boolean {
+  return keptTrack(kind === 'micro' ? 'audio' : 'video') !== null;
+}
+
+export function onDevicesChange(listener: () => void): () => void {
+  keptListeners.add(listener);
+  return () => {
+    keptListeners.delete(listener);
+  };
+}
+
+/** Demande micro et caméra en une seule fois, et les garde prêts. Renvoie ce qui a été obtenu. */
+export async function prepareDevices(prefs: MediaPrefs): Promise<{ micro: boolean; camera: boolean }> {
+  const keep = (stream: MediaStream) => {
+    for (const track of stream.getTracks()) {
+      const kind = track.kind as Source;
+      kept[kind]?.stop();
+      // Coupé : rien n’est capté tant qu’aucun jeu ne le demande.
+      track.enabled = false;
+      kept[kind] = track;
+    }
+  };
+  if (canUseMedia()) {
+    const audio = audioConstraints(prefs);
+    const video = videoConstraints(prefs, 'user');
+    try {
+      keep(await navigator.mediaDevices.getUserMedia({ audio, video }));
+    } catch {
+      // L’un des deux manque ou est refusé : on garde ce qui marche.
+      await navigator.mediaDevices.getUserMedia({ audio }).then(keep, () => undefined);
+      await navigator.mediaDevices.getUserMedia({ video }).then(keep, () => undefined);
+    }
+  }
+  changed();
+  return { micro: deviceReady('micro'), camera: deviceReady('camera') };
+}
+
+/** Éteint micro et caméra (sortie de la salle). */
+export function releaseDevices(): void {
+  for (const kind of ['audio', 'video'] as Source[]) {
+    kept[kind]?.stop();
+    delete kept[kind];
+  }
+  changed();
+}
+
 /** Demande le micro choisi sur cet appareil. Rejette si l’accès est refusé ou impossible. */
 export function requestMicrophone(prefs: MediaPrefs): Promise<MediaStream> {
+  const ready = borrow('audio');
+  if (ready) return Promise.resolve(ready);
   return navigator.mediaDevices.getUserMedia({ audio: audioConstraints(prefs), video: false });
 }
 
 /** Demande la caméra choisie sur cet appareil. Rejette si l’accès est refusé ou impossible. */
 export function requestCamera(prefs: MediaPrefs, facing?: 'user' | 'environment'): Promise<MediaStream> {
+  // La caméra préparée est celle de face : l’autre se demande à part.
+  const ready = facing === 'environment' ? null : borrow('video');
+  if (ready) return Promise.resolve(ready);
   return navigator.mediaDevices.getUserMedia({ video: videoConstraints(prefs, facing), audio: false });
 }
 
