@@ -16,6 +16,7 @@ const GAME_ICON_IDS = new Set([
   'karaoke',
   'loups-village',
   'micro-defis',
+  'derniere-tournee',
   'mort-de-rire',
   'mots-croises',
   'phrases-trous',

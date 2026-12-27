@@ -10,6 +10,8 @@ import { appliedCadence } from '@partyhub/shared';
 import { gameRegistry, setKaraokeYoutube } from '@partyhub/games';
 import { createYoutube } from './youtube.js';
 import { MIGRATED_BUILTIN_IDS, resolveGame } from './games-registry.js';
+import { withOverrides } from './game-details.js';
+import { RoomMediaStore } from './rooms/media.js';
 import { CardGameService } from './cards/service.js';
 import { BoumBankService } from './boum/service.js';
 import { BoardGameService } from './boards/service.js';
@@ -186,6 +188,7 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
     timeoutMs: imageConfig.timeoutMs,
     logger,
   });
+  const roomMedia = new RoomMediaStore();
   const manager: RoomManager = new RoomManager(
     {
       now: () => Date.now(),
@@ -195,6 +198,11 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
       images: gameImages,
       startBlocked: (): string | null => update.startBlockedReason(),
       gameData: gameDataFor(store),
+      media: roomMedia,
+      findGame: (gameId) => {
+        const module = resolveGame(gameId);
+        return module && store.isGameEnabled(gameId) ? withOverrides(module, store) : undefined;
+      },
       maxPlayers: () => store.getSettings().maxPlayers,
       graceMs: () => store.getSettings().graceSeconds * 1000,
       notice: (gameId) => {
@@ -258,6 +266,7 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
     ai: aiRuntime,
     imageLibrary,
     gamePhotos,
+    roomMedia,
     journal: opts.journal,
     store,
     manager,

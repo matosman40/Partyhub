@@ -23,6 +23,8 @@ export interface MortPublic {
   prompt: string | null;
   duel: { index: number; total: number } | null;
   duelists: string[];
+  /** Épreuve éclair : elle départage un duel à égalité. */
+  eclair: { go: boolean; joueurs: string[]; elimines: string[]; gagnant: string | null } | null;
   candidates: Array<{ id: string; name: string }>;
   options: MortOption[];
   verdict: Array<{ id: string; name: string; voters: string[] }>;
@@ -36,6 +38,7 @@ export interface MortPrivate {
   rank: number | null;
   prompt: string | null;
   answer: string | null;
+  eclair: { elimine: boolean } | null;
   canVote: boolean;
   ownOption: string | null;
   myVote: string | null;

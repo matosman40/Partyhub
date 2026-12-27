@@ -36,6 +36,7 @@ import { getDevice } from '../device/device.js';
 import { SHARED_PLACE_PARAM } from './share.js';
 import { phaseOf, useGameCues } from '../tv/gameCues.js';
 import { CertificatNotice } from '../components/CertificatNotice.js';
+import { SuiteSoiree } from '../components/Soiree.js';
 import { PreparerTelephone } from './PreparerTelephone.js';
 import { musicForLobby, useMusicSlot, usePackageSounds } from '../sounds.js';
 
@@ -505,6 +506,16 @@ export function PlayerSeat({
     else hostSocket.emit('host:addBot', done);
   }
 
+  function hostChangeGame(gameId: string) {
+    if (!hostSocket || !canSend(hostSocket, setError)) return;
+    hostSocket.emit('host:change-game', { gameId, start: true }, (res) => setError(res.ok ? null : res.error));
+  }
+
+  function hostEndEvening() {
+    if (!hostSocket || !canSend(hostSocket, setError)) return;
+    hostSocket.emit('host:evening', { on: false }, (res) => setError(res.ok ? null : res.error));
+  }
+
   /** Pause de l’écran principal : elle se commande depuis l’hôte, et elle suspend aussi les actions de ce téléphone. */
   function hostPause(paused: boolean) {
     if (!hostSocket || !canSend(hostSocket, setError)) return;
@@ -707,6 +718,14 @@ export function PlayerSeat({
                         Arrêter la partie
                       </button>
                     </>
+                  ) : lobby.evening ? (
+                    <SuiteSoiree
+                      compact
+                      evening={lobby.evening}
+                      onPick={hostChangeGame}
+                      onReplay={() => hostCommand('host:replay')}
+                      onEnd={hostEndEvening}
+                    />
                   ) : (
                     <button type="button" className="btn primary small" onClick={() => hostCommand('host:replay')}>
                       {replayLabel(lobby)}

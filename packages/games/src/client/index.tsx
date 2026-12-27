@@ -186,6 +186,14 @@ export const clientViews: Record<string, GameClientViews> = {
     };
   }),
   'humour-noir': recipeViews,
+  'derniere-tournee': lazyViews(async () => {
+    const [{ TourneeHost }, { TourneePlayer }, { TourneeSettingsForm }] = await Promise.all([
+      import('../derniere-tournee/client/HostScreen.js'),
+      import('../derniere-tournee/client/PlayerScreen.js'),
+      import('../derniere-tournee/client/Settings.js'),
+    ]);
+    return { Settings: TourneeSettingsForm, Host: TourneeHost, Player: TourneePlayer };
+  }),
   'mort-de-rire': lazyViews(async () => {
     const [{ MortHost }, { MortPlayer }] = await Promise.all([
       import('../mort-de-rire/client/HostScreen.js'),

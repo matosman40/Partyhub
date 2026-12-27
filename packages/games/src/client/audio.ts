@@ -105,6 +105,12 @@ export function unlockOnFirstGesture(target: Document = document): void {
   for (const type of events) target.addEventListener(type, once, true);
 }
 
+/** Sortie des bruitages, pour un jeu qui fabrique ses sons : elle suit le volume et le bouton muet. */
+export function soundOutput(): { context: AudioContext; output: AudioNode } | null {
+  const c = context();
+  return c && sfxBus ? { context: c, output: sfxBus } : null;
+}
+
 export function isAudioUnlocked(): boolean {
   return unlocked;
 }

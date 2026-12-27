@@ -183,6 +183,15 @@ export const GAME_LOGOS: Record<string, LogoSpec> = {
     mark: 'frame',
     tilt: -2,
   },
+  'derniere-tournee': {
+    lines: ['Dernière', 'tournée'],
+    fill: '#FFD23F',
+    edge: '#3247E0',
+    ink: '#14122E',
+    sky: ['#1B1A4B', '#14122E'],
+    mark: 'bolt',
+    tilt: 4,
+  },
   'mort-de-rire': {
     lines: ['Mort', 'de rire'],
     fill: '#ECEAE3',

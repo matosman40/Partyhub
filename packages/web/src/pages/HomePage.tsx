@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties, type MouseEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
+import { launchGame } from '../catalog/launch.js';
 import type { CatalogGame } from '@partyhub/shared';
 import { api } from '../api.js';
 import { ThemeToggle } from '../components/ThemeToggle.js';
@@ -30,7 +31,17 @@ import { ConfettiBurst } from '../components/ConfettiBurst.js';
 const SORT_CHOICES = Object.keys(SORT_LABEL) as SortKey[];
 const MAX_RECENT_SHOWN = 6;
 /** Sélection « Ce soir » : jeux qui font rire, vite expliqués. L’ordre est celui de l’affichage. */
-const PARTY_PICKS = ['mort-de-rire', 'humour-noir', 'karaoke', 'plutot-qui', 'bombes-party', 'imposteur'];
+/** Premier jeu du mode Soirée : court, sans rien à écrire, le temps que chacun s’installe. */
+const EVENING_FIRST = 'derniere-tournee';
+const PARTY_PICKS = [
+  'derniere-tournee',
+  'mort-de-rire',
+  'humour-noir',
+  'karaoke',
+  'plutot-qui',
+  'bombes-party',
+  'imposteur',
+];
 
 function countLabel(n: number): string {
   if (n === 0) return 'Aucun jeu';
@@ -57,6 +68,8 @@ export function HomePage() {
   const [error, setError] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
+  const navigate = useNavigate();
+  const [starting, setStarting] = useState(false);
   const [playTrigger, setPlayTrigger] = useState(0);
   const [recentIds] = useState<string[]>(() => readRecent());
 
@@ -105,6 +118,17 @@ export function HomePage() {
 
   function clearFilters() {
     commit(resetFilters(filters));
+  }
+
+  async function startEvening(gameId: string) {
+    setStarting(true);
+    setError(null);
+    try {
+      navigate(`/tv/${await launchGame(gameId, false, true)}`);
+    } catch (err) {
+      setError((err as Error).message);
+      setStarting(false);
+    }
   }
 
   function play(event: MouseEvent<HTMLAnchorElement>) {
@@ -187,6 +211,17 @@ export function HomePage() {
           </span>
           <span className="home-action-text">Rejoindre</span>
         </Link>
+        {picks.length > 0 && (
+          <button
+            type="button"
+            className="soiree-lancer"
+            disabled={starting}
+            onClick={() => void startEvening(picks.find((g) => g.id === EVENING_FIRST)?.id ?? picks[0]!.id)}
+          >
+            <strong>{starting ? 'On ouvre le bar…' : 'Lancer la soirée'}</strong>
+            <span>Les jeux s’enchaînent, les points s’additionnent.</span>
+          </button>
+        )}
       </nav>
       <ConfettiBurst trigger={playTrigger} />
 

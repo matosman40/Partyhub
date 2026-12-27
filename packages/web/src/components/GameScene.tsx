@@ -1262,6 +1262,12 @@ const photoMystere: Scene = (c) => {
 };
 
 const SCENES: Record<string, Scene> = {
+  'derniere-tournee': cimetiere(980, [
+    [140, 0.9],
+    [420, 1.1],
+    [1240, 0.8],
+    [1450, 1],
+  ]),
   'mort-de-rire': cimetiere(1230, [
     [180, 1.1],
     [390, 0.8],

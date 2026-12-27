@@ -30,6 +30,7 @@ import { tirageSurprise } from './tirage/module.js';
 import { photoMystere } from './photo-mystere/module.js';
 import { karaoke } from './karaoke/module.js';
 import { humourNoir } from './humour-noir/module.js';
+import { derniereTournee } from './derniere-tournee/module.js';
 import { mortDeRire } from './mort-de-rire/module.js';
 
 /**
@@ -38,6 +39,7 @@ import { mortDeRire } from './mort-de-rire/module.js';
  * dynamique depuis le disque ou la configuration). Voir docs/ADDING-A-GAME.md.
  */
 export const gameRegistry: GameModule[] = [
+  derniereTournee,
   mortDeRire,
   humourNoir,
   karaoke,
@@ -82,6 +84,7 @@ export function findGame(id: string): GameModule | undefined {
 export { karaoke, setKaraokeYoutube } from './karaoke/module.js';
 export type { KaraokeHit, KaraokeLookup, KaraokeVideo, KaraokeYoutube } from './karaoke/module.js';
 export { humourNoir } from './humour-noir/module.js';
+export { derniereTournee } from './derniere-tournee/module.js';
 export { mortDeRire } from './mort-de-rire/module.js';
 export { quizParty } from './quiz-party/module.js';
 export { phrasesTrous } from './phrases-trous/module.js';

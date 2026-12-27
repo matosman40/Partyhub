@@ -1,0 +1,138 @@
+import { describe, expect, it, vi } from 'vitest';
+import { findGame } from '@partyhub/games';
+import { allowedThumb, createWebImages } from '../images-web.js';
+import { eveningNext } from '../rooms/evening.js';
+import { ROOM_MEDIA_PATH, RoomMediaStore } from '../rooms/media.js';
+import { Room, type RoomEnv } from '../rooms/room.js';
+
+const JPEG = `data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]).toString('base64')}`;
+
+function setup(evening = true) {
+  const media = new RoomMediaStore();
+  const env: RoomEnv = {
+    now: () => Date.now(),
+    random: () => 0.5,
+    logger: { info: vi.fn(), debug: vi.fn(), warn: vi.fn(), error: vi.fn() } as unknown as RoomEnv['logger'],
+    maxPlayers: () => 12,
+    graceMs: () => 60_000,
+    notice: () => ({ goal: '', steps: [], tips: [] }),
+    findGame: (id) => findGame(id),
+    media,
+  };
+  const hooks = { onChange: () => {}, onGameStarted: () => {}, onGameEnded: () => {} };
+  const room = new Room('1234', findGame('derniere-tournee')!, env, hooks, { practice: false, evening });
+  const ids = ['Ana', 'Bruno', 'Chloé'].map((name) => {
+    const res = room.join(name, undefined, `sock-${name}`);
+    if (!res.ok) throw new Error(res.error);
+    return res.playerId;
+  });
+  return { room, media, ids, lobby: () => room.hostView().lobby };
+}
+
+describe('mode Soirée', () => {
+  it('enchaîne les jeux dans la même salle, avec les mêmes joueurs et un classement cumulé', () => {
+    const { room, ids, lobby } = setup();
+    expect(room.start().ok).toBe(true);
+    expect(room.changeGame('karaoke').ok).toBe(false);
+    expect(room.end().ok).toBe(true);
+    expect(lobby()).toMatchObject({ status: 'ended', evening: { played: 1 }, series: { played: 1, finished: false } });
+    const next = lobby().evening!.next;
+    expect(next[0]?.id).toBe('mort-de-rire');
+    expect(next.map((g) => g.id)).not.toContain('derniere-tournee');
+
+    expect(room.changeGame('mort-de-rire', true).ok).toBe(true);
+    expect(lobby()).toMatchObject({ code: '1234', status: 'in_game', game: { id: 'mort-de-rire' } });
+    expect(lobby().players.map((p) => p.id)).toEqual(ids);
+    room.end();
+    expect(lobby().series!.standings[0]!.points).toBe(20);
+
+    expect(room.setEvening(false).ok).toBe(true);
+    expect(lobby()).toMatchObject({ evening: null, series: { finished: true, played: 2 } });
+    expect(lobby().series!.champion).not.toBeNull();
+    room.destroy();
+  });
+
+  it('refuse un jeu inconnu ou qui ne convient pas au nombre de joueurs', () => {
+    const { room } = setup();
+    expect(room.changeGame('nexiste-pas').ok).toBe(false);
+    expect(room.changeGame('tarot', true).ok).toBe(false);
+    expect(room.hostView().lobby.game.id).toBe('derniere-tournee');
+    room.destroy();
+  });
+
+  it('ne propose que des jeux jouables, jamais celui qui vient de finir', () => {
+    expect(eveningNext([], 2, findGame).map((g) => g.id)).not.toContain('mort-de-rire');
+    expect(eveningNext(['karaoke'], 4, findGame).map((g) => g.id)).not.toContain('karaoke');
+    const long = Array.from({ length: 40 }, () => 'derniere-tournee');
+    expect(eveningNext(long, 4, findGame)).toHaveLength(4);
+  });
+});
+
+describe('photos et sons de la salle', () => {
+  it('garde une image, la rend par son adresse, et l’efface avec la salle', () => {
+    const { room, media } = setup(false);
+    const url = media.forRoom(room.id).put(JPEG)!;
+    const id = url.slice(ROOM_MEDIA_PATH.length + 1);
+    expect(id).toHaveLength(32);
+    expect(media.get(id)).toMatchObject({ mime: 'image/jpeg' });
+    room.destroy();
+    expect(media.get(id)).toBeUndefined();
+  });
+
+  it('refuse un contenu déguisé ou d’un autre type, et reste borné', () => {
+    const media = new RoomMediaStore();
+    const box = media.forRoom('r');
+    expect(box.put(`data:image/jpeg;base64,${Buffer.from('<script>').toString('base64')}`)).toBeNull();
+    expect(box.put(`data:text/html;base64,${Buffer.from('<b>').toString('base64')}`)).toBeNull();
+    const first = box.put(JPEG)!;
+    for (let i = 0; i < 130; i++) box.put(JPEG);
+    expect(media.get(first.slice(ROOM_MEDIA_PATH.length + 1))).toBeUndefined();
+  });
+
+  it('accepte les enregistrements d’iPhone et de Chrome', () => {
+    const box = new RoomMediaStore().forRoom('r');
+    const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypiso5')]).toString('base64');
+    const webm = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0, 0]).toString('base64');
+    expect(box.put(`data:audio/mp4;base64,${mp4}`)).not.toBeNull();
+    expect(box.put(`data:audio/webm;codecs=opus;base64,${webm}`)).not.toBeNull();
+  });
+});
+
+describe('recherche d’images', () => {
+  const page = (title: string, index: number, extra: object) => ({ title, index, ...extra });
+  const T = 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab';
+
+  it('mêle Wikipédia et Commons, et survit à la panne de l’un', async () => {
+    const answer = (url: string) =>
+      url.includes('fr.wikipedia')
+        ? { query: { pages: { 1: page('Tour Eiffel', 1, { thumbnail: { source: `${T}/t.jpg/500px-t.jpg` } }) } } }
+        : {
+            query: { pages: { 2: page('File:Paris.jpg', 1, { imageinfo: [{ thumburl: `${T}/p.jpg/500px-p.jpg` }] }) } },
+          };
+    const fetchFn = vi.fn(async (url: string | URL) => Response.json(answer(String(url))));
+    const images = await createWebImages(fetchFn as unknown as typeof fetch).search('tour');
+    expect(images.map((i) => i.title)).toEqual(['Tour Eiffel', 'Paris']);
+
+    const half = vi.fn(async (url: string | URL) =>
+      String(url).includes('commons') ? new Response('', { status: 500 }) : Response.json(answer(String(url))),
+    );
+    expect(await createWebImages(half as unknown as typeof fetch).search('tour')).toHaveLength(1);
+    const down = vi.fn(async () => Promise.reject(new Error('réseau')));
+    await expect(createWebImages(down as unknown as typeof fetch).search('tour')).rejects.toThrow();
+  });
+
+  it('ne sert de relais que pour les vignettes de Wikimedia', async () => {
+    for (const bad of [
+      'http://upload.wikimedia.org/a.jpg',
+      'https://upload.wikimedia.org.evil.test/a.jpg',
+      'https://192.168.1.1/a.jpg',
+      'https://x@upload.wikimedia.org/a.jpg',
+      'https://upload.wikimedia.org/a.svg',
+      'file:///etc/passwd',
+    ])
+      expect(allowedThumb(bad)).toBeNull();
+    const fetchFn = vi.fn();
+    expect(await createWebImages(fetchFn as unknown as typeof fetch).thumb('https://192.168.1.1/a.jpg')).toBeNull();
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+});

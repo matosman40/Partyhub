@@ -10,6 +10,7 @@ import {
   rankEntries,
   shuffle,
 } from '../common/engine.js';
+import { freshDeck, markDrawn } from '../common/deck.js';
 import { ANSWER_MAX } from './limits.js';
 import raw from './textes.fr.json' with { type: 'json' };
 
@@ -54,6 +55,10 @@ const INTRO_MS = 6500;
 const REVEAL_MS = 8000;
 const BILAN_MS = 15_000;
 const TIMER = 'suite';
+/** Duel à égalité : signal après une attente surprise, puis quelques secondes pour appuyer. */
+const FEU = 'feu';
+const ECLAIR_MS = 12_000;
+const ECLAIR_LIMITE_MS = 4000;
 
 const CROWD = 100;
 const CONDEMNED = 150;
@@ -64,7 +69,7 @@ const FOOLED = 250;
 const WILL_VOTE = 300;
 
 export type Epreuve = 'accusation' | 'duel' | 'bluff' | 'testament';
-export type MortPhase = 'ready' | 'intro' | 'write' | 'vote' | 'reveal' | 'bilan' | 'final';
+export type MortPhase = 'ready' | 'intro' | 'write' | 'vote' | 'eclair' | 'reveal' | 'bilan' | 'final';
 type Step = Epreuve | 'bilan';
 
 /** Réponse soumise au vote. `authors` vide : la vérité, ou une réponse de la Faucheuse. */
@@ -98,6 +103,8 @@ export interface MortState {
   /** votant -> option (ou joueur accusé). */
   votes: Record<string, string>;
   gains: Record<string, number>;
+  /** Épreuve éclair qui départage un duel : les ex æquo, ceux partis trop tôt, et le plus rapide. */
+  eclair: { joueurs: string[]; go: boolean; elimines: string[]; gagnant: string | null } | null;
   /** Dernier du tour et son gage. */
   gage: { playerId: string; text: string } | null;
   endsAt: number;
@@ -138,6 +145,7 @@ function openStep(s: MortState, ctx: GameContext): MortState {
     options: [],
     duels: [],
     duel: 0,
+    eclair: null,
     prompt: '',
     line: pick(DATA.repliques[step], ctx.random),
   };
@@ -145,6 +153,7 @@ function openStep(s: MortState, ctx: GameContext): MortState {
     const ranking = rankEntries(s.players, s.points);
     const last = ranking.at(-1);
     const [gage, ...gages] = s.gages;
+    markDrawn('mort:gages', gage);
     return arm(
       { ...clean, gages, gage: last && gage ? { playerId: last.playerId, text: gage } : null },
       'bilan',
@@ -161,16 +170,19 @@ function begin(s: MortState, ctx: GameContext): MortState {
   const decks = { ...s.decks };
   if (step === 'accusation') {
     const [prompt = '', ...rest] = decks.accusations;
+    markDrawn('mort:accusations', prompt);
     return openVote({ ...s, prompt, decks: { ...decks, accusations: rest } }, ctx);
   }
   const ms = s.settings.writeSeconds * 1000;
   if (step === 'duel') {
     const groups = pairUp(ids(s), ctx.random);
     const duels = groups.map((authors, i) => ({ authors, prompt: decks.duels[i] ?? pick(DATA.duels, ctx.random) }));
+    for (const duel of duels) markDrawn('mort:duels', duel.prompt);
     return arm({ ...s, duels, decks: { ...decks, duels: decks.duels.slice(groups.length) } }, 'write', ms, ctx);
   }
   if (step === 'bluff') {
     const [fact, ...rest] = decks.bluffs;
+    markDrawn('mort:bluffs', fact);
     // La vérité reste dans l’état du serveur : elle ne sort qu’avec les réponses, mélangée.
     return arm(
       {
@@ -185,6 +197,7 @@ function begin(s: MortState, ctx: GameContext): MortState {
     );
   }
   const [prompt = '', ...rest] = decks.testaments;
+  markDrawn('mort:testaments', prompt);
   return arm({ ...s, prompt, decks: { ...decks, testaments: rest } }, 'write', ms, ctx);
 }
 
@@ -209,7 +222,7 @@ const anonymous = (options: Option[], random: () => number) =>
 function openVote(s: MortState, ctx: GameContext): MortState {
   const step = current(s);
   const ms = s.settings.voteSeconds * 1000;
-  const base = { ...s, votes: {}, gains: {} };
+  const base = { ...s, votes: {}, gains: {}, eclair: null };
   if (step === 'accusation') return arm(base, 'vote', ms, ctx);
   if (step === 'duel') {
     const duel = s.duels[s.duel];
@@ -245,7 +258,21 @@ function tally(s: MortState): Map<string, string[]> {
   return out;
 }
 
+/** Fin d’un vote. À trois ou quatre, un duel finit souvent à égalité : le plus rapide des ex æquo l’emporte. */
+function settle(s: MortState, ctx: GameContext): MortState {
+  if (current(s) !== 'duel' || s.options.length < 2) return reveal(s, ctx);
+  const votes = tally(s);
+  const count = (o: Option) => votes.get(o.id)?.length ?? 0;
+  const top = Math.max(...s.options.map(count));
+  const tied = s.options.filter((o) => count(o) === top);
+  const joueurs = tied.flatMap((o) => o.authors).filter((id) => ctx.connectedPlayerIds().includes(id));
+  if (tied.length < 2 || joueurs.length < 2) return reveal(s, ctx);
+  ctx.schedule(FEU, 2500 + Math.floor(ctx.random() * 3500));
+  return arm({ ...s, eclair: { joueurs, go: false, elimines: [], gagnant: null } }, 'eclair', ECLAIR_MS, ctx);
+}
+
 function reveal(s: MortState, ctx: GameContext): MortState {
+  ctx.cancel(FEU);
   const gains: Record<string, number> = {};
   const give = (id: string, points: number) => {
     if (points > 0) gains[id] = (gains[id] ?? 0) + points;
@@ -270,6 +297,7 @@ function reveal(s: MortState, ctx: GameContext): MortState {
         const share = Math.round((DUEL_POOL * count) / total / 10) * 10 + (count === total && total > 1 ? DUEL_KO : 0);
         for (const id of option.authors) give(id, share);
       }
+    if (s.eclair?.gagnant) give(s.eclair.gagnant, DUEL_KO);
   } else if (step === 'bluff') {
     for (const option of s.options) {
       const who = votes.get(option.id) ?? [];
@@ -295,6 +323,7 @@ function nextStep(s: MortState, ctx: GameContext): MortState {
 
 function finish(s: MortState, ctx: GameContext): MortState {
   ctx.cancel(TIMER);
+  ctx.cancel(FEU);
   return { ...s, phase: 'final', endsAt: 0, line: pick(DATA.repliques.final, ctx.random) };
 }
 
@@ -305,6 +334,8 @@ function forward(s: MortState, ctx: GameContext): MortState {
     case 'write':
       return openVote(s, ctx);
     case 'vote':
+      return settle(s, ctx);
+    case 'eclair':
       return reveal(s, ctx);
     case 'reveal':
       if (current(s) === 'duel' && s.duel + 1 < s.duels.length) return openVote({ ...s, duel: s.duel + 1 }, ctx);
@@ -352,7 +383,7 @@ export const mortDeRire: GameModule<MortState, MortSettings> = {
     description:
       'La Faucheuse anime la soirée : procès sans preuves, duels de vacheries, morts idiotes et testament final. Réservé aux adultes.',
     icon: '⚰️',
-    version: '1.0.0',
+    version: '1.1.0',
     apiVersion: 1,
     minPlayers: 3,
     maxPlayers: 12,
@@ -367,6 +398,7 @@ export const mortDeRire: GameModule<MortState, MortSettings> = {
         'Le testament : tout le monde répond, et chaque vote vaut 300 points.',
       ],
       tips: [
+        'Un duel à égalité ? Les ex æquo se départagent au réflexe.',
         'Meilleur de quatre à huit joueurs.',
         'Un gage se refuse toujours : la Faucheuse boude, c’est tout.',
         'Deux tours durent environ vingt-cinq minutes. Un seul tour suffit pour essayer.',
@@ -376,7 +408,7 @@ export const mortDeRire: GameModule<MortState, MortSettings> = {
 
   settingsSchema: mortSettingsSchema,
   defaultSettings: mortSettingsSchema.parse({}),
-  actions: { write: writeSchema, vote: voteSchema },
+  actions: { write: writeSchema, vote: voteSchema, eclair: z.object({}).passthrough() },
 
   initialize(settings, players, ctx) {
     const parsed = mortSettingsSchema.parse(settings);
@@ -391,12 +423,12 @@ export const mortDeRire: GameModule<MortState, MortSettings> = {
       players: directory(players),
       points: Object.fromEntries(players.map((p) => [p.id, 0])),
       decks: {
-        accusations: shuffle(DATA.accusations, ctx.random),
-        duels: shuffle(DATA.duels, ctx.random),
-        testaments: shuffle(DATA.testaments, ctx.random),
-        bluffs: shuffle(DATA.bluffs, ctx.random),
+        accusations: freshDeck('mort:accusations', DATA.accusations, ctx.random),
+        duels: freshDeck('mort:duels', DATA.duels, ctx.random),
+        testaments: freshDeck('mort:testaments', DATA.testaments, ctx.random),
+        bluffs: freshDeck('mort:bluffs', DATA.bluffs, ctx.random),
       },
-      gages: shuffle(DATA.gages, ctx.random),
+      gages: freshDeck('mort:gages', DATA.gages, ctx.random),
       line: '',
       prompt: '',
       duels: [],
@@ -405,6 +437,7 @@ export const mortDeRire: GameModule<MortState, MortSettings> = {
       options: [],
       votes: {},
       gains: {},
+      eclair: null,
       gage: null,
       endsAt: 0,
     };
@@ -462,12 +495,27 @@ export const mortDeRire: GameModule<MortState, MortSettings> = {
         if (option.authors.includes(p.id)) return fail('Voter pour soi, même mort, ça ne se fait pas');
       }
       const next = { ...s, votes: { ...s.votes, [p.id]: choice } };
-      return ok(everyConnectedDone(ctx, voters(s), (id) => id in next.votes) ? reveal(next, ctx) : next);
+      return ok(everyConnectedDone(ctx, voters(s), (id) => id in next.votes) ? settle(next, ctx) : next);
+    }
+    if (type === 'eclair') {
+      const { eclair } = s;
+      if (s.phase !== 'eclair' || !eclair) return fail('Trop tard');
+      if (!eclair.joueurs.includes(p.id) || eclair.elimines.includes(p.id)) return fail('Vous n’êtes plus en course');
+      if (eclair.go) return ok(reveal({ ...s, eclair: { ...eclair, gagnant: p.id } }, ctx));
+      // Parti avant le signal : éliminé. Le dernier en course gagne sans rien faire.
+      const elimines = [...eclair.elimines, p.id];
+      const reste = eclair.joueurs.filter((id) => !elimines.includes(id));
+      if (reste.length === 1) return ok(reveal({ ...s, eclair: { ...eclair, elimines, gagnant: reste[0]! } }, ctx));
+      return ok({ ...s, eclair: { ...eclair, elimines } });
     }
     return fail('Action inconnue');
   },
 
   onTimer(s, key, ctx) {
+    if (key === FEU) {
+      if (s.phase !== 'eclair' || !s.eclair) return s;
+      return arm({ ...s, eclair: { ...s.eclair, go: true } }, 'eclair', ECLAIR_LIMITE_MS, ctx);
+    }
     return key === TIMER ? forward(s, ctx) : s;
   },
   nextRound(s, ctx) {
@@ -510,6 +558,14 @@ export const mortDeRire: GameModule<MortState, MortSettings> = {
                 : {}),
             }))
           : [],
+      eclair: s.eclair
+        ? {
+            go: s.eclair.go,
+            joueurs: s.eclair.joueurs.map(name),
+            elimines: s.eclair.elimines.map(name),
+            gagnant: s.eclair.gagnant ? name(s.eclair.gagnant) : null,
+          }
+        : null,
       verdict:
         revealing && step === 'accusation'
           ? Object.keys(s.players)
@@ -533,6 +589,10 @@ export const mortDeRire: GameModule<MortState, MortSettings> = {
       // Phrase à compléter sur ce téléphone.
       prompt: s.phase === 'write' ? (duel?.prompt ?? s.prompt) : null,
       answer: s.answers[playerId] ?? null,
+      eclair:
+        s.phase === 'eclair' && s.eclair?.joueurs.includes(playerId)
+          ? { elimine: s.eclair.elimines.includes(playerId) }
+          : null,
       canVote: s.phase === 'vote' && voters(s).includes(playerId),
       ownOption: s.phase === 'vote' ? (mine?.id ?? null) : null,
       myVote: s.votes[playerId] ?? null,
@@ -552,6 +612,9 @@ export const mortDeRire: GameModule<MortState, MortSettings> = {
     const key = `${s.step}-${s.duel}-${s.phase}`;
     if (s.phase === 'write' && !(playerId in s.answers)) {
       return { type: 'write', payload: { text: pick(FAKE_ANSWERS, random) }, key };
+    }
+    if (s.phase === 'eclair' && s.eclair?.go && s.eclair.joueurs.includes(playerId)) {
+      return { type: 'eclair', payload: {}, key: `${key}-go`, delayMs: 400 + random() * 500 };
     }
     if (s.phase !== 'vote' || playerId in s.votes || !voters(s).includes(playerId)) return null;
     const choices =
