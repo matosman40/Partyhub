@@ -78,6 +78,9 @@ def qr_url(timeout: int) -> str:
 
 
 def main() -> None:
+    # Sur un émulateur neuf, le Play Store met à jour les services Google et arrête les applications ouvertes.
+    adb("shell", "pm", "disable-user", "--user", "0", "com.android.vending")
+    time.sleep(20)
     adb("install", "-r", APK)
     if PACKAGE not in adb("shell", "pm", "list", "packages", PACKAGE):
         sys.exit("APK non installé")
