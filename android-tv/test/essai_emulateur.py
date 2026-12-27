@@ -46,7 +46,9 @@ def check_alive() -> None:
     if PACKAGE in adb("shell", "dumpsys activity activities | grep -E 'ResumedActivity'"):
         return
     print(adb("logcat", "-d", "-b", "crash")[-6000:])
-    print(adb("logcat", "-d", "-s", "chromium:*", "cr_*:*", "AndroidRuntime:*", "ActivityManager:W")[-3000:])
+    lines = adb("logcat", "-d", "-b", "all").splitlines()
+    wanted = re.compile(r"partyhub|Killing|lowmemorykiller|lmkd|am_kill|am_proc_died|Force stopping|FATAL|DEBUG +:", re.I)
+    print("\n".join(line[:260] for line in lines if wanted.search(line))[-9000:])
     sys.exit("PartyHub TV n'est plus à l'écran")
 
 
