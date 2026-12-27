@@ -12,7 +12,8 @@ const CACHE_PREFIX = 'partyhub-shell-';
 const CACHE = CACHE_PREFIX + '__SW_VERSION__';
 const SHELL_PATHS = ['/', '/manifest.webmanifest', '/icons/icon.svg'];
 const STATIC_PREFIXES = ['/assets/', '/fonts/', '/icons/', '/menus/', '/game-backgrounds/'];
-const NEVER_CACHED_PREFIXES = ['/api', '/socket.io'];
+// Le certificat se télécharge par une navigation : gardé comme « page », il reviendrait à chaque ouverture du site.
+const NEVER_CACHED_PREFIXES = ['/api', '/socket.io', '/certificat'];
 /**
  * Page de secours, quand rien ne se charge. Le service worker se retire en même temps : la page suivante passe
  * directement par le navigateur, qui peut alors montrer son avertissement de certificat.
@@ -64,16 +65,21 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
+/** Seule une vraie page HTML peut servir de page d'accueil hors connexion. */
+function isPage(response) {
+  return Boolean(response) && response.ok && /^text\/html/i.test(response.headers.get('content-type') || '');
+}
+
 /** La page d'accueil vient du réseau quand il répond (pour charger la dernière version), sinon du cache. */
 async function networkFirstPage(request) {
   const cache = await caches.open(CACHE);
   try {
     const response = await fetch(request);
-    if (response.ok) cache.put('/', response.clone());
+    if (isPage(response)) cache.put('/', response.clone());
     return response;
   } catch {
     const cached = await cache.match('/');
-    if (cached) return cached;
+    if (isPage(cached)) return cached;
     await self.registration.unregister().catch(() => undefined);
     return new Response(OFFLINE_PAGE, {
       status: 503,

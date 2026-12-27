@@ -124,6 +124,13 @@
   display: none;
 }
 
+.karaoke-screen .mq-yt iframe {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+}
+
 .karaoke-line {
   margin: 0;
   font-size: 1.5rem;
@@ -1457,4 +1464,9 @@ body:has(.control-dock) .music-toggle {
   align-items: center;
   justify-content: center;
   gap: 0.5rem 1rem;
+}
+
+/* L'adresse complète reste lisible et ne sort pas du cadre. */
+.stage-url {
+  overflow-wrap: anywhere;
 }

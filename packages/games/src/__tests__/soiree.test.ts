@@ -3,7 +3,8 @@ import type { GameContext, PlayerRef } from '@partyhub/shared';
 import { directionsAt } from '../client/Croix.js';
 import { bombesParty, type BombesPartyState } from '../bombes-party/module.js';
 import { CHANSONS } from '../karaoke/chansons.js';
-import { karaoke, runKaraokeJob, setKaraokeYoutube } from '../karaoke/module.js';
+import { karaoke, runKaraokeJob, setKaraokeVideos, type KaraokeState } from '../karaoke/module.js';
+import { parseSongLink, validSongId } from '../karaoke/source.js';
 import { humourNoir } from '../humour-noir/module.js';
 import { mortDeRire, pairUp, type MortState } from '../mort-de-rire/module.js';
 
@@ -99,15 +100,102 @@ describe('Bombes party : direction maintenue', () => {
 });
 
 describe('Karaoké', () => {
+  const players = crew(3);
+  const song = { source: 'dailymotion', videoId: 'x2p20ai', title: 'Les lacs du Connemara', channel: '', startSec: 60 };
+  function open() {
+    const b = bench<KaraokeState>(karaoke, players);
+    const state = must(karaoke.start(karaoke.initialize(karaoke.defaultSettings, players, b.ctx), b.ctx));
+    const singer = players.find((p) => p.id === state.order[0])!;
+    return { b, state, singer };
+  }
+  const host = (s: KaraokeState) =>
+    karaoke.getHostState(s) as { media: { key: number; source: object } | null; muted: boolean };
+
   it('propose des vidéos distinctes et valides', () => {
     expect(new Set(CHANSONS.map((c) => c.videoId)).size).toBe(CHANSONS.length);
-    for (const song of CHANSONS) expect(song.videoId).toMatch(/^[\w-]{11}$/);
+    for (const c of CHANSONS) expect(validSongId(c.source, c.videoId)).toBe(true);
   });
-  it('accepte une chanson de la liste sans accès à YouTube', async () => {
-    setKaraokeYoutube(null);
-    const song = CHANSONS[0]!;
-    const res = await runKaraokeJob({ id: 'x', kind: 'youtube-check', input: { videoId: song.videoId } });
-    expect(res).toMatchObject({ ok: true, value: { title: song.title } });
+  it('accepte une chanson de la liste sans accès à internet', async () => {
+    setKaraokeVideos(null);
+    const { source, videoId, title } = CHANSONS[0]!;
+    const res = await runKaraokeJob({ id: 'x', kind: 'karaoke-check', input: { source, videoId } });
+    expect(res).toMatchObject({ ok: true, value: { title } });
+  });
+  it('lit les liens Dailymotion et YouTube', () => {
+    for (const link of [
+      'https://www.dailymotion.com/video/x2p20ai',
+      'dai.ly/x2p20ai',
+      'https://www.dailymotion.com/embed/video/x2p20ai?autoplay=1',
+      'https://geo.dailymotion.com/player.html?video=x2p20ai',
+    ])
+      expect(parseSongLink(link)).toMatchObject({ source: 'dailymotion', videoId: 'x2p20ai' });
+    expect(parseSongLink('https://youtu.be/N6KvA-_up_w?t=90')).toEqual({
+      source: 'youtube',
+      videoId: 'N6KvA-_up_w',
+      start: 90,
+    });
+    expect(parseSongLink('https://exemple.fr/video/x2p20ai')).toBeNull();
+  });
+  it('ne lance le passage que lorsque la vidéo joue, puis garde le même lecteur pour le rejeu', () => {
+    const { b, state, singer } = open();
+    let s = must(karaoke.handleAction(state, singer, 'sing', song, b.ctx));
+    expect(s.phase).toBe('load');
+    s = b.run(s, 30_000);
+    expect(s.phase).toBe('load');
+    const { media } = host(s);
+    s = must(karaoke.handleHostAction!(s, 'video-joue', { key: media!.key }, b.ctx));
+    expect(s.phase).toBe('sing');
+    s = must(karaoke.handleAction(s, singer, 'recording', { dataUrl: 'data:audio/webm;base64,AAAA' }, b.ctx));
+    expect(host(s)).toMatchObject({ media: { key: media!.key }, muted: true });
+  });
+  it('rend la main au chanteur quand la vidéo est refusée, avec d’autres versions', () => {
+    const { b, state, singer } = open();
+    let s = must(karaoke.handleAction(state, singer, 'sing', song, b.ctx));
+    // La réponse d’une lecture précédente ne compte pas.
+    expect(must(karaoke.handleHostAction!(s, 'video-refusee', { key: 0 }, b.ctx)).phase).toBe('load');
+    s = must(karaoke.handleHostAction!(s, 'video-refusee', { key: host(s).media!.key }, b.ctx));
+    expect(s.phase).toBe('pick');
+    expect(host(s).media).toBeNull();
+    const job = s.requests.find((r) => r.kind === 'karaoke-search')!;
+    expect(job.query).toBe(song.title);
+    const hit = (videoId: string) => ({ source: 'dailymotion', videoId, title: 'Connemara', channel: '' });
+    s = karaoke.completeJob!(
+      s,
+      job.id,
+      { ok: true, value: { ok: true, value: [hit('x2p20ai'), hit('x2fgbgh')] } },
+      b.ctx,
+    );
+    const view = karaoke.getPlayerState(s, singer.id) as { notice: string; lookup: { answer: { hits: object[] } } };
+    expect(view.notice).toContain(song.title);
+    expect(view.lookup.answer.hits).toEqual([hit('x2fgbgh')]);
+  });
+  it('ne reste jamais bloqué sur une vidéo muette', () => {
+    const { b, state, singer } = open();
+    const s = b.run(must(karaoke.handleAction(state, singer, 'sing', song, b.ctx)), 76_000);
+    expect(s.phase).toBe('pick');
+  });
+  it('chante une vidéo de la médiathèque, mais pas un fichier inconnu', () => {
+    const { b, state, singer } = open();
+    const file = { source: 'fichier', videoId: 'a'.repeat(32), title: 'Ma chanson', channel: 'Médiathèque' };
+    expect(karaoke.handleAction(state, singer, 'sing', { ...file, startSec: 0 }, b.ctx).ok).toBe(false);
+    const job = karaoke.pendingJob!(state)!;
+    expect(job.kind).toBe('karaoke-files');
+    let s = karaoke.completeJob!(state, job.id, { ok: true, value: { ok: true, value: [file] } }, b.ctx);
+    s = must(karaoke.handleAction(s, singer, 'sing', { ...file, startSec: 0 }, b.ctx));
+    expect(host(s).media!.source).toEqual({ type: 'asset', assetId: file.videoId, mediaKind: 'video' });
+  });
+  it('les robots passent leur tour sans lancer de vidéo, et la partie se termine', () => {
+    const { b, state } = open();
+    let s = state;
+    for (let i = 0; i < 40 && !karaoke.isFinished(s); i++) {
+      for (const p of players) {
+        const move = karaoke.suggest!(s, p.id, b.ctx.random, b.ctx.now());
+        if (move) s = must(karaoke.handleAction(s, p, move.type, move.payload, b.ctx));
+      }
+      expect(host(s).media).toBeNull();
+      s = b.run(s, 5000);
+    }
+    expect(s.phase).toBe('final');
   });
   it('accepte la voix lourde d’un iPhone', () => {
     const dataUrl = `data:audio/mp4;codecs=mp4a.40.2;base64,${'A'.repeat(420_000)}`;

@@ -1,9 +1,10 @@
-import type { KaraokeHit, KaraokeLookup, KaraokeVideo, KaraokeYoutube } from '@partyhub/games';
+import type { KaraokeHit, KaraokeLookup, KaraokeVideo } from '@partyhub/games';
 
 /**
  * Accès à YouTube pour le karaoké. Vérifier une vidéo ne demande aucune clé (oEmbed, interface officielle) : la réponse
  * dit aussi si la chaîne autorise la lecture hors de YouTube. Chercher une chanson demande une clé gratuite de l’API
- * YouTube Data (réglage YOUTUBE_API_KEY) ; sans elle, le jeu garde sa liste de chansons et les liens collés.
+ * YouTube Data (réglage YOUTUBE_API_KEY) ; sans elle, la recherche se fait sur Dailymotion, et les liens YouTube collés
+ * marchent toujours.
  */
 
 const TIMEOUT_MS = 8000;
@@ -27,7 +28,12 @@ export function parseDuration(value: unknown): number | null {
   return Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) || null;
 }
 
-export function createYoutube(apiKey: () => string, fetchFn: FetchFn = fetch): KaraokeYoutube {
+export interface Youtube {
+  search(query: string): Promise<KaraokeLookup<KaraokeHit[]>>;
+  video(videoId: string): Promise<KaraokeLookup<KaraokeVideo>>;
+}
+
+export function createYoutube(apiKey: () => string, fetchFn: FetchFn = fetch): Youtube {
   const get = (url: string) => fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
 
   /** Durée de la vidéo, avec la clé seulement. Un échec n’empêche pas de chanter. */
@@ -78,6 +84,7 @@ export function createYoutube(apiKey: () => string, fetchFn: FetchFn = fetch): K
           item.id?.videoId
             ? [
                 {
+                  source: 'youtube' as const,
                   videoId: item.id.videoId,
                   title: clean(item.snippet?.title, 100) || 'Sans titre',
                   channel: clean(item.snippet?.channelTitle, 60),
@@ -111,6 +118,7 @@ export function createYoutube(apiKey: () => string, fetchFn: FetchFn = fetch): K
         return {
           ok: true,
           value: {
+            source: 'youtube',
             videoId,
             title: clean(data.title, 100) || `Vidéo ${videoId}`,
             channel: clean(data.author_name, 60),

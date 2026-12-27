@@ -222,10 +222,12 @@ describe('jeux de code : installation, revue, approbation', () => {
     expect((await fetch(`${base}/api/code-games/${ID}/${'0'.repeat(64)}/views.js`)).status).toBe(404);
   });
 
-  it('la page autorise les iframes de même origine (les vues), en plus de YouTube', async () => {
+  it('la page autorise les iframes de même origine (les vues), en plus de YouTube et Dailymotion', async () => {
     const res = await fetch(`${base}/api/catalog`);
     const csp = res.headers.get('content-security-policy') ?? '';
     expect(csp).toMatch(/frame-src 'self' https:\/\/www\.youtube\.com/);
+    for (const rule of ['script-src', 'frame-src', 'connect-src'])
+      expect(csp).toMatch(new RegExp(`${rule} [^;]*https://geo\\.dailymotion\\.com`));
   });
 
   it('réinstaller les octets déjà approuvés ne change rien', async () => {
