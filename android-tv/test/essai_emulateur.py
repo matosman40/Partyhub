@@ -66,6 +66,10 @@ def native_text(expected: str, timeout: int) -> str:
     sys.exit(f"Texte absent de l'écran : {expected}")
 
 
+def keyboard_shown() -> bool:
+    return "mInputShown=true" in adb("shell", "dumpsys", "input_method")
+
+
 def qr_url(timeout: int) -> str:
     end = time.time() + timeout
     while time.time() < end:
@@ -101,7 +105,15 @@ def main() -> None:
     key("DPAD_CENTER", wait=5)
     shot("accueil")
     key("DPAD_CENTER", wait=3)
-    for _ in range(4):
+    # Champ de recherche : le clavier attend OK, puis se referme par Retour sans quitter la page.
+    key("DPAD_DOWN", wait=1.5)
+    assert not keyboard_shown(), "Le clavier s'ouvre sans avoir été demandé"
+    key("DPAD_CENTER", wait=2)
+    shot("clavier")
+    assert keyboard_shown(), "OK dans un champ n'ouvre pas le clavier"
+    key("BACK", wait=2)
+    assert not keyboard_shown(), "Retour ne referme pas le clavier"
+    for _ in range(2):
         key("DPAD_DOWN", wait=0.7)
     shot("catalogue")
     key("DPAD_CENTER", wait=4)

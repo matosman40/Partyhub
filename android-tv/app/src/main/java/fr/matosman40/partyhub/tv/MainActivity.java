@@ -476,7 +476,11 @@ public final class MainActivity extends Activity {
         if (code == KeyEvent.KEYCODE_DPAD_CENTER && textFocused) {
             if (!down) {
                 InputMethodManager keyboard = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-                keyboard.showSoftInput(web, 0);
+                WebView view = web;
+                view.evaluateJavascript("window.__phtv&&window.__phtv.edit()", done ->
+                        main.postDelayed(() -> {
+                            if (view == web) keyboard.showSoftInput(view, 0);
+                        }, 80));
             }
             return true;
         }

@@ -84,7 +84,13 @@ jobs:
           name: apk
           path: sortie
       - name: Démarrer PartyHub en HTTPS
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          # Dernière version publiée du serveur, comme sur une installation à jour.
+          VERSION="$(gh release list --json tagName -q '.[].tagName' | grep -m1 -oP '^v\K[0-9]+\.[0-9]+\.[0-9]+$')"
+          sed -i "s#ghcr.io/matosman40/partyhub:[0-9.]*#ghcr.io/matosman40/partyhub:$VERSION#" compose.yaml
+          echo "Serveur PartyHub $VERSION"
           # L'émulateur voit la machine hôte à l'adresse 10.0.2.2.
           PARTYHUB_HOST=10.0.2.2 BUILTIN_GAMES=on docker compose up -d --wait
       - name: Outils de contrôle

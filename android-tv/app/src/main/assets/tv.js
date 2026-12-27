@@ -236,6 +236,30 @@
     );
   }
 
+  /**
+   * Passer sur un champ avec les flèches ne doit pas ouvrir le clavier de la TV, qui couvrirait la page et
+   * retiendrait les flèches. inputmode « none » le retient jusqu'à OK.
+   */
+  function quiet(el) {
+    if (!el || !isText(el) || el.dataset.phtvEdit) return;
+    if (el.dataset.phtvMode === undefined) el.dataset.phtvMode = el.getAttribute('inputmode') || '';
+    el.setAttribute('inputmode', 'none');
+  }
+
+  function loud(el) {
+    if (!el || !isText(el)) return;
+    el.dataset.phtvEdit = '1';
+    if (el.dataset.phtvMode) el.setAttribute('inputmode', el.dataset.phtvMode);
+    else el.removeAttribute('inputmode');
+    el.addEventListener(
+      'blur',
+      function () {
+        delete el.dataset.phtvEdit;
+      },
+      { once: true },
+    );
+  }
+
   /** L'application ouvre le clavier de la TV quand OK est pressé dans un champ de texte. */
   function tellTextFocus() {
     if (!window.PartyHubTV) return;
@@ -265,6 +289,10 @@
   }
 
   window.__phtv = {
+    /** Touche OK dans un champ : le clavier de la TV peut s'ouvrir. */
+    edit: function () {
+      loud(document.activeElement);
+    },
     /** Touche Retour : referme d'abord une fenêtre ou un menu ouvert. Renvoie vrai si c'est fait. */
     back: function () {
       var modal = scope() !== document;
@@ -278,7 +306,18 @@
 
   // Phase de remontée sur window : les jeux et les composants du site passent avant.
   window.addEventListener('keydown', onKey);
-  document.addEventListener('focusin', tellTextFocus);
+  document.addEventListener('focusin', function (event) {
+    quiet(event.target);
+    tellTextFocus();
+  });
+  // Pointeur : toucher un champ ouvre le clavier, comme d'habitude.
+  document.addEventListener(
+    'pointerdown',
+    function (event) {
+      if (event.target.closest) loud(event.target.closest('input,textarea,[contenteditable]'));
+    },
+    true,
+  );
   document.addEventListener('focusout', function () {
     setTimeout(tellTextFocus, 0);
   });
