@@ -230,6 +230,14 @@ export const clientViews: Record<string, GameClientViews> = {
     ]);
     return { Settings: EthylotestSettingsForm, Host: EthylotestHost, Player: EthylotestPlayer };
   }),
+  'cave-odile': lazyViews(async () => {
+    const [{ CaveHost }, { CavePlayer }, { CaveSettingsForm }] = await Promise.all([
+      import('../cave-odile/client/HostScreen.js'),
+      import('../cave-odile/client/PlayerScreen.js'),
+      import('../cave-odile/client/Settings.js'),
+    ]);
+    return { Settings: CaveSettingsForm, Host: CaveHost, Player: CavePlayer };
+  }),
   'mort-de-rire': lazyViews(async () => {
     const [{ MortHost }, { MortPlayer }] = await Promise.all([
       import('../mort-de-rire/client/HostScreen.js'),

@@ -11,7 +11,7 @@ import { GameLogo } from '../components/GameLogo.js';
 import { useDistance } from '../distance.js';
 import { GameScene } from '../components/GameScene.js';
 import { StagePhoto } from '../components/StagePhoto.js';
-import { gameBackgroundUrl, menuImageUrl } from '../gameBackgrounds.js';
+import { decorEtapeUrl, gameBackgroundUrl, menuImageUrl } from '../gameBackgrounds.js';
 import { logoFor } from '../components/gameLogos.js';
 import { useArrivalMoods } from '../components/useArrivalMoods.js';
 import { useLobbyMoods } from '../components/useLobbyMoods.js';
@@ -205,16 +205,19 @@ export function TvPage() {
   // Photo d'ambiance : le salon, puis le fond du jeu ; en fin de partie, victoire, égalité ou résultats.
   const ranking = lobby.lastResult?.ranking ?? [];
   const winners = ranking.filter((r) => r.rank === 1).length;
-  const photo: { url: string; variant: 'lobby' | 'game' | 'end' } | null = inLobby
+  const decor = inLobby ? null : decorEtapeUrl(lobby.game.id, game?.public);
+  const photo: { url: string; variant: 'lobby' | 'game' | 'decor' | 'end' } | null = inLobby
     ? { url: menuImageUrl('salon'), variant: 'lobby' }
-    : lobby.status === 'ended' && hasEndResults(lobby)
-      ? {
-          url: menuImageUrl(winners > 1 ? 'egalite' : winners === 1 ? 'victoire' : 'fin-de-partie'),
-          variant: 'end',
-        }
-      : gameBackgroundUrl(lobby.game.id)
-        ? { url: gameBackgroundUrl(lobby.game.id)!, variant: 'game' }
-        : null;
+    : decor
+      ? { url: decor, variant: 'decor' }
+      : lobby.status === 'ended' && hasEndResults(lobby)
+        ? {
+            url: menuImageUrl(winners > 1 ? 'egalite' : winners === 1 ? 'victoire' : 'fin-de-partie'),
+            variant: 'end',
+          }
+        : gameBackgroundUrl(lobby.game.id)
+          ? { url: gameBackgroundUrl(lobby.game.id)!, variant: 'game' }
+          : null;
   const skyStyle = { '--sky-a': sky[0], '--sky-b': sky[1] } as CSSProperties;
 
   /** Action propre au jeu, demandée par l’écran principal (ex. générer des personnages). */
@@ -513,7 +516,7 @@ export function TvPage() {
                 className={`stage-scene${inLobby ? '' : ' is-quiet'}`}
               />
               <DecorObjets gameId={lobby.game.id} discret={!inLobby} />
-              {photo && <StagePhoto url={photo.url} variant={photo.variant} />}
+              {photo && <StagePhoto key={photo.url} url={photo.url} variant={photo.variant} />}
               <ReactionLayer socket={socket} />
               <VoiceLayer socket={socket} />
 

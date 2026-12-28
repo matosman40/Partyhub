@@ -208,7 +208,13 @@ const QUIET_GAMES: ReadonlySet<string> = new Set([
   'essai-appareils',
   'plateau-test',
 ]);
-const MACABRE_GAMES: ReadonlySet<string> = new Set(['mort-de-rire', 'humour-noir', 'loups-village', 'imposteur']);
+const MACABRE_GAMES: ReadonlySet<string> = new Set([
+  'mort-de-rire',
+  'humour-noir',
+  'loups-village',
+  'imposteur',
+  'cave-odile',
+]);
 
 /** Jeux de fin de soirée : electro-swing. */
 const FOLIE_GAMES: ReadonlySet<string> = new Set([

@@ -10,6 +10,7 @@ import {
   type CharacterSpec,
 } from '@partyhub/shared';
 import { Character, DecorObjets, Objet, Podium } from '@partyhub/games/client';
+import { decorEtapeUrl } from '../gameBackgrounds.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -83,6 +84,23 @@ describe('Expression au repos du profil', () => {
   });
 });
 
+describe('Décors de la cave d’Odile', () => {
+  it('chaque étape avec un décor a son image, les autres gardent le fond du jeu', () => {
+    const vues = [
+      { phase: 'intro', enigme: 'noir' },
+      ...['noir', 'bougies', 'offrandes', 'coffre', 'porte'].map((enigme) => ({ phase: 'enigme', enigme })),
+      { phase: 'final', enigme: 'porte', final: { gagne: false } },
+    ];
+    const urls = vues.map((v) => decorEtapeUrl('cave-odile', v));
+    expect(new Set(urls).size).toBe(7);
+    for (const url of urls) expect(existsSync(join(__dirname, '../../public', url!)), String(url)).toBe(true);
+    expect(decorEtapeUrl('cave-odile', { phase: 'enigme', enigme: 'gardien' })).toBeNull();
+    expect(decorEtapeUrl('cave-odile', { phase: 'final', final: { gagne: true } })).toBeNull();
+    expect(decorEtapeUrl('cave-odile', null)).toBeNull();
+    expect(decorEtapeUrl('karaoke', { phase: 'intro' })).toBeNull();
+  });
+});
+
 describe('Objets illustrés et podium', () => {
   it('chaque réaction a son illustration, présente dans l’application', () => {
     for (const e of REACTION_EMOJIS) {
@@ -101,6 +119,7 @@ describe('Objets illustrés et podium', () => {
       'sur-le-front',
       'patate-chaude',
       'ethylotest',
+      'cave-odile',
       'karaoke',
       'humour-noir',
       'plutot-qui',

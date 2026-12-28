@@ -21,6 +21,7 @@ const GAME_ICON_IDS = new Set([
   'sur-le-front',
   'patate-chaude',
   'ethylotest',
+  'cave-odile',
   'mort-de-rire',
   'mots-croises',
   'phrases-trous',
