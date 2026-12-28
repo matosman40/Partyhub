@@ -269,10 +269,9 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
     booted: opts.bootOverrides ?? {},
     box: new SecretBox(path.join(config.dataDir, SETTINGS_KEY_FILE)),
   });
-  // Créé après le serveur HTTP, qu’il prolonge : l’application le demande au moment de la requête.
-  let tunnel: TunnelService | undefined;
   const app = createApp({
     config,
+    // Créé plus bas, après le serveur HTTP qu’il prolonge : lu au moment de la requête.
     tunnel: () => tunnel,
     logger,
     serverSettings,
@@ -317,7 +316,7 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
     pingTimeout: 20_000,
   });
   hub.attach(io, manager, logger, profiles);
-  tunnel = new TunnelService({
+  const tunnel: TunnelService = new TunnelService({
     main: httpServer,
     kv: store,
     logger,
@@ -361,7 +360,7 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
     },
     async close() {
       if (sweeper) clearInterval(sweeper);
-      tunnel?.stop();
+      tunnel.stop();
       stopDropWatch();
       stopUpdateHeartbeat();
       dbBackups?.stop();
