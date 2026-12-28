@@ -44,6 +44,9 @@ import { bruitages } from './bruitages/module.js';
 import { vraiOuMytho } from './vrai-ou-mytho/module.js';
 import { troisManches } from './trois-manches/module.js';
 import { photoImpossible } from './photo-impossible/module.js';
+import { grandSondage } from './grand-sondage/module.js';
+import { cerveauCollectif } from './cerveau-collectif/module.js';
+import { defiSynchronise } from './defi-synchronise/module.js';
 import { mortDeRire } from './mort-de-rire/module.js';
 
 /**
@@ -66,6 +69,9 @@ export const gameRegistry: GameModule[] = [
   vraiOuMytho,
   troisManches,
   photoImpossible,
+  grandSondage,
+  cerveauCollectif,
+  defiSynchronise,
   mortDeRire,
   humourNoir,
   karaoke,
@@ -125,6 +131,9 @@ export { bruitages } from './bruitages/module.js';
 export { vraiOuMytho } from './vrai-ou-mytho/module.js';
 export { troisManches } from './trois-manches/module.js';
 export { photoImpossible } from './photo-impossible/module.js';
+export { grandSondage } from './grand-sondage/module.js';
+export { cerveauCollectif } from './cerveau-collectif/module.js';
+export { defiSynchronise } from './defi-synchronise/module.js';
 export { zeroDignite } from './zero-dignite/module.js';
 export { mortDeRire } from './mort-de-rire/module.js';
 export { quizParty } from './quiz-party/module.js';

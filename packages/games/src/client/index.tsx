@@ -302,6 +302,30 @@ export const clientViews: Record<string, GameClientViews> = {
     ]);
     return { Settings: PhotoSettingsForm, Host: PhotoHost, Player: PhotoPlayer };
   }),
+  'grand-sondage': lazyViews(async () => {
+    const [{ SondageHost }, { SondagePlayer }, { SondageSettingsForm }] = await Promise.all([
+      import('../grand-sondage/client/HostScreen.js'),
+      import('../grand-sondage/client/PlayerScreen.js'),
+      import('../grand-sondage/client/Settings.js'),
+    ]);
+    return { Settings: SondageSettingsForm, Host: SondageHost, Player: SondagePlayer };
+  }),
+  'cerveau-collectif': lazyViews(async () => {
+    const [{ CerveauHost }, { CerveauPlayer }, { CerveauSettingsForm }] = await Promise.all([
+      import('../cerveau-collectif/client/HostScreen.js'),
+      import('../cerveau-collectif/client/PlayerScreen.js'),
+      import('../cerveau-collectif/client/Settings.js'),
+    ]);
+    return { Settings: CerveauSettingsForm, Host: CerveauHost, Player: CerveauPlayer };
+  }),
+  'defi-synchronise': lazyViews(async () => {
+    const [{ DefiHost }, { DefiPlayer }, { DefiSettingsForm }] = await Promise.all([
+      import('../defi-synchronise/client/HostScreen.js'),
+      import('../defi-synchronise/client/PlayerScreen.js'),
+      import('../defi-synchronise/client/Settings.js'),
+    ]);
+    return { Settings: DefiSettingsForm, Host: DefiHost, Player: DefiPlayer };
+  }),
   'mort-de-rire': lazyViews(async () => {
     const [{ MortHost }, { MortPlayer }] = await Promise.all([
       import('../mort-de-rire/client/HostScreen.js'),

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { EveningView } from '@partyhub/shared';
+import type { EveningHandicaps, EveningView } from '@partyhub/shared';
 
 /** Mode Soirée : la suite proposée quand une partie se termine. Un seul geste lance le jeu suivant. */
 export function SuiteSoiree({
@@ -7,12 +7,15 @@ export function SuiteSoiree({
   onPick,
   onReplay,
   onEnd,
+  onHandicaps,
   compact = false,
 }: {
   evening: EveningView;
   onPick: (gameId: string) => void;
   onReplay: () => void;
   onEnd: () => void;
+  /** Active ou coupe le fil rouge des handicaps. */
+  onHandicaps?: (on: boolean) => void;
   compact?: boolean;
 }) {
   const [first, ...others] = evening.next;
@@ -32,10 +35,72 @@ export function SuiteSoiree({
       <button type="button" className={`btn ghost ${size}`} onClick={onReplay}>
         Rejouer
       </button>
+      {onHandicaps && evening.handicaps && (
+        <button
+          type="button"
+          className={`btn ghost ${size}`}
+          aria-pressed={evening.handicaps.on}
+          onClick={() => onHandicaps(!evening.handicaps!.on)}
+        >
+          Handicaps : {evening.handicaps.on ? 'oui' : 'non'}
+        </button>
+      )}
       <button type="button" className={`btn ghost ${size}`} onClick={onEnd}>
         Terminer la soirée
       </button>
     </div>
+  );
+}
+
+/** TV : le perdant découvre son handicap, sous les résultats. */
+export function AnnonceHandicap({ handicaps }: { handicaps: EveningHandicaps | undefined }) {
+  const dernier = handicaps?.dernier;
+  if (!dernier) return null;
+  return (
+    <div key={dernier.texte} className="handicap-annonce" role="status">
+      <p>Handicap pour {dernier.name}, jusqu’à la fin de la soirée</p>
+      <strong>{dernier.texte}</strong>
+    </div>
+  );
+}
+
+/** TV, entre deux jeux : qui doit faire quoi. */
+export function ListeHandicaps({ handicaps }: { handicaps: EveningHandicaps | undefined }) {
+  if (!handicaps?.on || handicaps.liste.length === 0) return null;
+  return (
+    <ul className="handicap-liste" aria-label="Handicaps de la soirée">
+      {handicaps.liste.map((h) => (
+        <li key={h.playerId}>
+          <strong>{h.name}</strong> {h.textes.join(' · ')}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Téléphone : ses propres handicaps d’abord, ceux des autres à la demande, pour les dénoncer. */
+export function MesHandicaps({ handicaps, playerId }: { handicaps: EveningHandicaps | undefined; playerId: string }) {
+  if (!handicaps?.on || handicaps.liste.length === 0) return null;
+  const moi = handicaps.liste.find((h) => h.playerId === playerId);
+  const autres = handicaps.liste.filter((h) => h.playerId !== playerId);
+  return (
+    <details className={`handicap-moi ${moi ? 'is-puni' : ''}`}>
+      <summary>
+        {moi ? (
+          <>
+            <span aria-hidden="true">🎭</span> {moi.textes.join(' · ')}
+          </>
+        ) : (
+          'Handicaps des autres'
+        )}
+      </summary>
+      {autres.length === 0 && <p>Vous êtes seul dans ce cas.</p>}
+      {autres.map((h) => (
+        <p key={h.playerId}>
+          <strong>{h.name}</strong> {h.textes.join(' · ')}
+        </p>
+      ))}
+    </details>
   );
 }
 

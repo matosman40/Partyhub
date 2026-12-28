@@ -1615,3 +1615,74 @@ body:has(.control-dock) .music-toggle {
 .stage-url {
   overflow-wrap: anywhere;
 }
+
+/* ---- Handicaps évolutifs, fil rouge de la soirée ---- */
+.handicap-annonce {
+  position: absolute;
+  top: 13%;
+  left: 3%;
+  z-index: 4;
+  width: min(56%, 60rem);
+  padding: 0.7em 1.1em;
+  border: 4px solid #ff4f8b;
+  border-radius: 22px;
+  background: #14122e;
+  color: #fff;
+  font-size: clamp(1.1rem, 3vh, 1.8rem);
+  text-align: center;
+  animation: db-monte 0.5s 1.2s ease both;
+}
+
+.handicap-annonce p {
+  margin: 0;
+}
+
+.handicap-annonce strong {
+  display: block;
+  color: #ffd23f;
+  font-size: 1.5em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.handicap-liste {
+  position: absolute;
+  top: 13%;
+  right: 50%;
+  z-index: 3;
+  display: grid;
+  gap: 0.2rem;
+  max-width: 42%;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border-radius: 16px;
+  background: rgba(8, 6, 26, 0.82);
+  font-size: clamp(0.95rem, 2.2vh, 1.3rem);
+  list-style: none;
+}
+
+.handicap-liste strong {
+  color: #ffd23f;
+}
+
+.handicap-moi {
+  margin: 0 0 0.6rem;
+  padding: 0.5rem 0.9rem;
+  border: 2px solid rgba(236, 234, 227, 0.3);
+  border-radius: 14px;
+  background: rgba(12, 10, 31, 0.7);
+  font-size: 0.95rem;
+}
+
+.handicap-moi.is-puni {
+  border-color: #ff4f8b;
+}
+
+.handicap-moi summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.handicap-moi p {
+  margin: 0.4rem 0 0;
+}
