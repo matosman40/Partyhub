@@ -150,7 +150,7 @@ export const SERVER_SETTINGS: readonly ServerSettingDef[] = [
     env: 'YOUTUBE_API_KEY',
     kind: 'secret',
     label: 'YouTube : clé d’API (karaoké)',
-    help: 'Facultative et gratuite : ajoute la recherche de chansons au karaoké. Reste sur le serveur.',
+    help: 'Facultative et gratuite : ajoute des résultats YouTube au karaoké, souvent refusés sur une TV. Reste sur le serveur.',
     group: 'jeux',
     defaultValue: '',
   },

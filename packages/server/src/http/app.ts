@@ -24,6 +24,7 @@ import { embedCardAssets, restoreCardAssets } from '../cards/assets.js';
 import { PROPOSAL_MAX_PENDING, PROPOSAL_MAX_PER_DAY, type BoumBankService } from '../boum/service.js';
 import { IMPORT_MAX_BYTES, isBankType } from '@partyhub/games';
 import { z } from 'zod';
+import type { Extraits } from '../extraits.js';
 import type { AssetService } from '../assets/service.js';
 import { PackageExportError, type PackageService } from '../packages/service.js';
 import type { CodeGameService } from '../code-games/service.js';
@@ -97,6 +98,8 @@ const PORTRAIT_BODY_LIMIT = '2200kb';
 
 export interface AppDeps {
   config: AppConfig;
+  /** Extraits du karaoké, téléchargés puis servis par ce serveur. */
+  extraits?: Extraits;
   /** Invités à distance. Absent dans les tests qui n’en ont pas besoin. */
   tunnel?: () => TunnelService | undefined;
   logger: Logger;
@@ -905,6 +908,34 @@ export function createApp(deps: AppDeps): express.Express {
     res.sendFile(assets.filePath(asset.id), (err) => {
       if (err && !res.headersSent) res.status(404).json({ error: 'Fichier introuvable.' });
     });
+  });
+
+  /** Extrait d’une chanson du karaoké. Seul un extrait déjà choisi dans une partie est servi. */
+  api.get('/karaoke/extraits/:id', async (req, res) => {
+    const id = req.params.id ?? '';
+    const fichier = /^\d{1,15}$/.test(id) ? await deps.extraits?.contenu(id) : null;
+    if (!fichier) {
+      res.status(404).json({ error: 'Extrait introuvable.' });
+      return;
+    }
+    const { data, type } = fichier;
+    res.setHeader('Content-Type', type);
+    res.setHeader('Cache-Control', 'private, max-age=3600');
+    res.setHeader('Accept-Ranges', 'bytes');
+    // Un lecteur vidéo demande le fichier par morceaux.
+    const plages = req.range(data.length);
+    if (plages === -1) {
+      res.setHeader('Content-Range', `bytes */${data.length}`);
+      res.status(416).end();
+      return;
+    }
+    const plage = Array.isArray(plages) && plages.type === 'bytes' ? plages[0] : undefined;
+    if (!plage) {
+      res.end(data);
+      return;
+    }
+    res.status(206).setHeader('Content-Range', `bytes ${plage.start}-${plage.end}/${data.length}`);
+    res.end(data.subarray(plage.start, plage.end + 1));
   });
 
   /** Images générées par IA : identifiants aléatoires, contenu immuable. */

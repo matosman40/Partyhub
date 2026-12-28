@@ -96,7 +96,8 @@ export function findGame(id: string): GameModule | undefined {
 }
 
 export { karaoke, setKaraokeVideos } from './karaoke/module.js';
-export type { KaraokeSource } from './karaoke/source.js';
+export type { KaraokeGenre, KaraokeSource } from './karaoke/source.js';
+export type { KaraokeLigne } from './karaoke/paroles.js';
 export type { KaraokeHit, KaraokeLookup, KaraokeVideo, KaraokeVideos } from './karaoke/module.js';
 export { humourNoir } from './humour-noir/module.js';
 export { derniereTournee } from './derniere-tournee/module.js';

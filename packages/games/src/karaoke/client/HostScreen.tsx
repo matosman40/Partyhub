@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { play } from '../../client/audio.js';
 import type { HostViewProps } from '../../client/types.js';
 import { useRemaining } from '../../client/hooks.js';
+import type { KaraokeLigne } from '../paroles.js';
+import { Paroles } from './Paroles.js';
 import { MediaStage, type HostMedia } from '../../media-quiz/client/MediaStage.js';
 
 function seconds(ms: number): number {
@@ -43,8 +45,14 @@ export function KaraokeHost({ publicState: pub, hostState, now, onAction }: Host
     );
   }
 
-  const onScreen = pub.phase === 'load' || pub.phase === 'sing' || pub.phase === 'replay';
+  const onScreen = ['load', 'repete', 'sing', 'replay'].includes(pub.phase);
   const media = (hostState?.media ?? null) as HostMedia | null;
+
+  const direct = media?.source.type === 'asset';
+  const sansImage = media?.source.type === 'asset' && media.source.mediaKind === 'audio';
+  const paroles = (hostState?.paroles ?? []) as KaraokeLigne[];
+  const ecoule = pub.segmentSeconds * 1000 - remaining;
+  const calees = pub.phase !== 'load' && paroles.length > 0 && hostState?.decalage !== null;
 
   return (
     <section className="karaoke-host fade-in">
@@ -68,23 +76,33 @@ export function KaraokeHost({ publicState: pub, hostState, now, onAction }: Host
       )}
 
       {onScreen && (
-        <div className="karaoke-screen">
+        <div className={`karaoke-screen ${sansImage ? 'is-son' : ''} ${calees ? 'a-paroles' : ''}`}>
           <MediaStage
             media={media}
             active={onScreen}
             kind="film"
-            picture
+            picture={!sansImage}
+            voixBaissee={Boolean(hostState?.voixBaissee)}
             replayable={false}
             muted={Boolean(hostState?.muted)}
             onPlaying={(key) => void onAction?.('video-joue', { key })}
             onRefused={(key) => void onAction?.('video-refusee', { key })}
           />
+          {calees && <Paroles lignes={paroles} decalage={hostState.decalage} ecoule={ecoule} />}
         </div>
       )}
 
       {pub.phase === 'load' && (
         <p className="karaoke-line">
-          La chanson arrive, parfois après une publicité. {pub.singerName}, tenez-vous prêt !
+          {direct ? 'La chanson arrive.' : 'La chanson arrive, parfois après une publicité.'} {pub.singerName},
+          tenez-vous prêt !
+        </p>
+      )}
+
+      {pub.phase === 'repete' && (
+        <p className="karaoke-line">
+          Première écoute : {pub.singerName} chante juste après{' '}
+          <span className="karaoke-count">{seconds(remaining)} s</span>
         </p>
       )}
 

@@ -1,10 +1,12 @@
 import type { KaraokeHit, KaraokeVideos } from '@partyhub/games';
 import type { Dailymotion } from './dailymotion.js';
+import type { Extraits } from './extraits.js';
 import type { Youtube } from './youtube.js';
 
 /**
- * Vidéos du karaoké, dans l’ordre où elles sont proposées : la médiathèque du serveur (ni internet ni publicité),
- * puis Dailymotion, puis YouTube quand une clé de recherche est réglée.
+ * Vidéos du karaoké, dans l’ordre où elles sont proposées : la médiathèque du serveur, puis les extraits
+ * officiels servis par PartyHub. Dailymotion ne sert que si ces extraits sont injoignables, et YouTube que si une clé de
+ * recherche est réglée : leurs lecteurs refusent souvent de se lancer sur une télévision.
  */
 
 interface LibraryFile {
@@ -27,6 +29,7 @@ function plain(value: string): string {
 
 export function createKaraokeVideos(
   library: () => LibraryFile[],
+  extraits: Extraits,
   dailymotion: Dailymotion,
   youtube: Youtube,
 ): KaraokeVideos {
@@ -43,18 +46,22 @@ export function createKaraokeVideos(
 
   return {
     files,
+    paroles: (videoId) => extraits.paroles(videoId),
     async search(query) {
       const words = plain(query).split(' ').filter(Boolean);
       const own = words.length ? files().filter((file) => words.every((word) => plain(file.title).includes(word))) : [];
-      const [daily, tube] = await Promise.all([dailymotion.search(query), youtube.search(query)]);
+      const [officiels, tube] = await Promise.all([extraits.search(query), youtube.search(query)]);
+      const secours = officiels.ok ? null : await dailymotion.search(query);
       const hits = [
         ...own,
-        ...(daily.ok ? daily.value : []),
+        ...(officiels.ok ? officiels.value : []),
+        ...(secours?.ok ? secours.value : []),
         ...(tube.ok ? tube.value.slice(0, MAX_YOUTUBE_HITS) : []),
       ];
-      return hits.length === 0 && !daily.ok ? daily : { ok: true, value: hits };
+      return hits.length === 0 && !officiels.ok ? officiels : { ok: true, value: hits };
     },
     async video(source, videoId) {
+      if (source === 'extrait') return extraits.video(videoId);
       if (source === 'dailymotion') return dailymotion.video(videoId);
       if (source === 'youtube') return youtube.video(videoId);
       const file = files().find((f) => f.videoId === videoId);

@@ -4,6 +4,22 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.34.0] - 2026-12-28
+
+### Modifié
+
+- Karaoké entièrement refait : PartyHub télécharge des extraits officiels de trente secondes et les lit lui-même. Plus de lecteur Dailymotion ou YouTube, de publicité ni de cookie à accepter sur la TV.
+- Karaoké : 29 chansons prêtes à chanter, et une recherche qui propose des clips, des versions instrumentales et des chansons.
+
+### Ajouté
+
+- Karaoké : paroles minutées à l’écran et sur le téléphone. L’extrait passe une première fois ; le chanteur touche la phrase qu’il entend, et les paroles se calent. Une chanson déjà calée se chante tout de suite.
+- Karaoké : la voix d’origine est atténuée pendant le passage.
+
+### Corrigé
+
+- Karaoké : les vidéos qui ne se lançaient pas sur la TV.
+
 ## [0.33.0] - 2026-12-28
 
 ### Ajouté
