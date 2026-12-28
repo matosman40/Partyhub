@@ -23,6 +23,7 @@ const GAME_ICON_IDS = new Set([
   'ethylotest',
   'cave-odile',
   'doublage',
+  'faux-sous-titres',
   'mort-de-rire',
   'mots-croises',
   'phrases-trous',

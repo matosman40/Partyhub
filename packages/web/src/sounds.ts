@@ -203,6 +203,7 @@ export function useMusicSlot(slot: MusicSlot | null, file?: string): void {
 const QUIET_GAMES: ReadonlySet<string> = new Set([
   'karaoke',
   'doublage',
+  'faux-sous-titres',
   'imite-moi',
   'boum',
   'aventure-ia',

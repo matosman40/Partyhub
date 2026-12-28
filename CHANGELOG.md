@@ -4,6 +4,12 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.32.0] - 2026-12-28
+
+### Ajouté
+
+- Faux sous-titres (nouveau jeu, 3 à 8 joueurs) : un extrait de film passe en version originale, avec son vrai son. Chacun écrit ses sous-titres sur son téléphone, l’extrait repasse avec chaque version sans dire de qui elle est, et l’on vote. Mêmes centaines d’extraits que le Doublage sauvage, et un bouton « Souffler » pour les pannes d’inspiration.
+
 ## [0.31.0] - 2026-12-28
 
 ### Ajouté

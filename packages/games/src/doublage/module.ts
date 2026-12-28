@@ -448,7 +448,7 @@ export async function chargerFilms(signal: AbortSignal): Promise<Scene[]> {
 }
 
 /** Tirage pour une partie : d’abord ce qui n’est jamais sorti, sur tous les films. */
-async function scenesDesFilms(ctx: GameContext, signal: AbortSignal): Promise<Scene[]> {
+export async function scenesDesFilms(ctx: GameContext, signal: AbortSignal): Promise<Scene[]> {
   const toutes = new Map((await chargerFilms(signal)).map((x) => [x.id, x]));
   return freshDeck('doublage:auto', [...toutes.keys()], ctx.random)
     .slice(0, AUTOS)

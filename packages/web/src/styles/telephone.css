@@ -2144,3 +2144,99 @@
     transform: translateY(24px);
   }
 }
+
+/* ==== Faux sous-titres ================================================================================= */
+.fst .db-cadre {
+  height: min(66vh, 56cqw);
+}
+
+.fst.is-ecriture .db-cadre {
+  height: min(52vh, 48cqw);
+}
+
+.fst-ligne {
+  position: absolute;
+  right: 4%;
+  bottom: 5%;
+  left: 4%;
+  margin: 0;
+  color: #ffe45c;
+  font-size: clamp(1.2rem, 3.9vh, 2.3rem);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+  -webkit-text-stroke: 5px #000;
+  paint-order: stroke fill;
+}
+
+.fst-panneau {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: clamp(0.8rem, 2.6vh, 1.6rem);
+  width: min(100%, 60rem);
+  min-height: 50vh;
+}
+
+.fst-bilan {
+  display: grid;
+  gap: 0.6rem;
+  width: min(100%, 60rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fst-bilan li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 1.1rem;
+  border: 3px solid transparent;
+  border-radius: 14px;
+  background: rgba(12, 10, 31, 0.82);
+  font-size: clamp(1.05rem, 2.8vh, 1.6rem);
+  text-align: left;
+}
+
+.fst-bilan .is-gagnant {
+  border-color: #ffd23f;
+}
+
+.fst-bilan p {
+  margin: 0;
+  opacity: 0.9;
+}
+
+.fst-bilan li > span {
+  font-weight: 800;
+  color: #ffd23f;
+}
+
+.fst-lignes {
+  --db-c: #ffd23f;
+  gap: 0.9rem;
+}
+
+.fst-lignes .is-moi {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.fst-lignes .btn {
+  justify-self: end;
+}
+
+.fst-votes .btn {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  text-align: left;
+}
+
+.fst-votes .btn span {
+  font-weight: 500;
+  opacity: 0.85;
+}
