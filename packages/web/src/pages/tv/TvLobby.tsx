@@ -214,14 +214,14 @@ export function TvLobby({
         {tunnel && (
           <button
             type="button"
-            className="link-btn"
+            className="stage-distance"
             onClick={() => {
               setMontreCertificat(false);
               setMontreInvitation((on) => !on);
               if (!montreInvitation && tunnel.state !== 'on') distance?.set(true);
             }}
           >
-            {montreInvitation ? 'Revenir au code du jeu' : 'Inviter à distance'}
+            {montreInvitation ? 'Revenir au code du jeu' : '🌍 Inviter des amis à distance'}
           </button>
         )}
         {montreInvitation && tunnel?.state === 'on' && (

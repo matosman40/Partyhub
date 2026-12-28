@@ -67,7 +67,29 @@ export function ImposteurPlayer({ publicState: pub, playerState: me, playerId, n
       return (
         <section className="player-game fade-in">
           <RoleCard me={me} />
-          <p className="notice">Indice envoyé ✔ · En attente des autres…</p>
+          <p className="notice">
+            {pub.oral ? 'Prêt à voter ✔ · On attend les indécis…' : 'Indice envoyé ✔ · En attente des autres…'}
+          </p>
+        </section>
+      );
+    }
+
+    if (pub.oral) {
+      return (
+        <section className="player-game fade-in">
+          <div className="round-info">
+            Manche {pub.round + 1} / {pub.total} · <Countdown remaining={remaining} />
+          </div>
+          <RoleCard me={me} />
+          <p>Dites votre indice à voix haute quand c’est votre tour. Cachez votre écran.</p>
+          <button type="button" className="btn primary big" disabled={busy} onClick={() => void run('dit', {})}>
+            On vote
+          </button>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
         </section>
       );
     }
