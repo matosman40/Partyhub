@@ -119,6 +119,90 @@
   aspect-ratio: auto;
 }
 
+/* Paroles calées : la phrase à chanter se colore de gauche à droite. */
+.karaoke-paroles {
+  display: grid;
+  gap: 0.2em;
+  text-align: center;
+  text-wrap: balance;
+  font-size: 1.5rem;
+}
+
+.karaoke-paroles p {
+  margin: 0;
+  min-height: 1.25em;
+  line-height: 1.25;
+}
+
+.karaoke-paroles .is-ici {
+  background: linear-gradient(90deg, #ffd23f var(--avance), #fff var(--avance));
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  font-weight: 800;
+}
+
+.karaoke-paroles .is-apres {
+  font-size: 0.72em;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.karaoke-screen .karaoke-paroles {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 2.4em 1em 0.6em;
+  background: linear-gradient(transparent, rgba(8, 6, 24, 0.88) 45%);
+  color: #fff;
+  font-size: clamp(1.4rem, 4.6vh, 3rem);
+}
+
+.karaoke-screen.is-son .karaoke-paroles {
+  top: 0;
+  align-content: center;
+  padding: 1em;
+  background: rgba(8, 6, 24, 0.72);
+}
+
+.karaoke-screen .mq-note {
+  display: none;
+}
+
+.karaoke-lignes {
+  display: grid;
+  gap: 0.4rem;
+  max-height: 46vh;
+  margin: 0;
+  padding: 0.2rem;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.karaoke-lignes button {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.5rem 0.8rem;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+/* Le refrain revient : c’est souvent lui qu’on entend. */
+.karaoke-lignes .is-refrain {
+  border-color: var(--sun);
+}
+
+.karaoke-lignes.is-lecture {
+  text-align: left;
+  font-size: 1.15rem;
+}
+
 /* Les paroles sont dans la vidéo : rien ne doit la couvrir. */
 .karaoke-screen .mq-yt-cover {
   display: none;

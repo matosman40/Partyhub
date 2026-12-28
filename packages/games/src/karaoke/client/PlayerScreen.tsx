@@ -5,20 +5,36 @@ import { useRemaining } from '../../client/hooks.js';
 import { canUseMedia, readMediaPrefs, requestMicrophone } from '../../client/media.js';
 import { recordVoice, type VoiceRecording } from '../../client/voice.js';
 import { CHANSONS } from '../chansons.js';
-import { parseSongLink, type KaraokeSource } from '../source.js';
+import { aToucher, type KaraokeLigne } from '../paroles.js';
+import { Paroles } from './Paroles.js';
+import { parseSongLink, type KaraokeGenre, type KaraokeSource } from '../source.js';
 
 interface Hit {
   source: KaraokeSource;
   videoId: string;
   title: string;
   channel: string;
+  genre?: KaraokeGenre;
 }
 
 const SOURCE_LABELS: Record<KaraokeSource, string> = {
+  extrait: '',
   dailymotion: 'Dailymotion',
   youtube: 'YouTube',
   fichier: 'Vos vidéos',
 };
+
+const GENRES: Record<KaraokeGenre, string> = {
+  clip: '🎬 Clip',
+  chanson: '🎵 Son seul',
+  instrumental: '🎤 Instrumental',
+};
+
+/** Sous le titre : l’artiste, et ce qu’on verra à l’écran. */
+function detail(hit: Hit): string {
+  if (hit.source === 'fichier') return SOURCE_LABELS.fichier;
+  return [hit.channel, hit.genre ? GENRES[hit.genre] : SOURCE_LABELS[hit.source]].filter(Boolean).join(' · ');
+}
 
 /** Vidéo prête à chanter, vérifiée par le serveur. La durée n’est pas toujours connue. */
 interface Checked extends Hit {
@@ -62,7 +78,7 @@ export function KaraokePlayer({ publicState: pub, playerState: me, send, now }: 
       const stream = micRef.current;
       micRef.current = null;
       void record(stream);
-    } else if (phase !== 'load' && phase !== 'pick' && phase !== 'sing') releaseMic();
+    } else if (!['load', 'pick', 'repete', 'sing'].includes(phase ?? '')) releaseMic();
     // Vidéo refusée ou changée : retour au choix, l’enregistrement en cours est abandonné.
     if (phase === 'pick') {
       voiceRef.current?.cancel();
@@ -257,15 +273,21 @@ export function KaraokePlayer({ publicState: pub, playerState: me, send, now }: 
               <strong>{chosen.title}</strong>
               {chosen.channel && <span className="muted small"> · {chosen.channel}</span>}
             </p>
-            <p className="muted small">
-              {chosen.durationSec === null
-                ? 'Changez le début si vous préférez un autre moment de la chanson.'
-                : `Durée : ${formatTime(chosen.durationSec)}`}
-            </p>
-            <label className="field">
-              <span>Début du passage (1:30, par exemple)</span>
-              <input value={startText} maxLength={10} onChange={(e) => setStartText(e.target.value)} />
-            </label>
+            {chosen.source === 'extrait' ? (
+              <p className="muted small">L’extrait passe une fois pour l’écouter, puis vous chantez.</p>
+            ) : (
+              <>
+                <p className="muted small">
+                  {chosen.durationSec === null
+                    ? 'Changez le début si vous préférez un autre moment de la chanson.'
+                    : `Durée : ${formatTime(chosen.durationSec)}`}
+                </p>
+                <label className="field">
+                  <span>Début du passage (1:30, par exemple)</span>
+                  <input value={startText} maxLength={10} onChange={(e) => setStartText(e.target.value)} />
+                </label>
+              </>
+            )}
             <button type="button" className="btn primary" disabled={busy || checking} onClick={() => void sing()}>
               Je chante ce passage
             </button>
@@ -306,11 +328,7 @@ export function KaraokePlayer({ publicState: pub, playerState: me, send, now }: 
                   onClick={() => void choose(hit, null)}
                 >
                   <span className="karaoke-hit-title">{hit.title}</span>
-                  <span className="muted small">
-                    {hit.source === 'fichier'
-                      ? SOURCE_LABELS.fichier
-                      : [hit.channel, SOURCE_LABELS[hit.source]].filter(Boolean).join(' · ')}
-                  </span>
+                  <span className="muted small">{detail(hit)}</span>
                 </button>
               </li>
             ))}
@@ -345,7 +363,7 @@ export function KaraokePlayer({ publicState: pub, playerState: me, send, now }: 
                   type="button"
                   className="choice-btn"
                   disabled={checking || busy}
-                  onClick={() => void choose(song, song.start)}
+                  onClick={() => void choose(song, null)}
                 >
                   <span className="karaoke-hit-title">{song.title}</span>
                   <span className="muted small">{song.channel}</span>
@@ -355,21 +373,24 @@ export function KaraokePlayer({ publicState: pub, playerState: me, send, now }: 
           </ul>
         )}
 
-        <form
-          className="karaoke-search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            chooseFromLink();
-          }}
-        >
-          <label className="field">
-            <span>Ou collez un lien Dailymotion ou YouTube</span>
-            <input value={link} placeholder="https://…" onChange={(e) => setLink(e.target.value)} />
-          </label>
-          <button type="submit" className="btn" disabled={checking || busy}>
-            {checking ? 'Vérification…' : 'Vérifier'}
-          </button>
-        </form>
+        <details>
+          <summary className="muted small">Coller un lien Dailymotion ou YouTube (souvent refusé sur une TV)</summary>
+          <form
+            className="karaoke-search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              chooseFromLink();
+            }}
+          >
+            <label className="field">
+              <span>Lien de la vidéo</span>
+              <input value={link} placeholder="https://…" onChange={(e) => setLink(e.target.value)} />
+            </label>
+            <button type="submit" className="btn" disabled={checking || busy}>
+              {checking ? 'Vérification…' : 'Vérifier'}
+            </button>
+          </form>
+        </details>
         <button
           type="button"
           className="link-btn"
@@ -393,16 +414,14 @@ export function KaraokePlayer({ publicState: pub, playerState: me, send, now }: 
       return (
         <section className="karaoke-play fade-in">
           <h2 className="karaoke-title">{pub.singerName} va chanter</h2>
-          <p className="muted small">La vidéo se lance sur l’écran principal, parfois après une publicité.</p>
+          <p className="muted small">La chanson se lance sur l’écran principal.</p>
         </section>
       );
     }
     return (
       <section className="karaoke-play fade-in">
         <h2 className="karaoke-title">Regardez l’écran</h2>
-        <p className="notice">
-          La vidéo se lance, parfois après une publicité. L’enregistrement démarre tout seul avec la musique.
-        </p>
+        <p className="notice">La chanson se lance. L’enregistrement démarre tout seul quand c’est à vous.</p>
         <button type="button" className="btn" disabled={busy} onClick={changeSong}>
           Rien ne se lance : changer de chanson
         </button>
@@ -423,12 +442,77 @@ export function KaraokePlayer({ publicState: pub, playerState: me, send, now }: 
     );
   }
 
+  const paroles = (me?.paroles ?? []) as KaraokeLigne[];
+  const decalage = (me?.decalage ?? null) as number | null;
+  const ecoule = (pub.segmentSeconds ?? 0) * 1000 - remaining;
+
+  if (pub.phase === 'repete') {
+    if (!me?.isSinger) {
+      return (
+        <section className="karaoke-play fade-in">
+          <h2 className="karaoke-title">Première écoute</h2>
+          <p className="muted small">{pub.singerName} chante juste après.</p>
+          <p className="karaoke-count">{seconds} s</p>
+        </section>
+      );
+    }
+    return (
+      <section className="karaoke-play fade-in">
+        <h2 className="karaoke-title">{paroles.length > 0 ? 'Touchez la phrase que vous entendez' : 'Écoutez'}</h2>
+        <p className="karaoke-count">
+          {decalage === null ? `À vous dans ${seconds} s` : `Paroles calées ✔ · à vous dans ${seconds} s`}
+        </p>
+        <button
+          type="button"
+          className="btn primary"
+          disabled={busy}
+          onClick={() => void run('chanter', {}, 'Lancement refusé.')}
+        >
+          Je chante maintenant
+        </button>
+        {paroles.length > 0 ? (
+          <ul className="karaoke-lignes" aria-label="Paroles">
+            {aToucher(paroles).map(({ n, texte, refrain }) => (
+              <li key={n}>
+                <button
+                  type="button"
+                  className={refrain ? 'is-refrain' : ''}
+                  onClick={() => void send('caler', { ligne: n })}
+                >
+                  {texte}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="notice">Pas de paroles pour cette version. Retenez bien : c’est vous juste après.</p>
+        )}
+        <button type="button" className="link-btn" disabled={busy} onClick={changeSong}>
+          Changer de chanson
+        </button>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+      </section>
+    );
+  }
+
   if (pub.phase === 'sing') {
     if (me?.isSinger) {
       return (
         <section className="karaoke-play fade-in">
           <h2 className="karaoke-title">Chantez !</h2>
           <p className="karaoke-count">{recording ? `Enregistrement en cours · ${seconds} s` : 'Préparation'}</p>
+          {paroles.length > 0 && decalage !== null && <Paroles lignes={paroles} decalage={decalage} ecoule={ecoule} />}
+          {paroles.length > 0 && decalage === null && (
+            <ul className="karaoke-lignes is-lecture" aria-label="Paroles">
+              {aToucher(paroles).map(({ n, texte }) => (
+                <li key={n}>{texte}</li>
+              ))}
+            </ul>
+          )}
           <button type="button" className="link-btn" disabled={busy} onClick={abandonSong}>
             {recording ? 'Arrêter mon passage' : 'Je ne peux pas chanter, passer mon tour'}
           </button>

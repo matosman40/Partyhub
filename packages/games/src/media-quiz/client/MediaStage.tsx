@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MediaKind } from '@partyhub/shared';
+import { soundOutput } from '../../client/audio.js';
 import { useMediaUrl } from '../../client/media-relay.js';
 import { dailymotionEmbedUrl, loadDailymotion, type DailymotionPlayer } from './dailymotion.js';
 
@@ -9,11 +10,56 @@ import { dailymotionEmbedUrl, loadDailymotion, type DailymotionPlayer } from './
  * ou Dailymotion (lecteurs officiels, chargés à la demande).
  */
 
+/** Éléments déjà branchés : un même élément ne se branche qu’une fois. */
+const branches = new WeakSet<HTMLMediaElement>();
+
+/**
+ * Baisse la voix de l’enregistrement. Elle est presque toujours au centre, à égalité dans les deux canaux : la
+ * différence des canaux l’efface et garde le reste. Les graves, au centre eux aussi, sont remis, avec un peu de
+ * l’original pour qu’un vieil enregistrement mono reste audible.
+ */
+function baisserVoix(el: HTMLMediaElement): void {
+  const sortie = soundOutput();
+  // Son du navigateur pas encore autorisé : brancher l’élément le rendrait muet.
+  if (!sortie || sortie.context.state !== 'running' || branches.has(el)) return;
+  const { context: ctx, output } = sortie;
+  try {
+    const source = ctx.createMediaElementSource(el);
+    branches.add(el);
+    const gain = (valeur: number) => {
+      const g = ctx.createGain();
+      g.gain.value = valeur;
+      return g;
+    };
+    const canaux = ctx.createChannelSplitter(2);
+    source.connect(canaux);
+    const cotes = gain(1);
+    cotes.channelCount = 1;
+    cotes.channelCountMode = 'explicit';
+    canaux.connect(gain(1.1), 0).connect(cotes);
+    canaux.connect(gain(-1.1), 1).connect(cotes);
+    cotes.connect(output);
+    const graves = ctx.createBiquadFilter();
+    graves.type = 'lowpass';
+    graves.frequency.value = 170;
+    source.connect(graves).connect(gain(0.8)).connect(output);
+    source.connect(gain(0.28)).connect(output);
+  } catch {
+    // Élément déjà pris ailleurs : il garde son propre son.
+  }
+}
+
 export interface HostMedia {
   key: number;
   source:
     | { type: 'youtube' | 'dailymotion'; videoId: string }
-    | { type: 'asset'; assetId: string; mediaKind: 'audio' | 'video' };
+    | {
+        type: 'asset';
+        assetId: string;
+        mediaKind: 'audio' | 'video';
+        /** Adresse sur ce serveur, si ce n’est pas un fichier de la médiathèque. */
+        url?: string;
+      };
   startSec: number;
   durationSec: number;
 }
@@ -28,6 +74,8 @@ interface MediaStageProps {
    * pendant la lecture, l’extrait repart de son début, sans recharger la vidéo.
    */
   muted?: boolean;
+  /** Vrai : la voix de l’enregistrement passe derrière celle du joueur (karaoké). */
+  voixBaissee?: boolean;
   /** Force l’affichage de l’image (sinon, il dépend du type de média). */
   picture?: boolean;
   /** Faux : pas de bouton « Rejouer l’extrait ». */
@@ -129,6 +177,7 @@ export function MediaStage({
   active,
   kind,
   muted = false,
+  voixBaissee = false,
   picture,
   replayable = true,
   onPlaying,
@@ -194,6 +243,7 @@ export function MediaStage({
       };
       const onFail = () => refuse(`Le fichier ${el.tagName === 'VIDEO' ? 'vidéo' : 'audio'} ne peut pas être lu.`);
       el.muted = mutedNow.current;
+      if (voixBaissee) baisserVoix(el);
       el.addEventListener('playing', playing);
       el.addEventListener('error', onFail);
       if (el.error) onFail();
@@ -355,7 +405,9 @@ export function MediaStage({
     pauseAll();
   }, [active]);
 
-  const assetSrc = useMediaUrl(media?.source.type === 'asset' ? `/api/assets/${media.source.assetId}` : null);
+  const assetSrc = useMediaUrl(
+    media?.source.type === 'asset' ? (media.source.url ?? `/api/assets/${media.source.assetId}`) : null,
+  );
 
   if (!media) {
     return <div className="mq-stage mq-stage-empty" aria-hidden="true" />;

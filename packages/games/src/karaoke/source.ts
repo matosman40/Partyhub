@@ -1,9 +1,13 @@
 import { parseYoutubeId, youtubeStartFromUrl } from '@partyhub/shared';
 
-/** D’où vient la chanson : Dailymotion, YouTube, ou une vidéo de la médiathèque du serveur. */
-export type KaraokeSource = 'dailymotion' | 'youtube' | 'fichier';
+/** D’où vient la chanson : extrait officiel servi par PartyHub, vidéo de la médiathèque, Dailymotion ou YouTube. */
+export type KaraokeSource = 'extrait' | 'dailymotion' | 'youtube' | 'fichier';
+
+/** Un extrait a une image (clip), ou seulement du son (chanson, version instrumentale). */
+export type KaraokeGenre = 'clip' | 'chanson' | 'instrumental';
 
 const IDS: Record<KaraokeSource, RegExp> = {
+  extrait: /^\d{1,15}$/,
   dailymotion: /^[A-Za-z0-9]{4,20}$/,
   youtube: /^[A-Za-z0-9_-]{11}$/,
   fichier: /^[0-9a-f]{32}$/,

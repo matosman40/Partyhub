@@ -71,6 +71,10 @@ jobs:
         continue-on-error: true
         run: docker run --rm -v "$PWD/scripts/doublage-check.mjs:/app/scripts/doublage-check.mjs:ro" partyhub:ci node scripts/doublage-check.mjs
 
+      - name: Chansons du karaoké (à titre d’information)
+        continue-on-error: true
+        run: docker run --rm -v "$PWD/scripts/karaoke-check.mjs:/app/scripts/karaoke-check.mjs:ro" partyhub:ci node scripts/karaoke-check.mjs
+
   navigation:
     name: Navigation sur plusieurs tailles d'écran
     needs: code

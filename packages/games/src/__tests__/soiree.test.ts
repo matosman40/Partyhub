@@ -4,6 +4,7 @@ import { directionsAt } from '../client/Croix.js';
 import { bombesParty, type BombesPartyState } from '../bombes-party/module.js';
 import { CHANSONS } from '../karaoke/chansons.js';
 import { karaoke, runKaraokeJob, setKaraokeVideos, type KaraokeState } from '../karaoke/module.js';
+import { aToucher, caler, ligneA, REFLEXE_MS } from '../karaoke/paroles.js';
 import { parseSongLink, validSongId } from '../karaoke/source.js';
 import { humourNoir } from '../humour-noir/module.js';
 import { mortDeRire, pairUp, type MortState } from '../mort-de-rire/module.js';
@@ -115,11 +116,83 @@ describe('Karaoké', () => {
     expect(new Set(CHANSONS.map((c) => c.videoId)).size).toBe(CHANSONS.length);
     for (const c of CHANSONS) expect(validSongId(c.source, c.videoId)).toBe(true);
   });
-  it('accepte une chanson de la liste sans accès à internet', async () => {
-    setKaraokeVideos(null);
-    const { source, videoId, title } = CHANSONS[0]!;
+  it('retrouve une chanson de la liste dont l’extrait a disparu', async () => {
+    const { source, videoId, title, channel } = CHANSONS[0]!;
+    const autre = { source, videoId: '42', title, channel, genre: 'chanson' as const };
+    const cherche: string[] = [];
+    setKaraokeVideos({
+      files: () => [],
+      search: async (q) => (cherche.push(q), { ok: true, value: [autre] }),
+      video: async (_s, id) =>
+        id === '42'
+          ? { ok: true, value: { ...autre, durationSec: null } }
+          : { ok: false, code: 'missing', message: '' },
+    });
     const res = await runKaraokeJob({ id: 'x', kind: 'karaoke-check', input: { source, videoId } });
-    expect(res).toMatchObject({ ok: true, value: { title } });
+    setKaraokeVideos(null);
+    expect(res).toMatchObject({ ok: true, value: { videoId: '42' } });
+    expect(cherche[0]).toContain(channel);
+  });
+
+  const lignes = [10, 14, 18, 22, 26].map((t, i) => ({
+    t: t * 1000,
+    texte: ['un', 'refrain', 'deux', 'Refrain !', ''][i]!,
+  }));
+  /** Extrait vérifié puis lancé, avec ses paroles. */
+  function extrait(genre: 'clip' | 'chanson' | 'instrumental', videoId: string) {
+    const o = open();
+    const video = { source: 'extrait' as const, videoId, title: 'Titre', channel: 'Artiste', genre, durationSec: null };
+    const { durationSec: _, genre: _g, ...choix } = video;
+    expect(karaoke.handleAction(o.state, o.singer, 'sing', { ...choix, startSec: 0 }, o.b.ctx).ok).toBe(false);
+    let s: KaraokeState = { ...o.state, requests: [], answers: { [o.singer.id]: { kind: 'check', video } } };
+    s = must(karaoke.handleAction(s, o.singer, 'sing', { ...choix, startSec: 0 }, o.b.ctx));
+    const job = karaoke.pendingJob!(s)!;
+    expect(job.kind).toBe('karaoke-paroles');
+    s = karaoke.completeJob!(s, job.id, { ok: true, value: { ok: true, value: lignes } }, o.b.ctx);
+    const joue = (x: KaraokeState) =>
+      must(karaoke.handleHostAction!(x, 'video-joue', { key: host(x).media!.key }, o.b.ctx));
+    return { ...o, s, joue };
+  }
+
+  it('fait écouter l’extrait, cale les paroles d’un doigt, puis lance le passage', () => {
+    const { b, s: charge, singer, joue } = extrait('clip', '777');
+    expect(host(charge).media!.source).toMatchObject({ url: '/api/karaoke/extraits/777', mediaKind: 'video' });
+    let s = joue(charge);
+    expect(s.phase).toBe('repete');
+    expect(host(s)).toMatchObject({ voixBaissee: false, paroles: [] });
+    s = b.run(s, 4000);
+    const autre = players.find((p) => p.id !== singer.id)!;
+    expect(karaoke.handleAction(s, autre, 'caler', { ligne: 1 }, b.ctx).ok).toBe(false);
+    s = must(karaoke.handleAction(s, singer, 'caler', { ligne: 1 }, b.ctx));
+    expect(s.decalage).toBe(14_000 - 4000 + REFLEXE_MS);
+    expect(host(s)).toMatchObject({ paroles: lignes });
+    s = b.run(s, 22_000);
+    expect(s.phase).toBe('load');
+    s = joue(s);
+    expect(s.phase).toBe('sing');
+    expect(host(s)).toMatchObject({ voixBaissee: true });
+    // Rejouée plus tard, la même chanson est déjà calée : on chante tout de suite.
+    const encore = extrait('clip', '777');
+    expect(encore.joue(encore.s).phase).toBe('sing');
+  });
+  it('se chante aussi sans paroles calées, sans rien baisser sur une version instrumentale', () => {
+    const { b, s: charge, singer, joue } = extrait('instrumental', '778');
+    expect(host(charge).media!.source).toMatchObject({ mediaKind: 'audio' });
+    let s = must(karaoke.handleAction(joue(charge), singer, 'chanter', {}, b.ctx));
+    s = joue(s);
+    expect(s.phase).toBe('sing');
+    expect(host(s)).toMatchObject({ voixBaissee: false, paroles: [], decalage: null });
+  });
+  it('suit les paroles, et ne propose un refrain qu’une fois', () => {
+    const decalage = caler(lignes[1]!, 4000 + REFLEXE_MS);
+    expect(decalage).toBe(10_000);
+    expect(ligneA(lignes, decalage, 4000)).toBe(1);
+    expect(ligneA(lignes, 5000, 0)).toBe(-1);
+    expect(aToucher(lignes)).toEqual([
+      { n: 0, texte: 'un', refrain: false },
+      { n: 1, texte: 'refrain', refrain: true },
+      { n: 2, texte: 'deux', refrain: false },
+    ]);
   });
   it('lit les liens Dailymotion et YouTube', () => {
     for (const link of [

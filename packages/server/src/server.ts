@@ -10,6 +10,7 @@ import { appliedCadence } from '@partyhub/shared';
 import { gameRegistry, setKaraokeVideos } from '@partyhub/games';
 import { createYoutube } from './youtube.js';
 import { createDailymotion } from './dailymotion.js';
+import { createExtraits } from './extraits.js';
 import { createKaraokeVideos } from './karaoke-videos.js';
 import { MIGRATED_BUILTIN_IDS, resolveGame } from './games-registry.js';
 import { withOverrides } from './game-details.js';
@@ -163,10 +164,12 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
   const dropEvery = opts.codeIntake?.watchEveryMs ?? 10_000;
   const stopDropWatch = dropEvery > 0 ? codeIntake.watch(dropEvery) : () => undefined;
   // Les jeux de code des sources GitHub et du magasin arrivent en attente de revue, comme les autres voies.
-  // Karaoké : la médiathèque, Dailymotion (sans clé), et YouTube (recherche avec une clé facultative).
+  // Karaoké : la médiathèque, les extraits officiels servis par PartyHub, puis Dailymotion et YouTube en secours.
+  const extraits = createExtraits();
   setKaraokeVideos(
     createKaraokeVideos(
       () => assets.list(),
+      extraits,
       createDailymotion(),
       createYoutube(() => config.youtubeKey ?? ''),
     ),
@@ -271,6 +274,7 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
     box: new SecretBox(path.join(config.dataDir, SETTINGS_KEY_FILE)),
   });
   const app = createApp({
+    extraits,
     config,
     // Créé plus bas, après le serveur HTTP qu’il prolonge : lu au moment de la requête.
     tunnel: () => tunnel,

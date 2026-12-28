@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { allowedIn, createDailymotion } from '../dailymotion.js';
+import { adresseExtrait, createExtraits, lireLrc, origine } from '../extraits.js';
 import { createKaraokeVideos } from '../karaoke-videos.js';
 import { createYoutube } from '../youtube.js';
 
 const reply = (status: number, body: unknown = {}) =>
   vi.fn(async (_url: string) => new Response(JSON.stringify(body), { status }));
+/** Service d’extraits en panne. */
+const panne = () => createExtraits(as(reply(500)));
 const as = (fn: ReturnType<typeof reply>) => fn as unknown as typeof fetch;
 const video = (id: string, title: string, more: object = {}) => ({
   id,
@@ -55,7 +58,7 @@ describe('Vidéos du karaoké', () => {
   ];
   const noKey = createYoutube(() => '', as(reply(200)));
   it('propose les vidéos de la médiathèque, sans les autres fichiers', () => {
-    const videos = createKaraokeVideos(library, createDailymotion(as(reply(500))), noKey);
+    const videos = createKaraokeVideos(library, panne(), createDailymotion(as(reply(500))), noKey);
     expect(videos.files()).toEqual([
       { source: 'fichier', videoId: 'a'.repeat(32), title: 'Été indien', channel: 'Médiathèque' },
     ]);
@@ -63,13 +66,102 @@ describe('Vidéos du karaoké', () => {
   it('met la médiathèque en premier, même sans internet', async () => {
     const online = createKaraokeVideos(
       library,
+      panne(),
       createDailymotion(as(reply(200, { list: [video('x2p20ai', 'Karaoké')] }))),
       noKey,
     );
     const res = await online.search('ete INDIEN');
     expect(res.ok && res.value.map((hit) => hit.source)).toEqual(['fichier', 'dailymotion']);
-    const offline = createKaraokeVideos(library, createDailymotion(as(reply(500))), noKey);
+    const offline = createKaraokeVideos(library, panne(), createDailymotion(as(reply(500))), noKey);
     expect(await offline.search('indien')).toMatchObject({ ok: true, value: [{ source: 'fichier' }] });
     expect(await offline.search('sardou')).toMatchObject({ ok: false });
+  });
+});
+
+describe('Extraits officiels', () => {
+  const URL_CLIP = 'https://video-ssl.itunes.apple.com/a/clip.m4v';
+  const morceau = (id: number, more: object = {}) => ({
+    trackId: id,
+    kind: 'song',
+    trackName: 'Titre',
+    artistName: 'Artiste',
+    trackTimeMillis: 200_000,
+    previewUrl: `https://audio-ssl.itunes.apple.com/a/${id}.m4a`,
+    ...more,
+  });
+  /** iTunes, LRCLIB et le serveur d’extraits, réunis. */
+  const services = () =>
+    vi.fn(async (adresse: string) => {
+      const url = new URL(adresse);
+      if (url.hostname === 'lrclib.net') {
+        return new Response(
+          JSON.stringify([
+            { duration: 320, syncedLyrics: '[00:01.00]version longue' },
+            { duration: 201, syncedLyrics: '[00:12.50]un\n[00:15.00]deux' },
+            { duration: 200, syncedLyrics: null },
+          ]),
+        );
+      }
+      if (url.hostname !== 'itunes.apple.com') return new Response(new Uint8Array(1000).fill(7));
+      const entity = url.searchParams.get('entity');
+      const results =
+        url.pathname === '/lookup'
+          ? [morceau(5)]
+          : entity === 'musicVideo'
+            ? [morceau(1, { kind: 'music-video', previewUrl: URL_CLIP }), morceau(9, { previewUrl: null })]
+            : url.searchParams.get('term')!.startsWith('karaoké')
+              ? [morceau(2, { trackName: 'Titre (Version karaoké)', artistName: 'Univers Karaoké' }), morceau(3)]
+              : [morceau(3), morceau(4)];
+      return new Response(JSON.stringify({ results }));
+    });
+  const creer = (fn = services()) => ({ fn, extraits: createExtraits(fn as unknown as typeof fetch) });
+
+  it('propose les clips, puis les versions instrumentales, puis les chansons, sans doublon', async () => {
+    const res = await creer().extraits.search('titre');
+    expect(res.ok && res.value.map((h) => [h.videoId, h.genre])).toEqual([
+      ['1', 'clip'],
+      ['2', 'instrumental'],
+      ['3', 'chanson'],
+    ]);
+    expect(await panne().search('titre')).toMatchObject({ ok: false });
+  });
+  it('sert le fichier d’un extrait choisi, téléchargé une seule fois, et rien d’autre', async () => {
+    const { fn, extraits } = creer();
+    expect(await extraits.contenu('5')).toBeNull();
+    expect(await extraits.video('5')).toMatchObject({ ok: true, value: { source: 'extrait', genre: 'chanson' } });
+    const [a, b] = await Promise.all([extraits.contenu('5'), extraits.contenu('5')]);
+    expect(a).toMatchObject({ type: 'audio/mp4' });
+    expect(b!.data.length).toBe(1000);
+    expect(fn.mock.calls.filter(([u]) => u.includes('audio-ssl')).length).toBe(1);
+  });
+  it('prend les paroles de la version à la bonne durée', async () => {
+    const { extraits } = creer();
+    await extraits.video('5');
+    expect(await extraits.paroles('5')).toEqual([
+      { t: 12_500, texte: 'un' },
+      { t: 15_000, texte: 'deux' },
+    ]);
+  });
+  it('ne sort que vers les serveurs d’extraits', () => {
+    expect(adresseExtrait(URL_CLIP)).toBe(URL_CLIP);
+    for (const url of [
+      'http://audio-ssl.itunes.apple.com/a',
+      'https://192.168.1.1/a',
+      'https://x-itunes.apple.com.pirate.fr/a',
+      3,
+    ])
+      expect(adresseExtrait(url)).toBeNull();
+  });
+  it('lit le format LRC et le titre d’origine d’une version karaoké', () => {
+    expect(lireLrc('[ar:X]\n[00:20.5][01:00.00]refrain\n[00:10.00]')).toEqual([
+      { t: 10_000, texte: '' },
+      { t: 20_500, texte: 'refrain' },
+      { t: 60_000, texte: 'refrain' },
+    ]);
+    expect(origine('Cendrillon (Rendu célèbre par Téléphone) [Version karaoké]', 'Univers Karaoké')).toEqual({
+      title: 'Cendrillon',
+      artist: 'Téléphone',
+    });
+    expect(origine('Titre', 'Artiste & Autre')).toEqual({ title: 'Titre', artist: 'Artiste' });
   });
 });
