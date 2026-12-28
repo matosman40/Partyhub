@@ -254,6 +254,54 @@ export const clientViews: Record<string, GameClientViews> = {
     ]);
     return { Settings: SousTitresSettingsForm, Host: SousTitresHost, Player: SousTitresPlayer };
   }),
+  'telephone-dessine': lazyViews(async () => {
+    const [{ TelephoneHost }, { TelephonePlayer }, { TelephoneSettingsForm }] = await Promise.all([
+      import('../telephone-dessine/client/HostScreen.js'),
+      import('../telephone-dessine/client/PlayerScreen.js'),
+      import('../telephone-dessine/client/Settings.js'),
+    ]);
+    return { Settings: TelephoneSettingsForm, Host: TelephoneHost, Player: TelephonePlayer };
+  }),
+  'dessinateur-bourre': lazyViews(async () => {
+    const [{ BourreHost }, { BourrePlayer }, { BourreSettingsForm }] = await Promise.all([
+      import('../dessinateur-bourre/client/HostScreen.js'),
+      import('../dessinateur-bourre/client/PlayerScreen.js'),
+      import('../dessinateur-bourre/client/Settings.js'),
+    ]);
+    return { Settings: BourreSettingsForm, Host: BourreHost, Player: BourrePlayer };
+  }),
+  bruitages: lazyViews(async () => {
+    const [{ BruitagesHost }, { BruitagesPlayer }, { BruitagesSettingsForm }] = await Promise.all([
+      import('../bruitages/client/HostScreen.js'),
+      import('../bruitages/client/PlayerScreen.js'),
+      import('../bruitages/client/Settings.js'),
+    ]);
+    return { Settings: BruitagesSettingsForm, Host: BruitagesHost, Player: BruitagesPlayer };
+  }),
+  'vrai-ou-mytho': lazyViews(async () => {
+    const [{ MythoHost }, { MythoPlayer }, { MythoSettingsForm }] = await Promise.all([
+      import('../vrai-ou-mytho/client/HostScreen.js'),
+      import('../vrai-ou-mytho/client/PlayerScreen.js'),
+      import('../vrai-ou-mytho/client/Settings.js'),
+    ]);
+    return { Settings: MythoSettingsForm, Host: MythoHost, Player: MythoPlayer };
+  }),
+  'trois-manches': lazyViews(async () => {
+    const [{ TroisManchesHost }, { TroisManchesPlayer }, { TroisManchesSettingsForm }] = await Promise.all([
+      import('../trois-manches/client/HostScreen.js'),
+      import('../trois-manches/client/PlayerScreen.js'),
+      import('../trois-manches/client/Settings.js'),
+    ]);
+    return { Settings: TroisManchesSettingsForm, Host: TroisManchesHost, Player: TroisManchesPlayer };
+  }),
+  'photo-impossible': lazyViews(async () => {
+    const [{ PhotoHost }, { PhotoPlayer }, { PhotoSettingsForm }] = await Promise.all([
+      import('../photo-impossible/client/HostScreen.js'),
+      import('../photo-impossible/client/PlayerScreen.js'),
+      import('../photo-impossible/client/Settings.js'),
+    ]);
+    return { Settings: PhotoSettingsForm, Host: PhotoHost, Player: PhotoPlayer };
+  }),
   'mort-de-rire': lazyViews(async () => {
     const [{ MortHost }, { MortPlayer }] = await Promise.all([
       import('../mort-de-rire/client/HostScreen.js'),
@@ -284,12 +332,13 @@ export const clientViews: Record<string, GameClientViews> = {
     };
   }),
   imposteur: lazyViews(async () => {
-    const [{ ImposteurHost }, { ImposteurPlayer }] = await Promise.all([
+    const [{ ImposteurHost }, { ImposteurPlayer }, { ImposteurSettingsForm }] = await Promise.all([
       import('../imposteur/client/HostScreen.js'),
       import('../imposteur/client/PlayerScreen.js'),
+      import('../imposteur/client/Settings.js'),
     ]);
     return {
-      Settings: fieldSettings([{ key: 'rounds', label: 'Manches', min: 1, max: 8 }]),
+      Settings: ImposteurSettingsForm,
       Host: ImposteurHost,
       Player: ImposteurPlayer,
     };

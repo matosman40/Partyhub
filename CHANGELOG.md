@@ -4,6 +4,27 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.35.0] - 2026-12-28
+
+### Ajouté
+
+- Le téléphone dessiné (3 à 10 joueurs) : une phrase, un dessin, une devinette, et la TV déroule le carnet.
+- Dessinateur bourré (3 à 10 joueurs) : dessiner les yeux fermés, trait en direct sur la TV, l’équipe a trente secondes pour deviner un objet choisi par les adversaires.
+- Bruits de bouche (3 à 8 joueurs) : enregistrer le bruit d’une image, voter pour le meilleur, puis retrouver l’image à l’oreille.
+- Vrai ou mytho (3 à 10 joueurs) : une anecdote vraie ou inventée, les autres votent.
+- Trois manches (3 à 12 joueurs) : des personnages très connus à mimer, à décrire sans les mots interdits, puis à faire deviner en un mot. En équipes dès quatre joueurs, avec des jokers.
+- La photo impossible (3 à 10 joueurs) : le maître du jeu annonce une scène, les autres ont soixante secondes pour la photographier.
+- L’Imposteur : indices à voix haute, le téléphone ne sert qu’au mot secret et au vote. Les indices écrits restent en réglage.
+
+### Modifié
+
+- Nouvelle musique de fin de partie, plus entraînante.
+- « Inviter des amis à distance » est un vrai bouton, visible du canapé.
+
+### Corrigé
+
+- L’Imposteur : le nombre de votes attendus s’affiche, et les boutons de vote sont lisibles.
+
 ## [0.34.0] - 2026-12-28
 
 ### Modifié

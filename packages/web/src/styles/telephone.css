@@ -2299,3 +2299,552 @@
   font-weight: 500;
   opacity: 0.85;
 }
+
+/* ==== Invitation à distance : visible du canapé ======================================================= */
+.stage-distance {
+  padding: 0.55em 1.3em;
+  border: 3px solid #35c9ff;
+  border-radius: 999px;
+  background: #14122e;
+  color: #fff;
+  font: inherit;
+  font-size: clamp(1.1rem, 2.9vh, 1.8rem);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.stage-distance:focus-visible {
+  outline: 4px solid #fff;
+  outline-offset: 4px;
+  background: #35c9ff;
+  color: #14122e;
+}
+
+/* ==== Petits jeux de soirée (dessin, bruits, anecdotes, personnages, photo) =========================== */
+.game-host.mj {
+  justify-content: flex-start;
+}
+
+.mj-page {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: clamp(0.5rem, 2vh, 1.4rem);
+  width: 100%;
+  min-height: 60vh;
+  text-align: center;
+  animation: db-monte 0.4s ease both;
+}
+
+.mj-page .mj-feuille {
+  height: min(60vh, 70cqw);
+}
+
+.mj-phrase {
+  max-width: 22ch;
+}
+
+.mj-auteur {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  margin: 0;
+  font-size: clamp(1.2rem, 3.6vh, 2.1rem);
+  font-weight: 700;
+}
+
+.mj-feuille {
+  aspect-ratio: 1;
+  border-radius: 14px;
+  background: #fffdf5;
+  color: #14122e;
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.3);
+}
+
+.mj-feuille.is-anime path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: mj-trace 0.7s ease-out forwards;
+}
+
+@keyframes mj-trace {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.mj-carnet {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(0.6rem, 1.6cqw, 1.4rem);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mj-carnet li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.4rem;
+  width: min(21cqw, 38vh);
+  padding: 0.5rem;
+  border: 4px solid transparent;
+  border-radius: 18px;
+  background: rgba(12, 10, 31, 0.72);
+  font-size: clamp(1rem, 2.6vh, 1.5rem);
+  text-align: center;
+}
+
+.mj-carnet .is-gagnante {
+  border-color: #ffd23f;
+}
+
+.mj-carnet .mj-feuille {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  margin: 0;
+  padding: 0.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.mj-galerie li {
+  width: min(30cqw, 56vh);
+}
+
+.mj-galerie img {
+  width: 100%;
+  height: 38vh;
+  object-fit: contain;
+}
+
+.mj-photo {
+  max-width: 100%;
+  max-height: 60vh;
+  border: 10px solid #fffdf5;
+  border-radius: 6px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.mj-emoji {
+  margin: 0;
+  font-size: clamp(3.4rem, 15vh, 9rem);
+  line-height: 1.1;
+}
+
+.mj-page .mj-emoji {
+  font-size: clamp(6rem, 32vh, 18rem);
+}
+
+.mj-images {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.8rem;
+  width: min(100%, 66rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mj-images li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 1rem;
+  border: 4px solid transparent;
+  border-radius: 18px;
+  background: rgba(12, 10, 31, 0.78);
+  font-size: clamp(1.1rem, 3vh, 1.7rem);
+  font-weight: 700;
+  text-align: left;
+}
+
+.mj-images span {
+  font-size: 2.4em;
+  line-height: 1.1;
+}
+
+.mj-images .is-bon {
+  border-color: #7be495;
+}
+
+.mj-images .is-non {
+  opacity: 0.45;
+}
+
+.mj-anecdote {
+  max-width: 32ch;
+  margin: 0;
+  padding: 0.8em 1.1em;
+  border-radius: 22px;
+  background: #fffdf5;
+  color: #14122e;
+  font-size: clamp(1.4rem, 5vh, 3rem);
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.mj-tampon {
+  margin: -0.4em 0 0;
+  padding: 0.1em 0.5em;
+  border: 0.1em solid currentColor;
+  border-radius: 0.2em;
+  background: #14122e;
+  font-family: var(--display);
+  font-size: clamp(2.6rem, 11vh, 6.5rem);
+  font-weight: 400;
+  line-height: 1.1;
+  transform: rotate(-6deg);
+  animation: tl-frappe 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.mj-tampon.is-vrai {
+  color: #7be495;
+}
+
+.mj-tampon.is-faux {
+  color: #ff6f9f;
+}
+
+.mj-camps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem 2.4rem;
+  font-size: clamp(1.1rem, 3.2vh, 1.8rem);
+}
+
+.mj-camps p {
+  margin: 0;
+}
+
+.mj-camps strong {
+  color: #ffd23f;
+}
+
+.mj-equipes {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  width: 100%;
+}
+
+.mj-equipe {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 26%;
+  margin: 0;
+  padding: 0.5rem 1.2rem;
+  border: 4px solid #ff4f8b;
+  border-radius: 18px;
+  background: rgba(12, 10, 31, 0.82);
+  font-size: clamp(1rem, 2.6vh, 1.5rem);
+  text-align: center;
+  opacity: 0.75;
+}
+
+.mj-equipe.is-1 {
+  border-color: #35c9ff;
+}
+
+.mj-equipe.is-active {
+  opacity: 1;
+  box-shadow: 0 0 0 4px #fff;
+}
+
+.mj-equipe strong {
+  font-size: 1.25em;
+}
+
+.mj-duel {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 1.5rem 3rem;
+  width: min(100%, 70rem);
+  min-height: 52vh;
+}
+
+.mj-duel .mj-auteur {
+  flex-direction: column;
+}
+
+.mj-compteur {
+  display: grid;
+  justify-items: center;
+  font-size: clamp(1.2rem, 3.4vh, 2rem);
+}
+
+.mj-compteur strong {
+  font-family: var(--display);
+  font-size: clamp(4rem, 17vh, 10rem);
+  font-weight: 400;
+  line-height: 1;
+  color: #ffd23f;
+}
+
+.mj-dernier {
+  grid-column: 1 / -1;
+  text-align: center;
+  animation: db-monte 0.35s ease both;
+}
+
+.mj-tableau {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2rem;
+  width: min(100%, 76rem);
+}
+
+.mj-tableau > .mj-feuille {
+  height: min(58vh, 48cqw);
+}
+
+.mj-tableau > div {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+
+.mj-essais {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  font-size: clamp(1.1rem, 3vh, 1.7rem);
+  list-style: none;
+}
+
+.mj-essais li:last-child {
+  font-weight: 800;
+  color: #ffd23f;
+}
+
+.mj-parole {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.8rem 1.6rem;
+  margin: 0;
+  padding: 0;
+  counter-reset: parole;
+  font-size: clamp(1.2rem, 3.4vh, 2rem);
+  font-weight: 700;
+  list-style: none;
+}
+
+.mj-parole li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.mj-parole li::before {
+  color: #ffd23f;
+  content: counter(parole) '.';
+  counter-increment: parole;
+}
+
+/* Téléphone */
+.tl-phone > .mj-feuille,
+.mj-dessin {
+  width: min(100%, 56vh);
+}
+
+.mj-dessin {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.mj-dessin .mj-feuille {
+  width: 100%;
+  touch-action: none;
+  user-select: none;
+}
+
+.mj-dessin.is-aveugle .mj-feuille {
+  background: #000;
+  box-shadow: 0 0 0 4px #ff4f8b;
+}
+
+.mj-outils,
+.mj-outils > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+.mj-outils .btn.small,
+.mj-form .btn.small {
+  width: auto;
+  min-height: 42px;
+  padding: 0.3rem 0.9rem;
+}
+
+.mj-couleur {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 3px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.mj-couleur[aria-pressed='true'] {
+  border-color: #fff;
+  box-shadow: 0 0 0 3px #ffd23f;
+}
+
+.mj-consigne {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+  text-wrap: balance;
+}
+
+.mj-form {
+  display: grid;
+  gap: 0.7rem;
+  width: 100%;
+}
+
+.mj-form :is(textarea, input) {
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 16px;
+  background: rgba(12, 10, 31, 0.8);
+  color: #fff;
+  font: inherit;
+  font-size: 1.2rem;
+}
+
+.mj-form .btn.small {
+  justify-self: end;
+}
+
+.mj-choix {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem;
+  width: 100%;
+}
+
+.mj-choix.is-liste {
+  grid-template-columns: 1fr;
+}
+
+.mj-choix .btn {
+  flex-direction: column;
+  gap: 0.4rem;
+  min-height: 4.2rem;
+  white-space: normal;
+}
+
+.mj-choix .mj-feuille {
+  width: 100%;
+}
+
+.mj-lot {
+  display: grid;
+  gap: 0.6rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.mj-lot li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 0.8rem;
+  border: 2px solid transparent;
+  border-radius: 18px;
+  background: rgba(236, 234, 227, 0.1);
+}
+
+.mj-lot .is-fait {
+  border-color: #7be495;
+}
+
+.mj-lot div {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.mj-lot small {
+  color: #ffd23f;
+}
+
+.mj-lot audio {
+  width: 100%;
+  height: 34px;
+}
+
+.mj-lot-image {
+  font-size: 2.8rem;
+  line-height: 1.1;
+}
+
+.mj-interdits {
+  width: 100%;
+  margin: 0;
+  padding: 0.7rem 1rem;
+  border-radius: 16px;
+  background: #e8344e;
+  color: #fff;
+  font-size: 1.15rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mj-feuille.is-anime path {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+}
+
+/* L’imposteur : vote au téléphone */
+.candidate-list {
+  display: grid;
+  gap: 0.7rem;
+  width: 100%;
+}
+
+.candidate {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 68px;
+  padding: 0.6rem 1rem;
+  border: 3px solid rgba(236, 234, 227, 0.3);
+  border-radius: 18px;
+  background: rgba(236, 234, 227, 0.1);
+  color: #fff;
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.candidate.selected {
+  border-color: #ffd23f;
+  background: rgba(255, 210, 63, 0.22);
+}
+
+.candidate:disabled:not(.selected) {
+  opacity: 0.5;
+}

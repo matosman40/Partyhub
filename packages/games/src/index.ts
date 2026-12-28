@@ -38,6 +38,12 @@ import { ethylotest } from './ethylotest/module.js';
 import { caveOdile } from './cave-odile/module.js';
 import { doublage } from './doublage/module.js';
 import { fauxSousTitres } from './faux-sous-titres/module.js';
+import { telephoneDessine } from './telephone-dessine/module.js';
+import { dessinateurBourre } from './dessinateur-bourre/module.js';
+import { bruitages } from './bruitages/module.js';
+import { vraiOuMytho } from './vrai-ou-mytho/module.js';
+import { troisManches } from './trois-manches/module.js';
+import { photoImpossible } from './photo-impossible/module.js';
 import { mortDeRire } from './mort-de-rire/module.js';
 
 /**
@@ -54,6 +60,12 @@ export const gameRegistry: GameModule[] = [
   caveOdile,
   doublage,
   fauxSousTitres,
+  telephoneDessine,
+  dessinateurBourre,
+  bruitages,
+  vraiOuMytho,
+  troisManches,
+  photoImpossible,
   mortDeRire,
   humourNoir,
   karaoke,
@@ -107,6 +119,12 @@ export { ethylotest } from './ethylotest/module.js';
 export { caveOdile } from './cave-odile/module.js';
 export { doublage } from './doublage/module.js';
 export { fauxSousTitres } from './faux-sous-titres/module.js';
+export { telephoneDessine } from './telephone-dessine/module.js';
+export { dessinateurBourre } from './dessinateur-bourre/module.js';
+export { bruitages } from './bruitages/module.js';
+export { vraiOuMytho } from './vrai-ou-mytho/module.js';
+export { troisManches } from './trois-manches/module.js';
+export { photoImpossible } from './photo-impossible/module.js';
 export { zeroDignite } from './zero-dignite/module.js';
 export { mortDeRire } from './mort-de-rire/module.js';
 export { quizParty } from './quiz-party/module.js';

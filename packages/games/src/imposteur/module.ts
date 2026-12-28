@@ -41,7 +41,7 @@ const SECRETS: Secret[] = contentSchema
 function publicPending(s: ImposteurState): string[] {
   if (s.phase === 'clues')
     return Object.keys(s.players)
-      .filter((id) => !(id in s.clues))
+      .filter((id) => !(id in s.clues) && !s.pretsAuVote.includes(id))
       .map((id) => s.players[id] ?? '?');
   if (s.phase === 'vote')
     return Object.keys(s.players)
@@ -52,12 +52,16 @@ function publicPending(s: ImposteurState): string[] {
 
 export const imposteurSettingsSchema = z.object({
   rounds: z.number().int().min(1).max(8).default(3),
+  /** Vrai : les indices se disent à voix haute, le téléphone ne sert qu’au mot secret et au vote. */
+  oral: z.boolean().default(true),
 });
 
 export type ImposteurSettings = z.infer<typeof imposteurSettingsSchema>;
 
 const CLUE_SECONDS = 60;
-const VOTE_SECONDS = 30;
+/** Deux tours de table à voix haute, et le temps de s’accuser. */
+const ORAL_SECONDS = 180;
+const VOTE_SECONDS = 40;
 const GUESS_SECONDS = 25;
 const REVEAL_MS = 10000;
 
@@ -71,6 +75,7 @@ const GUESS_TIMEOUT = 'guess-timeout';
 const REVEAL_NEXT = 'reveal-next';
 
 const clueSchema = z.object({ text: z.string().trim().min(1).max(24) });
+const ditSchema = z.object({}).strict();
 const voteSchema = z.object({ target: z.string().min(1).max(64) });
 const guessSchema = z.object({ word: z.string().trim().min(1).max(40) });
 
@@ -86,6 +91,9 @@ export interface ImposteurState {
   points: Record<string, number>;
   /** joueur -> indice écrit pendant la manche (ordre d’arrivée conservé). */
   clues: Record<string, string>;
+  /** À voix haute : ordre de parole, et ceux qui veulent passer au vote. */
+  parole: string[];
+  pretsAuVote: string[];
   /** votant -> joueur désigné comme imposteur. */
   votes: Record<string, string>;
   /** Joueur majoritairement désigné, ou null en cas d’égalité ou sans vote. */
@@ -100,19 +108,23 @@ function current(s: ImposteurState): Secret | undefined {
   return s.secrets[s.round];
 }
 
+const clueMs = (s: ImposteurState) => (s.settings.oral ? ORAL_SECONDS : CLUE_SECONDS) * 1000;
+
 function openClues(s: ImposteurState, ctx: GameContext): ImposteurState {
   ctx.cancel(VOTE_TIMEOUT);
   ctx.cancel(GUESS_TIMEOUT);
   ctx.cancel(REVEAL_NEXT);
   const ids = Object.keys(s.players);
   const impostorId = ids[Math.floor(ctx.random() * ids.length)] ?? null;
-  const ms = CLUE_SECONDS * 1000;
+  const ms = clueMs(s);
   ctx.schedule(CLUE_TIMEOUT, ms);
   return {
     ...s,
     phase: 'clues',
     impostorId,
     clues: {},
+    parole: shuffle(ids, ctx.random),
+    pretsAuVote: [],
     votes: {},
     accused: null,
     guess: null,
@@ -211,7 +223,7 @@ export const imposteur: GameModule<ImposteurState, ImposteurSettings> = {
       goal: 'Démasquer l’imposteur, qui ne connaît pas le mot secret.',
       steps: [
         'Chacun reçoit son rôle sur son téléphone : le mot secret, ou « imposteur » avec la catégorie.',
-        'Donnez un indice court, en 24 caractères maximum.',
+        'Chacun donne un indice à voix haute, dans l’ordre affiché sur la TV. L’imposteur improvise.',
         'Votez pour désigner l’imposteur.',
         'Si l’imposteur est démasqué, il peut tenter de deviner le mot secret.',
       ],
@@ -227,6 +239,8 @@ export const imposteur: GameModule<ImposteurState, ImposteurSettings> = {
 
   actions: {
     clue: clueSchema,
+    /** À voix haute : prêt à passer au vote. */
+    dit: ditSchema,
     vote: voteSchema,
     guess: guessSchema,
   },
@@ -242,6 +256,8 @@ export const imposteur: GameModule<ImposteurState, ImposteurSettings> = {
       players: directory(players),
       points: Object.fromEntries(players.map((p) => [p.id, 0])),
       clues: {},
+      parole: [],
+      pretsAuVote: [],
       votes: {},
       accused: null,
       guess: null,
@@ -285,6 +301,14 @@ export const imposteur: GameModule<ImposteurState, ImposteurSettings> = {
       if (!parsed.success) return fail('Indice invalide');
       const next = { ...s, clues: { ...s.clues, [p.id]: parsed.data.text } };
       const done = everyConnectedDone(ctx, Object.keys(next.players), (id) => id in next.clues);
+      return ok(done ? openVote(next, ctx) : next);
+    }
+
+    if (type === 'dit') {
+      if (s.phase !== 'clues' || !s.settings.oral) return fail('Pas maintenant');
+      if (s.pretsAuVote.includes(p.id)) return ok(s);
+      const next = { ...s, pretsAuVote: [...s.pretsAuVote, p.id] };
+      const done = everyConnectedDone(ctx, Object.keys(next.players), (id) => next.pretsAuVote.includes(id));
       return ok(done ? openVote(next, ctx) : next);
     }
 
@@ -343,9 +367,12 @@ export const imposteur: GameModule<ImposteurState, ImposteurSettings> = {
       phase: s.phase,
       round: s.round,
       total: s.secrets.length,
+      playerCount: Object.keys(s.players).length,
       ranking: rankEntries(s.players, s.points),
       candidates: Object.entries(s.players).map(([id, name]) => ({ id, name })),
       pending: publicPending(s),
+      oral: s.settings.oral,
+      parole: s.parole.map((id) => s.players[id] ?? '?'),
     };
 
     if (s.phase === 'ready' || s.phase === 'final') {
@@ -367,7 +394,7 @@ export const imposteur: GameModule<ImposteurState, ImposteurSettings> = {
         category,
         clues,
         endsAt: s.endsAt,
-        durationMs: CLUE_SECONDS * 1000,
+        durationMs: clueMs(s),
         clueCount: clues.length,
       };
     }
@@ -431,7 +458,7 @@ export const imposteur: GameModule<ImposteurState, ImposteurSettings> = {
     const revealed = s.phase === 'reveal';
 
     let answered = false;
-    if (s.phase === 'clues') answered = playerId in s.clues;
+    if (s.phase === 'clues') answered = playerId in s.clues || s.pretsAuVote.includes(playerId);
     if (s.phase === 'vote') answered = playerId in s.votes;
 
     return {
@@ -460,6 +487,9 @@ export const imposteur: GameModule<ImposteurState, ImposteurSettings> = {
     return s.phase === 'final';
   },
   suggest(s, playerId, random) {
+    if (s.phase === 'clues' && s.settings.oral) {
+      return s.pretsAuVote.includes(playerId) ? null : { type: 'dit', payload: {}, key: `d${s.round}` };
+    }
     if (s.phase === 'clues' && !(playerId in s.clues)) {
       const text = BOT_CLUES[Math.floor(random() * BOT_CLUES.length)]!;
       return { type: 'clue', payload: { text }, key: `c${s.round}` };

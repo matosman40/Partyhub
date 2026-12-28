@@ -5,7 +5,7 @@ Tout est synthétisé ici : aucun enregistrement extérieur. Les mélodies cité
 (Offenbach 1858, Grieg 1875, Chopin 1839, Joplin 1902) ; les autres sont des grilles d'accords originales.
 Il faut numpy et ffmpeg. Le résultat est toujours le même (graine fixe).
 
-Usage : python3 scripts/musiques.py [dossier de sortie]
+Usage : python3 scripts/musiques.py [dossier de sortie] [musiques à refaire]
 """
 import subprocess
 import sys
@@ -432,21 +432,57 @@ def cartes():
 
 
 def fin():
-    """Le Galop infernal d'Offenbach (le French cancan) : le podium."""
-    p = Piste(156, 64)
-    a = ("C4:2 D4:.5 F4:.5 E4:.5 D4:.5 G4:1 G4:1 G4:.5 A4:.5 E4:.5 F4:.5 D4:1 D4:1 D4:.5 F4:.5 E4:.5 D4:.5 "
-         "C4:.5 C5:.5 B4:.5 A4:.5 G4:.5 F4:.5 E4:.5 D4:.5 ")
-    k, c, h = kick(), clap(), hat()
-    for i in range(4):
-        t = i * 16
-        melodie(p, brass, a, t, 0.15, -0.2, 12)
-        melodie(p, xylo, a, t, 0.26, 0.3, 12 if i % 2 == 0 else 24)
-        pompe(p, ["C3/E4/G4/C5", "G2/D4/F4/B4", "G2/D4/F4/B4", "C3/E4/G4/C5"], t, 4, gain=(0.42, 0.1))
-        for b in range(16):
-            p.add(k, t + b, 0.45)
-            p.add(h, t + b + 0.5, 0.2, 0.2)
-            if b % 2:
-                p.add(c, t + b, 0.24)
+    """Disco-house original, 130 à la noire, en majeur : le podium. Cuivres, claps, basse qui saute, et on lève les bras."""
+    p = Piste(130, 128)
+    grille = [("F2", "F3 A3 C4 E4"), ("G2", "G3 B3 D4 E4"), ("A2", "A3 C4 E4 G4"), ("C3", "G3 C4 E4 G4")]
+    k, c, h, ho, sn, co = kick(), clap(), hat(), hat(True), snare(), cloche()
+    crochet = ("C5:.75 C5:.25 E5:.5 G5:.5 A5:.75 G5:.25 E5:.5 G5:.5 B5:.75 A5:.25 G5:.5 E5:.5 D5:.5 E5:.5 G5:1 "
+               "C6:.75 C6:.25 B5:.5 A5:.5 G5:.5 A5:.25 G5:.25 E5:1 G5:.5 E5:.5 D5:.5 E5:.25 D5:.25 C5:1.5 -:.5 ")
+    chant = ("E5:1.5 F5:.5 G5:1 A5:1 G5:1.5 E5:.5 D5:1 G5:1 A5:1.5 G5:.5 E5:1 C5:1 D5:.5 E5:.5 D5:.5 C5:.5 E5:2 ")
+    for bar in range(32):
+        root, chord = grille[bar % 4]
+        t = bar * 4
+        notes = [midi(x) for x in chord.split()]
+        # Piano house, à contretemps.
+        for s in (0, 0.75, 1.5, 2.5, 3.25):
+            for i, m in enumerate(notes):
+                p.add(piano(m, 0.16), t + s, 0.12, -0.5 + i / 3)
+        # Coups de cuivres.
+        if bar % 8 >= 4 or bar >= 24:
+            for s in (0, 1.5, 3.25):
+                for i, m in enumerate(notes[1:]):
+                    p.add(brass(m + 12, 0.16), t + s, 0.075, (-0.6, 0, 0.6)[i])
+    for t0 in (0, 16, 64, 96, 112):
+        melodie(p, brass, crochet, t0, 0.17, -0.15)
+        melodie(p, xylo, crochet, t0, 0.17, 0.35, 12)
+    for t0 in (32, 48, 80):
+        melodie(p, clarinette, chant, t0, 0.19, 0.15)
+        melodie(p, brass, chant, t0, 0.07, -0.3, 12)
+    p.pomper(0.5)
+    for bar in range(32):
+        r = midi(grille[bar % 4][0])
+        t = bar * 4
+        pause = bar in (15, 23)
+        for b in range(4):
+            if not pause:
+                p.add(k, t + b, 0.9)
+                p.add(ho, t + b + 0.5, 0.34, 0.2)
+                p.add(h, t + b + 0.25, 0.18, -0.25)
+                p.add(h, t + b + 0.75, 0.2, -0.25)
+                if b % 2:
+                    p.add(c, t + b, 0.5)
+                    p.add(sn, t + b, 0.2)
+            # Basse en octaves : c'est elle qui fait sauter.
+            for j, o in enumerate((0, 12)):
+                p.add(bass(r + o, 0.17), t + b + j * 0.5, 0.42 if j == 0 else 0.34)
+            if bar >= 16:
+                p.add(co, t + b + 0.5, 0.07, -0.55)
+        if bar % 8 == 7:
+            fill(p, t + 2, sn, k)
+    for t0 in (60, 92, 124):
+        p.add(montee(4 * p.beat), t0, 0.32)
+    for t0 in (0, 32, 64, 96):
+        p.add(cymbale(), t0, 0.4)
     return p
 
 
@@ -476,6 +512,8 @@ def ecrire(nom: str, p: Piste) -> None:
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
+    seules = set(sys.argv[2:])
     for nom, f in (("accueil", accueil), ("salon", salon), ("partie", partie), ("macabre", macabre), ("folie", folie),
                    ("cartes", cartes), ("fin", fin)):
-        ecrire(nom, f())
+        if not seules or nom in seules:
+            ecrire(nom, f())

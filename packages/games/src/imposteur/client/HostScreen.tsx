@@ -1,6 +1,6 @@
 import type { HostViewProps } from '../../client/types.js';
 import { useRemaining } from '../../client/hooks.js';
-import { FinalHost, Ranking, TimerBar, WaitingScreen } from '../../client/ui.js';
+import { Avatar, FinalHost, Ranking, TimerBar, WaitingScreen } from '../../client/ui.js';
 
 interface Clue {
   playerId: string;
@@ -43,15 +43,31 @@ export function ImposteurHost({ publicState: pub, hostState: host, now }: HostVi
         <h2 className="huge-word small">{pub.category}</h2>
         <p className="muted">
           {isClues
-            ? 'Chacun donne un indice sur le mot secret. Un imposteur se cache parmi vous !'
+            ? pub.oral
+              ? 'À voix haute, un indice chacun, dans cet ordre. Faites deux tours, puis accusez-vous.'
+              : 'Chacun donne un indice sur le mot secret. Un imposteur se cache parmi vous !'
             : 'Qui est l’imposteur ? Votez en secret sur votre téléphone.'}
         </p>
-        <ClueList clues={clues} />
+        {pub.oral ? (
+          isClues && (
+            <ol className="mj-parole">
+              {(pub.parole as string[]).map((n) => (
+                <li key={n}>
+                  <Avatar name={n} size="lg" /> {n}
+                </li>
+              ))}
+            </ol>
+          )
+        ) : (
+          <ClueList clues={clues} />
+        )}
         <TimerBar remaining={remaining} total={pub.durationMs} />
         <p className="muted">
           {isClues
-            ? `${pub.clueCount} / ${pub.playerCount} indice(s)`
-            : `${pub.voteCount} / ${pub.playerCount} vote(s)`}
+            ? pub.oral
+              ? 'Quand vous êtes sûrs de vous : « On vote » sur votre téléphone.'
+              : `${pub.clueCount} / ${pub.playerCount} indices`
+            : `${pub.voteCount} / ${pub.playerCount} votes`}
           {pending.length > 0 && <> · En attente : {pending.join(', ')}</>}
         </p>
       </section>

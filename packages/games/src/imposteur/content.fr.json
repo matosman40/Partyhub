@@ -1,19 +1,58 @@
 [
-  { "category": "Fruits", "words": ["Banane", "Pomme", "Fraise", "Kiwi", "Ananas", "Mangue", "Cerise"] },
-  { "category": "Animaux", "words": ["Girafe", "Pingouin", "Hérisson", "Dauphin", "Koala", "Chameau", "Renard"] },
+  {
+    "category": "Fruits",
+    "words": ["Banane", "Pomme", "Fraise", "Kiwi", "Ananas", "Mangue", "Cerise"]
+  },
+  {
+    "category": "Animaux",
+    "words": ["Girafe", "Pingouin", "Hérisson", "Dauphin", "Koala", "Chameau", "Renard"]
+  },
   {
     "category": "Métiers",
     "words": ["Pompier", "Boulanger", "Astronaute", "Vétérinaire", "Pilote", "Facteur", "Magicien"]
   },
-  { "category": "Lieux", "words": ["Aéroport", "Piscine", "Bibliothèque", "Stade", "Hôpital", "Plage", "Cirque"] },
+  {
+    "category": "Lieux",
+    "words": ["Aéroport", "Piscine", "Bibliothèque", "Stade", "Hôpital", "Plage", "Cirque"]
+  },
   {
     "category": "Objets du quotidien",
     "words": ["Parapluie", "Trottinette", "Grille-pain", "Brosse à dents", "Tire-bouchon", "Lampe de poche"]
   },
-  { "category": "Sports", "words": ["Escrime", "Curling", "Judo", "Surf", "Badminton", "Escalade", "Rugby"] },
+  {
+    "category": "Sports",
+    "words": ["Escrime", "Curling", "Judo", "Surf", "Badminton", "Escalade", "Rugby"]
+  },
   {
     "category": "Films et séries",
     "words": ["Titanic", "Le Roi lion", "Jurassic Park", "Harry Potter", "Star Wars", "Le Parrain"]
   },
-  { "category": "Boissons", "words": ["Chocolat chaud", "Mojito", "Thé vert", "Limonade", "Cidre", "Espresso"] }
+  {
+    "category": "Boissons",
+    "words": ["Chocolat chaud", "Mojito", "Thé vert", "Limonade", "Cidre", "Espresso"]
+  },
+  {
+    "category": "Dans la salle de bains",
+    "words": ["Brosse à dents", "Papier toilette", "Rasoir", "Pèse-personne", "Ventouse", "Baignoire"]
+  },
+  {
+    "category": "Soirée arrosée",
+    "words": ["Gueule de bois", "Tequila", "Karaoké", "Shooter", "Taxi", "Videur", "Pastis"]
+  },
+  {
+    "category": "Choses qu’on cache",
+    "words": ["Slip troué", "Bouton sur le nez", "Tatouage raté", "Ex", "Compte en banque", "Perruque"]
+  },
+  {
+    "category": "Noël en famille",
+    "words": ["Bûche", "Belle-mère", "Foie gras", "Sapin", "Raclette", "Dispute"]
+  },
+  {
+    "category": "Métiers bizarres",
+    "words": ["Croque-mort", "Dompteur", "Mime", "Taxidermiste", "Voyante", "Huissier"]
+  },
+  {
+    "category": "À l’hôpital",
+    "words": ["Piqûre", "Plâtre", "Chirurgien", "Ambulance", "Suppositoire", "Urgences"]
+  }
 ]
