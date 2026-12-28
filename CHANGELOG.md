@@ -4,6 +4,18 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.30.0] - 2026-12-28
+
+### Ajouté
+
+- Doublage sauvage (nouveau jeu, 2 à 12 joueurs) : deux joueurs doublent une scène de film avec leur téléphone pour micro, puis l’extrait repasse avec leurs voix et le public note. Vingt-cinq scènes de deux films du domaine public, avec des répliques soufflées que chacun peut réécrire.
+- Doublage sauvage : une ligne de couleur par comédien défile sous le film et dit qui parle, et quand. Le téléphone prend la couleur du joueur quand c’est à lui.
+- Doublage sauvage : un style de jeu imposé à chaque scène, et la meilleure scène repasse avant le classement.
+
+### Sécurité
+
+- La TV peut lire des vidéos de Wikimedia Commons (`upload.wikimedia.org`).
+
 ## [0.29.0] - 2026-12-28
 
 ### Modifié

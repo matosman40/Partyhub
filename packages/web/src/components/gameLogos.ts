@@ -228,6 +228,15 @@ export const GAME_LOGOS: Record<string, LogoSpec> = {
     mark: 'arrows',
     tilt: 5,
   },
+  doublage: {
+    lines: ['Doublage', 'sauvage'],
+    fill: '#ECEAE3',
+    edge: '#FF4F8B',
+    ink: '#14122E',
+    sky: ['#14122E', '#1B1A4B'],
+    mark: 'bubble',
+    tilt: 4,
+  },
   'cave-odile': {
     lines: ['La Cave', 'd’Odile'],
     fill: '#FFD23F',

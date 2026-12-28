@@ -1,0 +1,23 @@
+import type { DoublagePublic } from '../module.js';
+import type { Role } from '../scenes.js';
+
+export type { DoublagePublic };
+export type Extrait = NonNullable<DoublagePublic['scene']>;
+export type Video = NonNullable<DoublagePublic['video']>;
+export type RepliqueVue = Extrait['repliques'][number];
+
+export interface DoublagePrivate {
+  points: number;
+  rank: number | null;
+  role: Role | null;
+  pret: boolean;
+  note: number | null;
+  jury: boolean;
+}
+
+export type Voix = Partial<Record<Role, { dataUrl: string; debut: number }>>;
+
+/** Réplique en cours à la position donnée, avec une petite avance pour laisser le temps de réagir. */
+export function repliqueA(repliques: readonly RepliqueVue[], position: number): number {
+  return repliques.findIndex((r) => position >= r.debut - 80 && position < r.fin);
+}

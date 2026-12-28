@@ -1,0 +1,39 @@
+import { ReglageBoutons } from '../../client/ReglageBoutons.js';
+import type { SettingsProps } from '../../client/types.js';
+
+const OUI_NON = [
+  { value: true, label: 'Oui' },
+  { value: false, label: 'Non' },
+];
+
+export function DoublageSettingsForm({ settings, disabled, onChange }: SettingsProps) {
+  const regle = (cle: string) => (value: number | boolean) => onChange({ ...settings, [cle]: value });
+  return (
+    <div className="settings dt-settings">
+      <ReglageBoutons
+        id="db-passages"
+        label="Scènes par joueur"
+        value={settings.passages}
+        options={[1, 2, 3].map((n) => ({ value: n, label: String(n) }))}
+        disabled={disabled}
+        onChange={regle('passages')}
+      />
+      <ReglageBoutons
+        id="db-textes"
+        label="Répliques soufflées"
+        value={settings.textes}
+        options={OUI_NON}
+        disabled={disabled}
+        onChange={regle('textes')}
+      />
+      <ReglageBoutons
+        id="db-styles"
+        label="Style de jeu imposé"
+        value={settings.styles}
+        options={OUI_NON}
+        disabled={disabled}
+        onChange={regle('styles')}
+      />
+    </div>
+  );
+}

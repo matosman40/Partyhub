@@ -37,6 +37,7 @@ const PARTY_PICKS = [
   'derniere-tournee',
   'zero-dignite',
   'sur-le-front',
+  'doublage',
   'cave-odile',
   'patate-chaude',
   'mort-de-rire',

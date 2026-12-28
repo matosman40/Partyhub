@@ -27,6 +27,7 @@ const GAMES_WITH_BACKGROUND: ReadonlySet<string> = new Set([
   'patate-chaude',
   'ethylotest',
   'cave-odile',
+  'doublage',
   'mort-de-rire',
   'mots-croises',
   'phrases-trous',
@@ -49,6 +50,7 @@ const GAMES_WITH_BACKGROUND: ReadonlySet<string> = new Set([
 const FONDS_ILLUSTRES: ReadonlySet<string> = new Set([
   'cartes-coco',
   'derniere-tournee',
+  'doublage',
   'ethylotest',
   'humour-noir',
   'karaoke',
