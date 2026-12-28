@@ -1,5 +1,5 @@
 /**
- * Fonds illustrés (images WebP 1280x720 servies par l'application, dossier public/game-backgrounds) et images des
+ * Fonds illustrés (images WebP 16:9 servies par l'application, dossier public/game-backgrounds) et images des
  * menus (public/menus). Un jeu absent de la liste garde sa scène dessinée : les jeux ajoutés plus tard n'ont pas
  * de fond, et l'écran reste correct sans.
  */
@@ -44,6 +44,25 @@ const GAMES_WITH_BACKGROUND: ReadonlySet<string> = new Set([
   'taquin',
   'tarot',
 ]);
+
+/** Fonds peints jusqu’aux bords, au centre déjà sombre : un voile plus léger suffit. */
+const FONDS_ILLUSTRES: ReadonlySet<string> = new Set([
+  'cartes-coco',
+  'derniere-tournee',
+  'ethylotest',
+  'humour-noir',
+  'karaoke',
+  'mort-de-rire',
+  'patate-chaude',
+  'plutot-qui',
+  'quiz-party',
+  'sur-le-front',
+  'zero-dignite',
+]);
+
+export function fondIllustre(gameId: string): boolean {
+  return FONDS_ILLUSTRES.has(gameId);
+}
 
 export type MenuImage =
   'accueil' | 'salon' | 'rejoindre-telephone' | 'victoire' | 'egalite' | 'fin-de-partie' | 'bandeau-catalogue';

@@ -5,12 +5,13 @@ import {
   CHARACTER_HAIR_STYLES,
   CHARACTER_MOODS,
   REACTION_EMOJIS,
+  characterColors,
   characterSchema,
   defaultCharacterFor,
   type CharacterSpec,
 } from '@partyhub/shared';
 import { Character, DecorObjets, Objet, Podium } from '@partyhub/games/client';
-import { decorEtapeUrl } from '../gameBackgrounds.js';
+import { decorEtapeUrl, fondIllustre, gameBackgroundUrl } from '../gameBackgrounds.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -61,6 +62,23 @@ describe('Personnage dessiné', () => {
   });
 });
 
+describe('Corps des personnages', () => {
+  it('chaque humeur a son propre corps, à la couleur de peau du joueur', () => {
+    const corps = CHARACTER_MOODS.map((mood) => {
+      const html = renderToStaticMarkup(<Character spec={{ ...base, skin: 4 }} mood={mood} />);
+      expect(html).toContain(`fill="${characterColors({ ...base, skin: 4 }).skin}"`);
+      return /<clipPath[^>]*><path d="([^"]+)"/.exec(html)?.[1];
+    });
+    expect(new Set(corps).size).toBe(CHARACTER_MOODS.length);
+  });
+
+  it('ne laisse aucune couleur clé des dessins d’origine', () => {
+    for (const mood of CHARACTER_MOODS) {
+      expect(renderToStaticMarkup(<Character spec={base} mood={mood} />)).not.toMatch(/#00c853|#2962ff/i);
+    }
+  });
+});
+
 describe('Expression au repos du profil', () => {
   it('le visage change selon l’expression choisie, sans changer le personnage', () => {
     const faces = [0, 1, 2, 3, 4, 5].map((expression) =>
@@ -81,6 +99,17 @@ describe('Expression au repos du profil', () => {
     expect(characterSchema.safeParse({ ...base, expression: 5 }).success).toBe(true);
     expect(characterSchema.safeParse({ ...base, expression: 6 }).success).toBe(false);
     expect(characterSchema.safeParse({ ...base, expression: -1 }).success).toBe(false);
+  });
+});
+
+describe('Fonds des jeux', () => {
+  it('chaque jeu au fond peint a bien son image', () => {
+    expect(fondIllustre('zero-dignite')).toBe(true);
+    expect(fondIllustre('sudoku')).toBe(false);
+    for (const id of ['zero-dignite', 'mort-de-rire', 'karaoke', 'quiz-party', 'cartes-coco']) {
+      expect(fondIllustre(id)).toBe(true);
+      expect(existsSync(join(__dirname, '../../public', gameBackgroundUrl(id)!))).toBe(true);
+    }
   });
 });
 
