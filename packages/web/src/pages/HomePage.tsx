@@ -38,6 +38,7 @@ const PARTY_PICKS = [
   'zero-dignite',
   'sur-le-front',
   'doublage',
+  'faux-sous-titres',
   'cave-odile',
   'patate-chaude',
   'mort-de-rire',

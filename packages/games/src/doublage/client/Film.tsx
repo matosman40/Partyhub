@@ -3,6 +3,7 @@ import { isMuted, onMuteChange, play, soundOutput } from '../../client/audio.js'
 import { PauseContext } from '../../client/hooks.js';
 import type { DoublagePhase } from '../module.js';
 import { Bande } from './Bande.js';
+import { useChargement } from './chargement.js';
 import { useImages, usePosition } from './horloge.js';
 import { repliqueA, type Extrait, type Video, type Voix } from './types.js';
 import { jouerFond, jouerVoix, lireFond, type PisteVoix } from './voix.js';
@@ -48,38 +49,7 @@ export function Film({ phase, scene, video, voix, fond, charge, endsAt, now, onA
   position.current = () => (direct ? horloge() : ((el.current?.currentTime ?? video.debut) - video.debut) * 1000);
   const lire = useRef(() => position.current());
 
-  // Chargement : la première image est prête, le serveur peut lancer la scène.
-  useEffect(() => {
-    const v = el.current;
-    if (!v) return;
-    let fait = false;
-    const pret = () => {
-      if (fait || v.readyState < 3 || Math.abs(v.currentTime - video.debut) > 1) return;
-      fait = true;
-      void agir.current?.('charge', { cle: video.cle });
-    };
-    const viser = () => {
-      v.currentTime = video.debut;
-    };
-    const casse = () => {
-      // Commons garde plusieurs tailles du même film : la plus légère sert de secours.
-      const secours = video.url.replace('.480p.vp9.webm', '.360p.vp9.webm');
-      if (v.src !== secours) v.src = secours;
-      else void agir.current?.('refus', { cle: video.cle });
-    };
-    v.pause();
-    v.muted = true;
-    if (v.readyState >= 1) viser();
-    v.addEventListener('loadedmetadata', viser);
-    for (const e of ['seeked', 'canplay', 'canplaythrough'] as const) v.addEventListener(e, pret);
-    v.addEventListener('error', casse);
-    if (v.error) casse();
-    return () => {
-      v.removeEventListener('loadedmetadata', viser);
-      for (const e of ['seeked', 'canplay', 'canplaythrough'] as const) v.removeEventListener(e, pret);
-      v.removeEventListener('error', casse);
-    };
-  }, [video.cle, video.url, video.debut]);
+  useChargement(el, video, onAction);
 
   // Projection : le vrai son, une fois.
   useEffect(() => {

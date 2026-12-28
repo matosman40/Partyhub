@@ -228,6 +228,15 @@ export const GAME_LOGOS: Record<string, LogoSpec> = {
     mark: 'arrows',
     tilt: 5,
   },
+  'faux-sous-titres': {
+    lines: ['Faux', 'sous-titres'],
+    fill: '#FFD23F',
+    edge: '#3247E0',
+    ink: '#14122E',
+    sky: ['#1B1A4B', '#14122E'],
+    mark: 'lens',
+    tilt: -4,
+  },
   doublage: {
     lines: ['Doublage', 'sauvage'],
     fill: '#ECEAE3',

@@ -246,6 +246,14 @@ export const clientViews: Record<string, GameClientViews> = {
     ]);
     return { Settings: DoublageSettingsForm, Host: DoublageHost, Player: DoublagePlayer };
   }),
+  'faux-sous-titres': lazyViews(async () => {
+    const [{ SousTitresHost }, { SousTitresPlayer }, { SousTitresSettingsForm }] = await Promise.all([
+      import('../faux-sous-titres/client/HostScreen.js'),
+      import('../faux-sous-titres/client/PlayerScreen.js'),
+      import('../faux-sous-titres/client/Settings.js'),
+    ]);
+    return { Settings: SousTitresSettingsForm, Host: SousTitresHost, Player: SousTitresPlayer };
+  }),
   'mort-de-rire': lazyViews(async () => {
     const [{ MortHost }, { MortPlayer }] = await Promise.all([
       import('../mort-de-rire/client/HostScreen.js'),

@@ -37,6 +37,7 @@ import { patateChaude } from './patate-chaude/module.js';
 import { ethylotest } from './ethylotest/module.js';
 import { caveOdile } from './cave-odile/module.js';
 import { doublage } from './doublage/module.js';
+import { fauxSousTitres } from './faux-sous-titres/module.js';
 import { mortDeRire } from './mort-de-rire/module.js';
 
 /**
@@ -52,6 +53,7 @@ export const gameRegistry: GameModule[] = [
   ethylotest,
   caveOdile,
   doublage,
+  fauxSousTitres,
   mortDeRire,
   humourNoir,
   karaoke,
@@ -103,6 +105,7 @@ export { patateChaude } from './patate-chaude/module.js';
 export { ethylotest } from './ethylotest/module.js';
 export { caveOdile } from './cave-odile/module.js';
 export { doublage } from './doublage/module.js';
+export { fauxSousTitres } from './faux-sous-titres/module.js';
 export { zeroDignite } from './zero-dignite/module.js';
 export { mortDeRire } from './mort-de-rire/module.js';
 export { quizParty } from './quiz-party/module.js';

@@ -1279,6 +1279,7 @@ const SCENES: Record<string, Scene> = {
   ethylotest: cimetiere(400, []),
   'cave-odile': cimetiere(820, []),
   doublage: cimetiere(700, []),
+  'faux-sous-titres': cimetiere(900, []),
   'mort-de-rire': cimetiere(1230, [
     [180, 1.1],
     [390, 0.8],
