@@ -21,4 +21,10 @@ export function compileTrustProxy(spec: string): TrustProxy {
   return proxyaddr.compile(entries);
 }
 
+/**
+ * Réglage de l’administrateur, plus la machine elle-même : les invités à distance arrivent par l’entrée locale du
+ * tunnel (voir tunnel/gateway.ts), qui a déjà remplacé leur adresse par celle donnée par Cloudflare.
+ */
+export const trustWithGateway = (spec: string | undefined): string => (spec ? `${spec},loopback` : 'loopback');
+
 export { proxyaddr };

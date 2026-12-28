@@ -4,6 +4,18 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.27.0] - 2026-12-28
+
+### Ajouté
+
+- Invités à distance : « Inviter à distance », dans le salon de la TV, ouvre une adresse internet temporaire par Cloudflare, sans compte ni nom de domaine. À autoriser une fois dans Administration → Système → Invités à distance.
+- Page d’invitation : un seul lien pour jouer avec son téléphone, voir l’écran sur un ordinateur, ou inviter quelqu’un d’autre.
+- Les spectateurs à distance entendent la musique et les bruitages de la partie.
+
+### Sécurité
+
+- Les invités à distance passent par une entrée séparée : l’administration, le magasin et la création de salles leur sont fermés. L’adresse se ferme seule après 30 minutes sans salle, ou au bout de 8 heures.
+
 ## [0.26.0] - 2026-12-28
 
 ### Ajouté

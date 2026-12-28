@@ -68,6 +68,7 @@ export const ADMIN_SUBSECTIONS: Record<AdminCategoryId, readonly AdminSubsection
       title: 'Réglages du serveur',
       text: 'Tout ce qui se réglait dans le fichier .env : jeton GitHub, journal, sauvegardes, réseau, images.',
     },
+    { id: 'distance', title: 'Invités à distance', text: 'Faire jouer des amis qui ne sont pas chez vous.' },
     { id: 'maj', title: 'Mise à jour', text: 'Version en cours et installation d’une version plus récente.' },
     { id: 'journal', title: 'Journal des erreurs', text: 'Erreurs signalées par l’application.' },
     { id: 'ia', title: 'Intelligence artificielle', text: 'Clés et réglages des fonctions d’IA.' },

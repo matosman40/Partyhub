@@ -30,6 +30,7 @@ import { UpdatePanel } from '../admin/UpdatePanel.js';
 import { BackButton } from '../components/BackButton.js';
 import { LogsAdmin } from '../admin/LogsAdmin.js';
 import { AiSettingsAdmin } from '../admin/AiSettingsAdmin.js';
+import { TunnelAdmin } from '../admin/TunnelAdmin.js';
 import { ServerSettings } from '../admin/ServerSettings.js';
 import { Breadcrumb, type Crumb } from '../components/Breadcrumb.js';
 import { SearchButton } from '../nav/SearchButton.js';
@@ -753,6 +754,11 @@ export function AdminPage() {
               <section hidden={activeSub !== 'ia'} className="card stack">
                 <h2>Intelligence artificielle</h2>
                 <AiSettingsAdmin />
+              </section>
+
+              <section hidden={activeSub !== 'distance'} className="card stack">
+                <h2>Invités à distance</h2>
+                <TunnelAdmin />
               </section>
 
               <section hidden={activeSub !== 'serveur'} className="card stack">

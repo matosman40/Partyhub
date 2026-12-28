@@ -196,6 +196,17 @@ export interface LobbyView {
   grille: EtatGrille | null;
 }
 
+/** Invités à distance : adresse publique temporaire ouverte par Cloudflare. */
+export interface TunnelView {
+  /** Faux si l’installation ne contient pas l’outil de Cloudflare. */
+  available: boolean;
+  /** Autorisation donnée par l’administrateur, une fois pour toutes. */
+  allowed: boolean;
+  state: 'off' | 'starting' | 'on' | 'error';
+  url: string | null;
+  error: string | null;
+}
+
 export interface HostRoomView {
   now: number;
   lobby: LobbyView;
@@ -299,6 +310,8 @@ export interface ClientToServerEvents {
   'host:kick': (p: { playerId: string }, ack: Ack) => void;
   'host:close': (ack: Ack) => void;
   'host:addBot': (ack: Ack) => void;
+  /** Lit l’état des invités à distance ; avec `on`, ouvre ou ferme l’adresse publique. */
+  'host:tunnel': (p: { on?: boolean }, ack: Ack<{ tunnel: TunnelView }>) => void;
   'host:removeBot': (p: { playerId: string }, ack: Ack) => void;
   'host:chat': (p: { text: string }, ack: Ack) => void;
   'host:reaction': (p: { emoji: string }, ack: Ack) => void;
@@ -336,6 +349,8 @@ export interface ClientToServerEvents {
 
 export interface ServerToClientEvents {
   'room:host': (view: HostRoomView) => void;
+  /** État des invités à distance, envoyé aux écrans hôtes. */
+  'host:tunnel': (view: TunnelView) => void;
   'room:player': (view: PlayerRoomView) => void;
   'room:observer': (view: ObserverRoomView) => void;
   'room:closed': (p: { reason: 'closed' | 'kicked' | 'inactive' }) => void;

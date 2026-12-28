@@ -5,6 +5,26 @@ le trafic serait en clair et l'administration serait exposée.
 
 Pour le seul réseau local, avec micro et caméra sur les téléphones, voir [HTTPS-LAN.md](HTTPS-LAN.md).
 
+Pour jouer un soir avec des amis à distance, le plus simple est l'invitation intégrée. Les options A et B servent à un
+accès permanent.
+
+## Inviter à distance (intégré)
+
+1. Une seule fois : menu → Administration → Système → Invités à distance → « Autoriser ».
+2. Dans le salon de la TV : « Inviter à distance ». Un QR code apparaît au bout de quelques secondes.
+3. Scannez-le, puis touchez « Envoyer le lien à un ami ». Il l'ouvre sur son téléphone pour jouer, et sur un ordinateur
+   pour voir l'écran.
+
+L'adresse est temporaire (`https://….trycloudflare.com`) et passe par Cloudflare : ni compte, ni nom de domaine, ni port
+à ouvrir. Elle change à chaque ouverture, sans garantie de disponibilité. Elle se ferme sur demande, après 30 minutes
+sans salle, ou au bout de 8 heures.
+
+Les invités arrivent par une entrée séparée du serveur : l'administration, le magasin et la création de salles leur sont
+refusés, quels que soient les en-têtes envoyés. Cette option ne marche qu'avec l'image Docker, qui contient
+`cloudflared`. Ailleurs, installez-le et indiquez son chemin dans `CLOUDFLARED_BIN`.
+
+## Accès permanent
+
 Deux options, par ordre de préférence.
 
 ## Option A (recommandée) : VPN

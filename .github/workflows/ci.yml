@@ -62,6 +62,11 @@ jobs:
         run: |
           docker image inspect partyhub:ci --format '{{ index .Config.Labels "org.opencontainers.image.source" }}'
           docker image inspect partyhub:ci --format '{{ .Config.User }}' | grep -qx node
+      - name: Outil des invités à distance présent dans l'image
+        run: docker run --rm partyhub:ci cloudflared --version
+      - name: Ouvrir une vraie adresse à distance (dépend de Cloudflare, n'arrête pas la vérification)
+        continue-on-error: true
+        run: docker run --rm -v "$PWD/scripts/tunnel-check.mjs:/app/tunnel-check.mjs:ro" partyhub:ci node tunnel-check.mjs
 
   navigation:
     name: Navigation sur plusieurs tailles d'écran

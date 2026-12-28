@@ -69,6 +69,9 @@ import {
   type ScreenBackgrounds,
 } from '../screen-backgrounds.js';
 import type { Logger } from '../logger.js';
+import { homeOnly } from '../tunnel/gateway.js';
+import type { TunnelService } from '../tunnel/service.js';
+import { compileTrustProxy, trustWithGateway } from '../trust-proxy.js';
 import type { RotatingFile } from '../logs/rotating-file.js';
 import { readJournal, type JournalMinLevel } from '../logs/journal.js';
 import { BatchLimiter, clientBatchSchema, recordClientEntries } from '../logs/client-logs.js';
@@ -94,6 +97,8 @@ const PORTRAIT_BODY_LIMIT = '2200kb';
 
 export interface AppDeps {
   config: AppConfig;
+  /** Invités à distance. Absent dans les tests qui n’en ont pas besoin. */
+  tunnel?: () => TunnelService | undefined;
   logger: Logger;
   /** Réglages du serveur modifiables depuis l’administration. */
   serverSettings?: ServerSettingsService;
@@ -196,9 +201,12 @@ export function createApp(deps: AppDeps): express.Express {
   const roomLookupLimiter = new LoginLimiter(60, 60_000);
 
   app.disable('x-powered-by');
-  app.set('trust proxy', config.trustProxy ?? 'loopback');
+  app.set('trust proxy', compileTrustProxy(trustWithGateway(config.trustProxy)));
   // Chaque requête reçoit un identifiant et sa durée est journalisée.
   app.use(requestLogger(logger));
+  // Invités à distance : ils jouent, mais ne touchent ni à l’administration, ni au magasin, ni aux salles.
+  app.use(['/api/admin', '/admin', '/api/store', '/magasin'], homeOnly);
+  app.post('/api/rooms', homeOnly);
   // Les images de profil tiennent dans le corps JSON (60 Ko maximum après encodage).
   // La sauvegarde complète est lue plus bas, avec sa propre limite.
   const jsonBody = express.json({ limit: '80kb' });
@@ -2258,6 +2266,21 @@ export function createApp(deps: AppDeps): express.Express {
   });
 
   /** Mode test : curseur de cadence pour les émotions et les voix. Sans effet quand il est éteint. */
+  admin.get('/tunnel', (_req, res) => {
+    const tunnel = deps.tunnel?.();
+    if (!tunnel) return void res.status(503).json({ error: 'Fonction indisponible.' });
+    res.json(tunnel.view());
+  });
+
+  admin.put('/tunnel', (req, res) => {
+    const tunnel = deps.tunnel?.();
+    if (!tunnel) return void res.status(503).json({ error: 'Fonction indisponible.' });
+    const allowed: unknown = req.body?.allowed;
+    if (typeof allowed !== 'boolean') return void res.status(400).json({ error: 'Réglage invalide.' });
+    tunnel.setAllowed(allowed);
+    res.json(tunnel.view());
+  });
+
   admin.put('/test-mode', (req, res) => {
     const parsed = testModeSchema.safeParse(req.body);
     if (!parsed.success) {
