@@ -78,6 +78,24 @@ jobs:
           fi
           echo "Version testée : $VERSION (image $TEST_IMAGE), version précédente : ${PREVIOUS_VERSION:-aucune}, adresse : $IP"
 
+      # Certaines machines ARM de GitHub ont déjà un programme sur ce port : Caddy ne pouvait alors pas démarrer.
+      - name: Libérer le port 443 de la machine de test
+        run: |
+          set -u
+          for i in $(seq 1 10); do
+            HOLDERS="$(sudo ss -Htanp 'sport = :443')"
+            [ -z "$HOLDERS" ] && { echo "Port 443 libre"; exit 0; }
+            echo "$HOLDERS"
+            for pid in $(echo "$HOLDERS" | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u); do
+              ps -o pid,user,args -p "$pid" || true
+              unit="$(ps -o unit= -p "$pid" | tr -d ' ')"
+              case "$unit" in *.service) sudo systemctl stop "$unit" || true ;; esac
+              sudo kill "$pid" 2>/dev/null || true
+            done
+            sleep 3
+          done
+          echo "Port 443 encore occupé"; exit 1
+
       - name: Fichier valide
         run: docker compose -f "$RUNNER_TEMP/casaos/new.yaml" config --quiet
 

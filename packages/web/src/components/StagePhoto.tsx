@@ -5,7 +5,7 @@ import type { CSSProperties } from 'react';
  * (404, hors ligne), il reste un aplat sombre et la scène dessinée en dessous reste visible. `variant` règle la force
  * du voile : le salon et la partie ont du texte posé dessus, la fin de partie un peu moins.
  */
-export function StagePhoto({ url, variant = 'game' }: { url: string; variant?: 'lobby' | 'game' | 'end' }) {
+export function StagePhoto({ url, variant = 'game' }: { url: string; variant?: 'lobby' | 'game' | 'decor' | 'end' }) {
   return (
     <div
       className={`stage-photo is-${variant}`}

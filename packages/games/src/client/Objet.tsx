@@ -24,6 +24,7 @@ const DECORS: Record<string, readonly string[]> = {
   'sur-le-front': ['🤳', '🎭', '👀', '🎬', '🦖', '🍿'],
   'patate-chaude': ['🥔', '🔥', '🧨', '😱', '🍲', '💣'],
   ethylotest: ['🍺', '🥴', '👽', '🎯', '🍹', '🗿'],
+  'cave-odile': ['🕯️', '🦇', '🍷', '🗝️', '🕸️', '💀'],
   karaoke: ['🎤', '🎧', '🎸', '⭐', '🎶', '🪩'],
   'humour-noir': ['😈', '🃏', '🧻', '⚰️', '🤡', '😇'],
   'plutot-qui': ['👀', '😇', '😈', '👑', '🤥', '💋'],

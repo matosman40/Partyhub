@@ -35,6 +35,7 @@ import { zeroDignite } from './zero-dignite/module.js';
 import { surLeFront } from './sur-le-front/module.js';
 import { patateChaude } from './patate-chaude/module.js';
 import { ethylotest } from './ethylotest/module.js';
+import { caveOdile } from './cave-odile/module.js';
 import { mortDeRire } from './mort-de-rire/module.js';
 
 /**
@@ -48,6 +49,7 @@ export const gameRegistry: GameModule[] = [
   surLeFront,
   patateChaude,
   ethylotest,
+  caveOdile,
   mortDeRire,
   humourNoir,
   karaoke,
@@ -97,6 +99,7 @@ export { derniereTournee } from './derniere-tournee/module.js';
 export { surLeFront } from './sur-le-front/module.js';
 export { patateChaude } from './patate-chaude/module.js';
 export { ethylotest } from './ethylotest/module.js';
+export { caveOdile } from './cave-odile/module.js';
 export { zeroDignite } from './zero-dignite/module.js';
 export { mortDeRire } from './mort-de-rire/module.js';
 export { quizParty } from './quiz-party/module.js';

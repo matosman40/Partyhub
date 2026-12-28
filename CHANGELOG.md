@@ -4,6 +4,14 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.28.0] - 2026-12-28
+
+### Ajouté
+
+- La Cave d’Odile (nouveau jeu, 2 à 6 joueurs, coopératif) : un escape game de vingt minutes, en six énigmes. On éclaire un mur avec son téléphone, on souffle des bougies, on reste immobile, on photographie des couleurs, on guide un coffre et on hurle le mot de la fin.
+- La Cave d’Odile : chaque téléphone sait quelque chose que les autres ignorent. Trois indices par énigme, et toujours une façon de jouer sans capteur, sans micro ou sans caméra.
+- La Cave d’Odile : un décor par énigme sur la TV.
+
 ## [0.27.0] - 2026-12-28
 
 ### Ajouté

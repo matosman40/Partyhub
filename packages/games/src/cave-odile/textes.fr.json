@@ -1,0 +1,128 @@
+{
+  "intro": "Tante Odile est morte. Elle vous lègue tout, à une condition : sortir de sa cave. La porte vient de se refermer.",
+  "enigmes": {
+    "noir": {
+      "titre": "Le noir",
+      "consigne": "La lumière a sauté. Vos téléphones sont vos lampes : éclairez le mur, trouvez les chiffres, ouvrez le cadenas.",
+      "reussite": "Clic. Odile dit que son troisième mari était plus rapide. Il est quand même mort.",
+      "indices": [
+        "Chaque téléphone a un bout de l’ordre des symboles. Lisez-les tous à voix haute.",
+        "Les chiffres marqués d’un crâne ou d’une goutte ne servent à rien. Notez les quatre autres."
+      ]
+    },
+    "bougies": {
+      "titre": "Les six maris",
+      "consigne": "Une bougie par mari. Soufflez celles des maris qu’Odile a tués. Laissez brûler les morts naturelles.",
+      "reussite": "Trois meurtres, trois accidents. Le notaire avait dit six accidents.",
+      "indices": [
+        "Vous ne pouvez pas souffler le mari dont vous connaissez la fin. Racontez-la aux autres.",
+        "Il y a exactement trois maris assassinés."
+      ]
+    },
+    "gardien": {
+      "titre": "Le gardien",
+      "consigne": "Le fantôme de Gaston passe. Il ne voit que ce qui bouge, il n’entend que ce qui rit.",
+      "reussite": "Il est parti. Il cherchait ses dents.",
+      "indices": [
+        "Posez vos coudes sur la table, téléphone à deux mains.",
+        "Ne regardez pas les autres. C’est comme ça qu’on rit."
+      ]
+    },
+    "offrandes": {
+      "titre": "Les offrandes",
+      "consigne": "Odile réclame trois couleurs. Cherchez autour de vous, puis photographiez.",
+      "reussite": "Odile est touchée. Elle trouve ça moche, mais elle est touchée.",
+      "indices": [
+        "Celui qui lit la devinette ne peut pas prendre la photo : il doit la faire deviner.",
+        "Approchez l’objet jusqu’à remplir le cercle. Un vêtement ou une étiquette suffit."
+      ]
+    },
+    "coffre": {
+      "titre": "Le coffre",
+      "consigne": "Un seul téléphone tourne le cadran. Les autres écoutent la serrure et le guident.",
+      "reussite": "Le coffre s’ouvre. Dedans : un dentier, une clé, et une facture de champignons.",
+      "indices": [
+        "Plus la serrure chauffe chez les autres, plus vous êtes près du bon chiffre.",
+        "Au rouge vif, avancez cran par cran avec les flèches."
+      ]
+    },
+    "porte": {
+      "titre": "La dernière porte",
+      "consigne": "Chaque téléphone cache des lettres. Trouvez le mot d’Odile, puis hurlez-le tous ensemble.",
+      "reussite": "La porte cède. Les voisins aussi.",
+      "indices": ["Dites toutes vos lettres à voix haute et notez-les.", "Le mot commence par « {debut} »."]
+    }
+  },
+  "maris": ["Gaston", "Marcel", "Roger", "Lucien", "Fernand", "Edmond"],
+  "tues": [
+    "{nom} a repris deux fois des champignons. Odile, aucune.",
+    "{nom} est tombé dans l’escalier. Trois fois de suite.",
+    "{nom} disait que la soupe avait un goût d’amande. Ce fut sa dernière critique.",
+    "{nom} a glissé sur un savon. Dans le jardin.",
+    "{nom} s’est noyé dans un verre d’eau, tenu par Odile.",
+    "{nom} a eu un accident de chasse. C’est Odile qui chassait.",
+    "{nom} a voulu divorcer. Le mot est resté coincé, avec un noyau d’olive.",
+    "{nom} a pris le grille-pain dans son bain. Odile l’avait branché."
+  ],
+  "naturels": [
+    "{nom} est mort dans son sommeil, à quatre-vingt-douze ans. Odile en a été vexée.",
+    "{nom} a eu une crise cardiaque devant le Tour de France. Odile était au marché.",
+    "{nom} a été emporté par une grippe. Le médecin a signé sans trembler.",
+    "{nom} est mort de rire au mariage de son frère. Quarante témoins.",
+    "{nom} a pris la foudre au golf. Même Odile n’a pas le bras si long.",
+    "{nom} est mort au travail, d’ennui. Les prud’hommes l’ont reconnu.",
+    "{nom} a été renversé par un corbillard. Odile était dans le précédent.",
+    "{nom} a avalé une guêpe au camping. La guêpe a été formellement identifiée."
+  ],
+  "tentations": [
+    "{nom}, votre braguette.",
+    "{nom} retient quelque chose. Tout le monde le sait.",
+    "Pensez au dernier repas de famille.",
+    "{nom} ressemble à Gaston. En moins frais.",
+    "Quelqu’un ici va craquer. Regardez {nom}.",
+    "Imaginez {nom} en maillot de bain, chez le notaire.",
+    "Gaston renifle {nom}. Il hésite.",
+    "Surtout, ne pensez pas à un prout."
+  ],
+  "couleurs": {
+    "rouge": [
+      "La couleur du vin qu’Odile servait aux maris, avant.",
+      "La couleur des yeux de Marcel, le dernier matin."
+    ],
+    "vert": [
+      "La couleur du visage de Lucien après la soupe.",
+      "La couleur de la jalousie, et du champignon à ne pas cueillir."
+    ],
+    "bleu": ["La couleur de Roger quand on l’a sorti de l’étang.", "La couleur du sang de la famille, d’après Odile."],
+    "jaune": ["La couleur des dents de Fernand.", "La couleur du canari. Paix à son âme."]
+  },
+  "mots": [
+    { "mot": "TESTAMENT", "devinette": "Odile le relisait chaque soir en regardant son mari." },
+    { "mot": "HERITAGE", "devinette": "Ce que vous êtes venus chercher. Ne faites pas semblant." },
+    { "mot": "POISON", "devinette": "L’ingrédient secret de la tarte." },
+    { "mot": "CERCUEIL", "devinette": "Odile en prenait six pour le prix de cinq." },
+    { "mot": "VEUVAGE", "devinette": "La vraie profession d’Odile." },
+    { "mot": "ARSENIC", "devinette": "Elle disait que c’était du sucre glace." },
+    { "mot": "FANTOME", "devinette": "Ce que Gaston est devenu. En moins bavard." }
+  ],
+  "refus": {
+    "code": ["Le cadenas ricane.", "Mauvais code. Odile note tout.", "Non. Même Gaston aurait trouvé."],
+    "bougie": [
+      "{mari} était innocent. Toutes les bougies se rallument.",
+      "{mari} est mort tout seul. Un peu de respect : on recommence."
+    ],
+    "couleur": ["Odile a dit : non.", "Raté. Odile n’est pas daltonienne, elle est méchante."],
+    "coffre": ["Clac. Mauvais cran.", "Le coffre vous juge."],
+    "mot": ["« {mot} » ? Odile lève les yeux au ciel.", "La porte ne connaît pas « {mot} »."]
+  },
+  "bouges": {
+    "mouvement": ["{nom} a bougé. Gaston revient.", "{nom} gigote. On recommence."],
+    "bruit": ["{nom} a fait du bruit. Gaston adore ça.", "{nom} a ri. C’était le piège."],
+    "lache": ["{nom} a lâché son téléphone. Gaston aussi, en son temps."]
+  },
+  "gagne": ["Vous êtes libres, riches, et complices.", "Odile est fière. Elle vous attend au septième caveau."],
+  "perdu": [
+    "La cave se referme. Odile a gagné six maris et {n} héritiers.",
+    "Temps écoulé. Le notaire viendra au printemps, pour l’odeur."
+  ]
+}

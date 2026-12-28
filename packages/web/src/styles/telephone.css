@@ -856,3 +856,762 @@
     animation: none !important;
   }
 }
+
+/* ==== La Cave d’Odile : TV ==== */
+.game-host.cv {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(0.5rem, 1.8vh, 1.2rem);
+  width: min(1700px, 94vw);
+  height: 100%;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.cv-haut {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.6rem;
+}
+
+.cv-portes {
+  display: flex;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cv-portes li {
+  display: grid;
+  place-items: center;
+  width: clamp(34px, 6vh, 58px);
+  aspect-ratio: 1 / 1.15;
+  border: 3px solid #120a22;
+  border-radius: 50% 50% 8px 8px / 42% 42% 8px 8px;
+  background: #3a2f66;
+  color: #cfc9ea;
+  font-size: clamp(1rem, 2.8vh, 1.7rem);
+  font-weight: 800;
+}
+
+.cv-portes .is-ici {
+  background: #ffd23f;
+  color: #120a22;
+}
+
+.cv-portes .is-ouverte {
+  background: #1f7a55;
+}
+
+.cv-chrono {
+  margin: 0;
+  min-width: 4.2ch;
+  padding: 0.1rem 1rem;
+  border-radius: 14px;
+  background: rgba(12, 10, 31, 0.8);
+  color: #ffd23f;
+  font-family: var(--display);
+  font-size: clamp(2rem, 7.5vh, 4.4rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.cv-chrono.is-court {
+  background: #ff4f8b;
+  color: #120a22;
+  animation: tl-frappe 1s ease-in-out infinite;
+}
+
+.cv-consigne h2 {
+  font-size: clamp(1.7rem, 5.4vh, 3.4rem);
+}
+
+.cv-consigne p {
+  max-width: 60ch;
+  margin: 0.2rem auto 0;
+  font-size: clamp(1.1rem, 3vh, 1.8rem);
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.cv-scene {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  width: 100%;
+  min-height: 0;
+}
+
+.cv-bas,
+.cv-annonce {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2rem;
+  width: 100%;
+}
+
+.cv-annonce {
+  flex: 1;
+  gap: 2.5rem;
+}
+
+.cv-annonce > div:not(.cv-odile) {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+/* Le portrait d’Odile : un cadre doré, et un teint de fantôme. */
+.cv-odile {
+  position: relative;
+  flex: none;
+  width: clamp(68px, 13vh, 130px);
+  border: 6px solid #ffcf3f;
+  border-radius: 46% 46% 12px 12px;
+  outline: 3px solid #120a22;
+  background: radial-gradient(circle at 50% 35%, #7a4fa3, #2a1240);
+}
+
+.cv-odile svg {
+  overflow: hidden;
+  border-radius: 42% 42% 6px 6px;
+  filter: saturate(0.6) brightness(1.08);
+}
+
+.cv-odile > span {
+  position: absolute;
+  bottom: -14px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0 0.6rem;
+  border: 2px solid #120a22;
+  border-radius: 6px;
+  background: #ffcf3f;
+  color: #120a22;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.cv-odile.is-mal {
+  animation: cv-secoue 0.5s ease both;
+}
+
+@keyframes cv-secoue {
+  25% {
+    transform: rotate(-7deg);
+  }
+
+  60% {
+    transform: rotate(6deg);
+  }
+}
+
+.cv-annonce .cv-odile {
+  width: clamp(150px, 38vh, 380px);
+}
+
+.cv-annonce .cv-odile > span {
+  bottom: -18px;
+  font-size: 1.3rem;
+}
+
+.cv-paroles {
+  display: grid;
+  gap: 0.4rem;
+  min-height: clamp(48px, 9vh, 90px);
+  align-content: center;
+  text-align: left;
+}
+
+.cv-bulle {
+  position: relative;
+  width: fit-content;
+  max-width: 46ch;
+  margin: 0;
+  padding: 0.5rem 1.1rem;
+  border-radius: 18px;
+  background: #eceae3;
+  color: #120a22;
+  font-size: clamp(1.15rem, 3.2vh, 1.9rem);
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.cv-annonce .cv-bulle {
+  font-size: clamp(1.4rem, 4.6vh, 2.8rem);
+}
+
+.cv-indice {
+  margin: 0;
+  padding: 0.35rem 0.9rem;
+  border-radius: 12px;
+  background: rgba(50, 71, 224, 0.55);
+  font-size: clamp(1.05rem, 2.7vh, 1.5rem);
+}
+
+.cv-indice strong {
+  margin-right: 0.4rem;
+  color: #ffd23f;
+}
+
+/* 1. Le noir */
+.cv-mur {
+  position: relative;
+  overflow: hidden;
+  width: min(100%, 104vh);
+  border: 6px solid #120a22;
+  border-radius: 16px;
+  background: #05040c;
+}
+
+.cv-lampe {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+  transition:
+    left 0.28s linear,
+    top 0.28s linear;
+  background:
+    radial-gradient(circle, transparent 0 38%, rgba(5, 4, 12, 0.55) 62%, #05040c 74%),
+    repeating-linear-gradient(0deg, transparent 0 30px, rgba(18, 10, 34, 0.6) 30px 34px),
+    repeating-linear-gradient(90deg, transparent 0 66px, rgba(18, 10, 34, 0.6) 66px 70px), hsl(var(--teinte) 45% 58%);
+  mix-blend-mode: lighten;
+}
+
+.cv-lampe small {
+  position: absolute;
+  bottom: 16%;
+  left: 50%;
+  translate: -50% 0;
+  color: #fff;
+  font-size: clamp(0.9rem, 2vh, 1.2rem);
+  font-weight: 800;
+  text-shadow: 0 1px 3px #000;
+}
+
+.cv-chiffre {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  translate: -50% -50%;
+  color: #120a22;
+  font-family: var(--display);
+  font-size: clamp(2rem, 8vh, 4.8rem);
+  line-height: 0.95;
+}
+
+.cv-chiffre .objet {
+  width: 0.62em;
+  height: 0.62em;
+}
+
+.cv-noir {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: #cfc9ea;
+  font-size: clamp(1.2rem, 3.4vh, 2rem);
+}
+
+/* 2. Les six maris */
+.cv-bougies,
+.cv-cadres,
+.cv-bilan {
+  display: flex;
+  justify-content: center;
+  gap: clamp(0.8rem, 2.6vw, 3rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cv-bougies li {
+  display: grid;
+  justify-items: center;
+  font-size: clamp(1.15rem, 3.2vh, 1.9rem);
+  opacity: 0.7;
+}
+
+.cv-bougies li.is-allumee {
+  opacity: 1;
+}
+
+.cv-bougies svg {
+  height: clamp(120px, 27vh, 300px);
+}
+
+.cv-bougies small {
+  color: #cfc9ea;
+  font-size: 0.8em;
+}
+
+.cv-flamme {
+  fill: #ffcf3f;
+  stroke: #ff7a2f;
+  stroke-width: 5;
+  transform-origin: 40px 60px;
+  animation: cv-flamme 0.9s ease-in-out infinite alternate;
+}
+
+.cv-bougies li:nth-child(even) .cv-flamme {
+  animation-delay: -0.4s;
+}
+
+@keyframes cv-flamme {
+  to {
+    transform: scale(0.88, 1.08) rotate(4deg);
+  }
+}
+
+.cv-fumee {
+  fill: none;
+  stroke: #cfc9ea;
+  stroke-width: 5;
+  stroke-linecap: round;
+  opacity: 0;
+}
+
+.cv-bougies li:not(.is-allumee) .cv-flamme {
+  display: none;
+}
+
+.cv-bougies li:not(.is-allumee) .cv-fumee {
+  opacity: 0.8;
+}
+
+/* 3. Le gardien */
+.cv-gardien {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+  width: 100%;
+}
+
+.cv-fantome {
+  font-size: clamp(6rem, 30vh, 18rem);
+  line-height: 1;
+}
+
+.cv-fantome.is-loin {
+  font-size: clamp(4rem, 18vh, 10rem);
+  opacity: 0.5;
+}
+
+.cv-gardien.is-passe {
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.cv-gardien.is-passe .cv-fantome {
+  animation: cv-ronde 7.5s ease-in-out infinite alternate;
+}
+
+@keyframes cv-ronde {
+  from {
+    transform: translateX(-34vw) rotate(-8deg);
+  }
+
+  to {
+    transform: translateX(34vw) rotate(8deg);
+  }
+}
+
+.cv-tentation {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(1.8rem, 6.4vh, 4rem);
+  animation: tl-frappe 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+/* 4. Les offrandes */
+.cv-cadres li {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+  max-width: 34vh;
+  font-size: clamp(1.1rem, 2.8vh, 1.6rem);
+}
+
+.cv-toile {
+  --teinte: #2a2450;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: clamp(130px, 31vh, 340px);
+  aspect-ratio: 1;
+  border: clamp(9px, 2vh, 18px) solid #ffcf3f;
+  border-radius: 10px;
+  outline: 4px solid #120a22;
+  background: var(--teinte);
+  color: #cfc9ea;
+  font-family: var(--display);
+  font-size: clamp(3rem, 14vh, 8rem);
+}
+
+.cv-toile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+[data-couleur='rouge'] {
+  --couleur: #d9303e;
+}
+
+[data-couleur='vert'] {
+  --couleur: #2f9e57;
+}
+
+[data-couleur='bleu'] {
+  --couleur: #3f6bff;
+}
+
+[data-couleur='jaune'] {
+  --couleur: #ffcf3f;
+}
+
+[data-couleur] .cv-toile {
+  background: var(--couleur);
+}
+
+.cv-cadres.is-album .cv-toile {
+  width: clamp(90px, 20vh, 220px);
+}
+
+/* 5. Le coffre */
+.cv-coffre {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3rem;
+  height: 100%;
+}
+
+.cv-cadran {
+  height: 100%;
+  max-height: 46vh;
+}
+
+.cv-cadran svg {
+  height: 100%;
+  min-height: 190px;
+}
+
+.cv-tourneur {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 0 0 0.6rem;
+  font-size: clamp(1.5rem, 4.6vh, 2.8rem);
+  font-weight: 800;
+}
+
+.cv-crans {
+  display: flex;
+  gap: 0.8rem;
+  margin: 1rem 0 0;
+}
+
+.cv-crans i {
+  width: clamp(28px, 5vh, 50px);
+  aspect-ratio: 1;
+  border: 4px solid #120a22;
+  border-radius: 50%;
+  background: #3a2f66;
+}
+
+.cv-crans .is-ouvert {
+  background: #3ddc84;
+}
+
+/* 6. La dernière porte */
+.cv-porte {
+  display: grid;
+  gap: 1.4rem;
+  justify-items: center;
+}
+
+.cv-mot {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.cv-mot span {
+  display: grid;
+  place-items: center;
+  width: clamp(48px, 11vh, 110px);
+  aspect-ratio: 0.85;
+  border: 4px solid #120a22;
+  border-radius: 12px;
+  background: #3a2f66;
+  color: #120a22;
+  font-family: var(--display);
+  font-size: clamp(2rem, 7.5vh, 4.6rem);
+}
+
+.cv-mot.is-trouve span {
+  background: #ffd23f;
+  animation: tl-frappe 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.cv-bilan {
+  flex-wrap: wrap;
+  font-size: clamp(1.1rem, 3vh, 1.7rem);
+}
+
+.cv-bilan strong {
+  color: #ffd23f;
+  font-size: 1.35em;
+}
+
+/* ==== La Cave d’Odile : téléphone ==== */
+.cv-secret {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border: 3px dashed #ffd23f;
+  border-radius: 16px;
+  background: rgba(12, 10, 31, 0.6);
+  text-align: left;
+}
+
+.cv-secret > small {
+  color: #ffd23f;
+  font-weight: 800;
+}
+
+.cv-secret p {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.cv-secret p.muted {
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.cv-pad {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 2.2;
+  border: 3px solid #4a4290;
+  border-radius: 16px;
+  background: #05040c;
+  touch-action: none;
+}
+
+.cv-pad i {
+  position: absolute;
+  width: 34%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+  background: radial-gradient(circle, #ffe9a3, rgba(255, 210, 63, 0) 70%);
+}
+
+.cv-pad span {
+  position: absolute;
+  inset: auto 0 0.4rem;
+  color: #eceae3;
+  font-size: 0.95rem;
+  pointer-events: none;
+}
+
+.cv-saisie {
+  display: flex;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.cv-saisie input {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  font-size: 1.5rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.cv-choix {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+  width: 100%;
+}
+
+.cv-choix button {
+  display: grid;
+  min-height: 76px;
+  place-items: center;
+  align-content: center;
+  border: 3px solid #120a22;
+  border-radius: 16px;
+  background: var(--couleur, #eceae3);
+  color: #120a22;
+  font: inherit;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.cv-choix button small {
+  font-size: 0.75em;
+  font-weight: 400;
+}
+
+.cv-choix button:disabled {
+  opacity: 0.45;
+}
+
+.cv-jauge {
+  overflow: hidden;
+  width: 100%;
+  height: 26px;
+  border-radius: 999px;
+  background: rgba(236, 234, 227, 0.16);
+}
+
+.cv-jauge i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #7fd6ff, #ff4f8b);
+  transform-origin: left;
+}
+
+.cv-doigt {
+  width: min(70vw, 280px);
+  aspect-ratio: 1;
+  border: 6px solid #120a22;
+  border-radius: 50%;
+  background: #ff4f8b;
+  color: #120a22;
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 800;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cv-chut {
+  margin-block: 22vh 0;
+}
+
+.cv-viseur {
+  position: relative;
+  overflow: hidden;
+  width: min(100%, 30vh);
+  aspect-ratio: 1;
+  border: 8px solid var(--couleur, #4a4290);
+  border-radius: 24px;
+}
+
+.cv-viseur video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cv-viseur i {
+  position: absolute;
+  inset: 30%;
+  border: 4px dashed #fff;
+  border-radius: 50%;
+}
+
+.cv-nombre {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 6rem;
+  line-height: 1;
+  color: #ffd23f;
+}
+
+.cv-fleches {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.cv-chaleur {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 40vh;
+  border: 4px solid #120a22;
+  border-radius: 28px;
+  background: #7fd6ff;
+  color: #120a22;
+  font-family: var(--display);
+  font-size: 2.6rem;
+}
+
+.cv-chaleur[data-chaleur='1'] {
+  background: #b7dcf0;
+}
+
+.cv-chaleur[data-chaleur='2'] {
+  background: #ffd23f;
+}
+
+.cv-chaleur[data-chaleur='3'] {
+  background: #ff8b3d;
+}
+
+.cv-chaleur[data-chaleur='4'] {
+  background: #ff5a4f;
+}
+
+.cv-secret .cv-lettres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.cv-lettres span {
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  aspect-ratio: 0.85;
+  border-radius: 12px;
+  background: #eceae3;
+  color: #120a22;
+  font-family: var(--display);
+  font-size: 2.2rem;
+}
+
+.cv-hurle {
+  color: #ffd23f;
+}
+
+.player-game.tl-phone .cv-hurle {
+  font-family: var(--display);
+  font-size: 2.6rem;
+}
+
+.cv-demande {
+  margin-top: 0.4rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cv-flamme,
+  .cv-chrono.is-court,
+  .cv-gardien.is-passe .cv-fantome {
+    animation: none;
+  }
+}

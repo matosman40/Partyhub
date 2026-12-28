@@ -228,6 +228,15 @@ export const GAME_LOGOS: Record<string, LogoSpec> = {
     mark: 'arrows',
     tilt: 5,
   },
+  'cave-odile': {
+    lines: ['La Cave', 'd’Odile'],
+    fill: '#FFD23F',
+    edge: '#FF4F8B',
+    ink: '#14122E',
+    sky: ['#1B1A4B', '#14122E'],
+    mark: 'crown',
+    tilt: -4,
+  },
   'mort-de-rire': {
     lines: ['Mort', 'de rire'],
     fill: '#ECEAE3',
