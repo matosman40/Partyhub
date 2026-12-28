@@ -34,6 +34,14 @@ export function DoublageSettingsForm({ settings, disabled, onChange }: SettingsP
         disabled={disabled}
         onChange={regle('styles')}
       />
+      <ReglageBoutons
+        id="db-fond"
+        label="Musique sous les voix"
+        value={settings.fond}
+        options={OUI_NON}
+        disabled={disabled}
+        onChange={regle('fond')}
+      />
     </div>
   );
 }

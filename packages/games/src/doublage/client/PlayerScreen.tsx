@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useWakeLock, vibrate } from '../../client/device.js';
 import { canUseMedia, readMediaPrefs, requestMicrophone } from '../../client/media.js';
 import type { PlayerViewProps } from '../../client/types.js';
-import { FinalScreen, WaitingScreen } from '../../client/ui.js';
+import { Avatar, FinalScreen, WaitingScreen } from '../../client/ui.js';
 import { TEXTE_MAX } from '../module.js';
 import type { Role } from '../scenes.js';
 import { useImages, usePosition } from './horloge.js';
 import { repliqueA, type DoublagePrivate, type DoublagePublic, type Extrait } from './types.js';
-import { enregistrer, type Prise } from './voix.js';
+import { ecouterNiveau, enregistrer, type Prise } from './voix.js';
 
 type Send = PlayerViewProps['send'];
 
@@ -29,6 +29,7 @@ export function DoublagePlayer({ publicState, playerState, now, send }: PlayerVi
 
   if (!pub || !me) return null;
   if (pub.phase === 'ready') return <WaitingScreen title="Bientôt le clap" text="Échauffez votre voix." />;
+  if (pub.phase === 'prix') return <WaitingScreen title="Et le gagnant est…" text="Remise des prix à la TV." />;
   if (pub.phase === 'final' || !pub.scene) return <FinalScreen points={me.points} rank={me.rank} />;
   const { scene } = pub;
 
@@ -43,6 +44,7 @@ export function DoublagePlayer({ publicState, playerState, now, send }: PlayerVi
         style={pub.style}
         pret={me.pret}
         send={send}
+        micro={micro}
         garder={(flux) => {
           liberer();
           micro.current = flux;
@@ -94,6 +96,7 @@ function Loge({
   style,
   pret,
   send,
+  micro,
   garder,
 }: {
   scene: Extrait;
@@ -101,6 +104,7 @@ function Loge({
   style: string;
   pret: boolean;
   send: Send;
+  micro: { current: MediaStream | null };
   garder: (flux: MediaStream) => void;
 }) {
   const [textes, setTextes] = useState<Record<number, string>>({});
@@ -139,6 +143,7 @@ function Loge({
         </p>
         <h2>En place !</h2>
         <p>Tenez le téléphone près de la bouche. L’écran prend votre couleur quand c’est à vous.</p>
+        <Niveau micro={micro} />
         {style && <p className="tl-secret">{style}</p>}
       </section>
     );
@@ -155,7 +160,7 @@ function Loge({
               <label>
                 <span>Vous · {Math.max(1, Math.round((r.fin - r.debut) / 1000))} s</span>
                 <textarea
-                  rows={2}
+                  rows={(textes[i] ?? r.texte).length > 62 ? 4 : 2}
                   maxLength={TEXTE_MAX}
                   value={textes[i] ?? r.texte}
                   placeholder="Improvisez…"
@@ -183,6 +188,36 @@ function Loge({
         </p>
       )}
     </section>
+  );
+}
+
+/** Essai du micro, avant la prise : on voit tout de suite si la voix passe. */
+function Niveau({ micro }: { micro: { current: MediaStream | null } }) {
+  const barre = useRef<HTMLSpanElement | null>(null);
+  const [entendu, setEntendu] = useState<'attente' | 'oui' | 'non'>('attente');
+  const flux = micro.current;
+  useEffect(() => {
+    if (!flux) return;
+    const depuis = performance.now();
+    return ecouterNiveau(flux, (n) => {
+      if (barre.current) barre.current.style.transform = `scaleX(${n.toFixed(2)})`;
+      setEntendu((e) => (e === 'oui' || n > 0.12 ? 'oui' : performance.now() - depuis > 5000 ? 'non' : e));
+    });
+  }, [flux]);
+  if (!flux) return <p className="notice">Sans micro : votre voix ne sera pas dans le film.</p>;
+  return (
+    <div className="db-niveau">
+      <span className="db-jauge" aria-hidden="true">
+        <span ref={barre} />
+      </span>
+      <p role="status">
+        {entendu === 'oui'
+          ? 'Micro branché : on vous entend.'
+          : entendu === 'non'
+            ? 'On n’entend rien. Parlez plus fort, ou vérifiez le micro du téléphone.'
+            : 'Dites quelque chose pour tester le micro.'}
+      </p>
+    </div>
   );
 }
 
@@ -305,7 +340,10 @@ function Prompteur({
 
 function Vote({ scene, me, send }: { scene: Extrait; me: DoublagePrivate; send: Send }) {
   const [error, setError] = useState<string | null>(null);
-  const autres = scene.roles.filter((r) => r.role !== me.role).map((r) => r.name);
+  const [voix, setVoix] = useState<Role | null>(null);
+  const [busy, setBusy] = useState(false);
+  const autres = scene.roles.filter((r) => r.role !== me.role);
+  const juge = me.role === null;
   if (me.note !== null) {
     return (
       <section className="player-game fade-in tl-phone">
@@ -313,23 +351,45 @@ function Vote({ scene, me, send }: { scene: Extrait; me: DoublagePrivate; send: 
           🏆
         </p>
         <h2>{'⭐'.repeat(me.note)}</h2>
-        <p>Note enregistrée.</p>
+        <p>Vote enregistré.</p>
       </section>
     );
   }
   const mots = ['Rendez l’argent', 'Bof', 'Ça se regarde', 'Très drôle', 'La palme !'];
   return (
     <section className="player-game fade-in tl-phone">
-      <h2>Notez {autres.join(' et ')}</h2>
+      {juge && (
+        <>
+          <h2>La meilleure voix ?</h2>
+          <div className="db-choix" role="group" aria-label="La meilleure voix">
+            {autres.map((r) => (
+              <button
+                key={r.role}
+                type="button"
+                className={`btn is-${r.role}`}
+                aria-pressed={voix === r.role}
+                onClick={() => setVoix(r.role)}
+              >
+                <Avatar name={r.name} size="lg" />
+                {r.name}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <h2>{juge ? 'Et la scène ?' : `Notez ${autres.map((r) => r.name).join(' et ')}`}</h2>
       <div className="db-votes">
         {mots.map((mot, i) => (
           <button
             key={mot}
             type="button"
             className="btn"
+            disabled={busy || (juge && !voix)}
             onClick={() => {
               setError(null);
-              void send('note', { etoiles: i + 1 }).then((r) => {
+              setBusy(true);
+              void send('note', { etoiles: i + 1, ...(juge && voix ? { voix } : {}) }).then((r) => {
+                setBusy(false);
                 if (!r.ok) setError(r.error ?? 'Refusé');
               });
             }}

@@ -26,6 +26,7 @@ export function DoublageHost({ publicState, hostState, now, onAction }: HostView
   }, [phase]);
 
   if (!pub) return null;
+  if (pub.phase === 'prix' && pub.palmares) return <Prix palmares={pub.palmares} />;
   if (pub.phase === 'final') {
     if (!pub.panne) return <FinalHost ranking={pub.ranking} />;
     return (
@@ -54,6 +55,7 @@ export function DoublageHost({ publicState, hostState, now, onAction }: HostView
           scene={scene}
           video={pub.video}
           voix={(hostState?.voix ?? null) as Voix | null}
+          fond={pub.fond}
           charge={pub.charge}
           endsAt={pub.endsAt}
           now={now}
@@ -98,6 +100,7 @@ export function DoublageHost({ publicState, hostState, now, onAction }: HostView
                   <p key={r.role} className={`db-role is-${r.role}`}>
                     <Avatar name={r.name} size="lg" />
                     <strong>{r.name}</strong>
+                    {pub.meilleureVoix === r.id && <span className="db-prix">🎙️ Meilleure voix</span>}
                     <span className="db-note">{note === undefined ? 'Pas de note' : `⭐ ${etoiles(note)}`}</span>
                   </p>
                 );
@@ -119,7 +122,50 @@ export function DoublageHost({ publicState, hostState, now, onAction }: HostView
           </p>
         </div>
       ) : (
-        CONSIGNES[pub.phase] && <p className="db-pied tl-grand">{CONSIGNES[pub.phase]}</p>
+        CONSIGNES[pub.phase] && (
+          <p className="db-pied tl-grand" role="status">
+            {pub.voix.some((v) => v.recue)
+              ? pub.voix.map((v) => `${v.name} : ${v.recue ? 'voix reçue ✔' : 'voix en route…'}`).join(' · ')
+              : CONSIGNES[pub.phase]}
+          </p>
+        )
+      )}
+    </section>
+  );
+}
+
+/** Remise des prix : une ligne par scène, puis le meilleur doublage de la soirée. */
+function Prix({ palmares }: { palmares: NonNullable<DoublagePublic['palmares']> }) {
+  const { scenes, vedettes } = palmares;
+  useEffect(() => play('applaudir'), []);
+  return (
+    <section className="game-host tl db is-prix">
+      <p className="tl-etape">🎬 La remise des prix</p>
+      <ol className="db-palmares">
+        {scenes.map((s, i) => (
+          <li key={i} style={{ animationDelay: `${0.4 + i * 0.7}s` }}>
+            <span>{s.titre}</span>
+            {s.gagnant ? (
+              <strong>
+                <Avatar name={s.gagnant} /> {s.gagnant}
+              </strong>
+            ) : (
+              <em>Égalité entre {s.autre}</em>
+            )}
+          </li>
+        ))}
+      </ol>
+      {vedettes.length > 0 && (
+        <div className="db-vedette" style={{ animationDelay: `${1 + scenes.length * 0.7}s` }}>
+          <p>Prix du meilleur doublage</p>
+          <div className="db-duo">
+            {vedettes.map((v) => (
+              <h2 key={v.name} className="tl-titre">
+                <Avatar name={v.name} size="lg" /> {v.name}
+              </h2>
+            ))}
+          </div>
+        </div>
       )}
     </section>
   );

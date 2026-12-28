@@ -67,6 +67,9 @@ jobs:
       - name: Ouvrir une vraie adresse à distance (dépend de Cloudflare, n'arrête pas la vérification)
         continue-on-error: true
         run: docker run --rm -v "$PWD/scripts/tunnel-check.mjs:/app/tunnel-check.mjs:ro" partyhub:ci node tunnel-check.mjs
+      - name: Films du Doublage sauvage sur Wikimedia Commons (dépend d'internet, n'arrête pas la vérification)
+        continue-on-error: true
+        run: docker run --rm -v "$PWD/scripts/doublage-check.mjs:/app/scripts/doublage-check.mjs:ro" partyhub:ci node scripts/doublage-check.mjs
 
   navigation:
     name: Navigation sur plusieurs tailles d'écran

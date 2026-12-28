@@ -4,6 +4,20 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.31.0] - 2026-12-28
+
+### Ajouté
+
+- Doublage sauvage : des centaines d’extraits différents. PartyHub découpe lui-même sept films libres de droits d’après leurs sous-titres, et souffle des répliques à la bonne longueur. Une scène sur deux reste écrite à la main, et ce qui est déjà sorti passe en dernier.
+- Doublage sauvage : une musique d’ambiance sous les voix au rejeu, différente à chaque scène (dix ambiances). Réglage pour s’en passer.
+- Doublage sauvage : le public désigne la meilleure voix de chaque scène, et le prix du meilleur doublage est remis à la fin.
+- Doublage sauvage : essai du micro avant la prise, et confirmation à la TV que chaque voix est bien arrivée.
+- Doublage sauvage : quatre styles de jeu coquins, avec leur musique.
+
+### Modifié
+
+- Doublage sauvage : les duos changent d’une scène à l’autre.
+
 ## [0.30.0] - 2026-12-28
 
 ### Ajouté

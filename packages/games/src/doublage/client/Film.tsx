@@ -5,13 +5,15 @@ import type { DoublagePhase } from '../module.js';
 import { Bande } from './Bande.js';
 import { useImages, usePosition } from './horloge.js';
 import { repliqueA, type Extrait, type Video, type Voix } from './types.js';
-import { jouerVoix, type PisteVoix } from './voix.js';
+import { jouerFond, jouerVoix, lireFond, type PisteVoix } from './voix.js';
 
 interface FilmProps {
   phase: DoublagePhase;
   scene: Extrait;
   video: Video;
   voix: Voix | null;
+  /** Musique d’ambiance du rejeu, ou vide. */
+  fond: string;
   charge: boolean;
   endsAt: number;
   now: number;
@@ -25,7 +27,7 @@ const DERIVE_S = 0.3;
  * Le film sur l’écran principal. La même vidéo sert à la projection, au doublage et au rejeu : elle est déjà en mémoire
  * quand les comédiens parlent, et rien ne se recharge entre deux passages.
  */
-export function Film({ phase, scene, video, voix, charge, endsAt, now, onAction }: FilmProps) {
+export function Film({ phase, scene, video, voix, fond, charge, endsAt, now, onAction }: FilmProps) {
   const el = useRef<HTMLVideoElement | null>(null);
   const cadre = useRef<HTMLDivElement | null>(null);
   const compte = useRef<HTMLParagraphElement | null>(null);
@@ -134,14 +136,20 @@ export function Film({ phase, scene, video, voix, charge, endsAt, now, onAction 
           // Voix illisible : l’autre passe quand même.
         }
       }
+      const musique = fond && sortie ? await lireFond(sortie.context, fond) : null;
       if (arrete) return;
       v.muted = true;
       v.currentTime = video.debut;
       v.addEventListener(
         'playing',
         () => {
-          if (!arrete && sortie)
-            couper = jouerVoix(sortie.context, sortie.output, pistes, Math.max(0, v.currentTime - video.debut));
+          if (arrete || !sortie) return;
+          const finVoix = jouerVoix(sortie.context, sortie.output, pistes, Math.max(0, v.currentTime - video.debut));
+          const finFond = musique ? jouerFond(sortie.context, sortie.output, musique) : null;
+          couper = () => {
+            finVoix();
+            finFond?.();
+          };
         },
         { once: true },
       );
