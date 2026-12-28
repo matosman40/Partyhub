@@ -2033,3 +2033,114 @@
   min-height: 3.4rem;
   font-size: 1.15rem;
 }
+
+.db-choix {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem;
+  width: 100%;
+  --db-a: #ff4f8b;
+  --db-b: #35c9ff;
+}
+
+.db-choix .btn {
+  --db-c: var(--db-a);
+  flex-direction: column;
+  gap: 0.4rem;
+  min-height: 7rem;
+  border: 3px solid var(--db-c);
+  font-size: 1.15rem;
+}
+
+.db-choix .btn.is-B {
+  --db-c: var(--db-b);
+}
+
+.db-choix .btn[aria-pressed='true'] {
+  background: var(--db-c);
+  color: #14122e;
+}
+
+.db-niveau {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.db-niveau .db-jauge {
+  background: rgba(236, 234, 227, 0.2);
+  visibility: visible;
+}
+
+.db-niveau .db-jauge span {
+  background: var(--db-c);
+  transform: scaleX(0);
+}
+
+.db-niveau p {
+  margin: 0;
+}
+
+.db-role .db-prix {
+  padding: 0.2rem 0.9rem;
+  border-radius: 999px;
+  background: #ffd23f;
+  color: #14122e;
+  font-size: 0.85em;
+  font-weight: 800;
+}
+
+.game-host.db.is-prix {
+  justify-content: center;
+}
+
+.db-palmares {
+  display: grid;
+  gap: 0.5rem;
+  width: min(100%, 52rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.db-palmares li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.4rem 1.1rem;
+  border-radius: 12px;
+  background: rgba(12, 10, 31, 0.82);
+  font-size: clamp(1.05rem, 2.7vh, 1.6rem);
+  text-align: left;
+  animation: db-monte 0.45s ease both;
+}
+
+.db-palmares strong {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #ffd23f;
+}
+
+.db-vedette {
+  animation: db-monte 0.6s ease both;
+}
+
+.db-vedette > p {
+  margin: 0 0 0.4rem;
+  font-size: clamp(1.2rem, 3.4vh, 2rem);
+}
+
+.db-vedette .tl-titre {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+@keyframes db-monte {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}

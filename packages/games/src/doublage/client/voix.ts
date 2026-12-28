@@ -138,3 +138,52 @@ function gainDe(son: AudioBuffer): number {
   for (let i = 0; i < data.length; i += 7) max = Math.max(max, Math.abs(data[i]!));
   return Math.min(8, 1.1 / max);
 }
+
+const VOLUME_FOND = 0.22;
+
+/** Musique d’ambiance fournie avec PartyHub. Injoignable, le film passe sans elle. */
+export async function lireFond(ctx: AudioContext, nom: string): Promise<AudioBuffer | null> {
+  try {
+    const res = await fetch(`/sons/ambiance-${encodeURIComponent(nom)}.mp3`);
+    return res.ok ? await ctx.decodeAudioData(await res.arrayBuffer()) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Joue la musique en boucle, sous les voix. Renvoie de quoi la fondre. */
+export function jouerFond(ctx: AudioContext, sortie: AudioNode, son: AudioBuffer): () => void {
+  const source = ctx.createBufferSource();
+  source.buffer = son;
+  source.loop = true;
+  const volume = ctx.createGain();
+  volume.gain.value = VOLUME_FOND;
+  source.connect(volume).connect(sortie);
+  source.start();
+  return () => {
+    volume.gain.setTargetAtTime(0, ctx.currentTime, 0.25);
+    source.stop(ctx.currentTime + 1.2);
+  };
+}
+
+/** Suit le volume d’un micro ouvert, de 0 à 1 : pour dire au joueur qu’on l’entend bien. */
+export function ecouterNiveau(flux: MediaStream, dire: (niveau: number) => void): () => void {
+  const Ctor =
+    window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+  const ctx = new Ctor();
+  void ctx.resume();
+  const analyse = ctx.createAnalyser();
+  analyse.fftSize = 1024;
+  ctx.createMediaStreamSource(flux).connect(analyse);
+  const data = new Float32Array(analyse.fftSize);
+  const id = window.setInterval(() => {
+    analyse.getFloatTimeDomainData(data);
+    let max = 0;
+    for (const x of data) max = Math.max(max, Math.abs(x));
+    dire(Math.min(1, max * 2.5));
+  }, 80);
+  return () => {
+    window.clearInterval(id);
+    void ctx.close();
+  };
+}

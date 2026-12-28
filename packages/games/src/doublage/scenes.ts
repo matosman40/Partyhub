@@ -4,6 +4,8 @@
  * elles ne traduisent pas le film.
  */
 
+import type { FilmId } from './films.js';
+
 export type Role = 'A' | 'B';
 
 /** Une réplique : qui parle, de quand à quand (en secondes depuis le début du film), et le texte soufflé. */
@@ -18,22 +20,6 @@ export interface Scene {
   fin: number;
   repliques: readonly Replique[];
 }
-
-const COMMONS = 'https://upload.wikimedia.org/wikipedia/commons/transcoded';
-
-export const FILMS = {
-  boutique: {
-    titre: 'La Petite Boutique des horreurs',
-    annee: 1960,
-    url: `${COMMONS}/2/20/The_Little_Shop_of_Horrors_%281960%29_by_Roger_Corman.webm/The_Little_Shop_of_Horrors_%281960%29_by_Roger_Corman.webm.480p.vp9.webm`,
-  },
-  morts: {
-    titre: 'La Nuit des morts-vivants',
-    annee: 1968,
-    url: `${COMMONS}/2/24/Night_of_the_Living_Dead_%281968%29.webm/Night_of_the_Living_Dead_%281968%29.webm.480p.vp9.webm`,
-  },
-} as const;
-export type FilmId = keyof typeof FILMS;
 
 export const SCENES: readonly Scene[] = [
   {
@@ -490,7 +476,7 @@ export const SCENES: readonly Scene[] = [
   },
 ];
 
-/** Façon de jouer imposée aux deux comédiens. */
+/** Façon de jouer imposée aux deux comédiens. Certaines appellent leur propre musique : voir FOND_DU_STYLE. */
 export const STYLES: readonly string[] = [
   'Comme un GPS qui vient de divorcer',
   'En chuchotant, comme dans un documentaire animalier',
@@ -514,12 +500,22 @@ export const STYLES: readonly string[] = [
   'Avec un faux accent anglais',
   'Comme une dispute dans une voiture sans climatisation',
   'Comme un méchant de dessin animé',
+  'Comme dans un film érotique de 1975, moustache comprise',
+  'Façon téléphone rose, en toute fin de service',
+  'Comme deux amants cachés dans un placard',
+  'Avec des soupirs très, très exagérés',
 ];
-
-export function scene(id: string): Scene | undefined {
-  return SCENES.find((s) => s.id === id);
-}
 
 export function dureeMs(s: Scene): number {
   return Math.round((s.fin - s.debut) * 1000);
 }
+
+/** Un film coquin sans son slow n’en est pas un. */
+export const FOND_DU_STYLE: Readonly<Record<string, string>> = {
+  'Comme dans un film érotique de 1975, moustache comprise': 'slow',
+  'Façon téléphone rose, en toute fin de service': 'slow',
+  'Avec des soupirs très, très exagérés': 'slow',
+  'Comme deux amants cachés dans un placard': 'suspense',
+  'Très, très amoureux': 'melo',
+  'Façon messe de minuit': 'orgue',
+};
