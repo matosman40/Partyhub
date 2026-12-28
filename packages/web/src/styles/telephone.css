@@ -1649,6 +1649,14 @@
   --db-c: var(--db-b);
 }
 
+:is(.db .is-C, .db-tel.is-C, .db-prompteur.is-C, .db-choix .is-C) {
+  --db-c: #7be495;
+}
+
+:is(.db .is-D, .db-tel.is-D, .db-prompteur.is-D, .db-choix .is-D) {
+  --db-c: #ffa53a;
+}
+
 .db-tete {
   display: flex;
   flex-wrap: wrap;
@@ -1694,6 +1702,35 @@
   border-color: var(--db-b);
 }
 
+.db-cadre[data-parle='C'] {
+  border-color: #7be495;
+}
+
+.db-cadre[data-parle='D'] {
+  border-color: #ffa53a;
+}
+
+/* Trois ou quatre voix : autant de lignes, donc un film un peu moins haut. */
+.voix-3 .db-cadre {
+  height: min(47vh, 46cqw);
+}
+
+.voix-4 .db-cadre {
+  height: min(42vh, 44cqw);
+}
+
+.voix-3 .db-ligne {
+  height: clamp(3rem, 8.6vh, 5.4rem);
+}
+
+.voix-4 .db-ligne {
+  height: clamp(2.7rem, 7.4vh, 4.8rem);
+}
+
+:is(.voix-3, .voix-4) .db-duo {
+  gap: clamp(1rem, 4cqw, 4rem);
+}
+
 .db-cadre video {
   display: block;
   width: 100%;
@@ -1703,6 +1740,11 @@
 
 .db-cadre:is(.is-casting, .is-vote, .is-bilan) {
   visibility: hidden;
+}
+
+/* Ces écrans n’ont pas de bande : leur contenu prend la place. */
+.db .db-cadre:is(.is-casting, .is-vote, .is-bilan) {
+  height: 62vh;
 }
 
 .db-compte {
@@ -1750,6 +1792,7 @@
 .db-ligne {
   display: grid;
   grid-template-columns: var(--qui) 1fr;
+  grid-template-rows: minmax(0, 1fr);
   height: clamp(3.6rem, 11vh, 6.4rem);
   overflow: hidden;
   border-radius: 12px;
@@ -1781,6 +1824,18 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.db-qui strong,
+.db-qui small {
+  line-height: 1.15;
+}
+
+/* Lignes basses : le portrait suit la hauteur de la ligne. */
+:is(.voix-3, .voix-4) .db-qui .avatar {
+  width: auto;
+  height: 84%;
+  aspect-ratio: 1;
 }
 
 .db-qui strong {
@@ -1850,14 +1905,15 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(0.8rem, 2.6vh, 1.6rem);
+  gap: clamp(0.5rem, 2vh, 1.6rem);
 }
 
 .db-film {
   margin: 0;
   font-family: var(--display);
-  font-size: clamp(1.8rem, 6vh, 3.6rem);
+  font-size: clamp(1.6rem, 5vh, 3.2rem);
   line-height: 1.1;
+  text-align: center;
   color: #ffd23f;
 }
 
@@ -2043,8 +2099,11 @@
   --db-b: #35c9ff;
 }
 
-.db-choix .btn {
+.db-choix .btn.is-A {
   --db-c: var(--db-a);
+}
+
+.db-choix .btn {
   flex-direction: column;
   gap: 0.4rem;
   min-height: 7rem;

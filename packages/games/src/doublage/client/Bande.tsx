@@ -1,7 +1,7 @@
 import { useRef, type CSSProperties } from 'react';
 import { Avatar } from '../../client/ui.js';
 import { useImages } from './horloge.js';
-import { repliqueA, type Extrait } from './types.js';
+import { repliqueA, type Extrait, insecable } from './types.js';
 
 /** Largeur d’une seconde de bande, en centièmes de l’écran. */
 const SECONDE = 11;
@@ -28,6 +28,8 @@ export function Bande({ scene, position, actif }: { scene: Extrait; position: ()
       bloc.classList.toggle('is-parle', bloc.dataset.n === String(i));
     }
   });
+  // Plus il y a de lignes, plus elles sont basses.
+  const plafond = scene.roles.length > 3 ? 1.4 : scene.roles.length > 2 ? 1.6 : 2.1;
   return (
     <div className="db-bande" ref={racine} style={{ '--s': `${SECONDE}cqw`, '--p': '0' } as CSSProperties}>
       {scene.roles.map((r) => (
@@ -45,7 +47,10 @@ export function Bande({ scene, position, actif }: { scene: Extrait; position: ()
                 if (q.role !== r.role) return null;
                 const large = ((q.fin - q.debut) / 1000) * SECONDE;
                 // Deux lignes de texte au plus : la taille s’adapte à la durée de la réplique.
-                const taille = Math.min(2.1, Math.max(1.05, (large * 2) / (Math.max(8, q.texte.length + 6) * 0.58)));
+                const taille = Math.min(
+                  plafond,
+                  Math.max(1.05, (large * 2) / (Math.max(8, q.texte.length + 6) * 0.58)),
+                );
                 return (
                   <span
                     key={n}
@@ -59,7 +64,7 @@ export function Bande({ scene, position, actif }: { scene: Extrait; position: ()
                       } as CSSProperties
                     }
                   >
-                    {q.texte || '…'}
+                    {insecable(q.texte) || '…'}
                   </span>
                 );
               })}

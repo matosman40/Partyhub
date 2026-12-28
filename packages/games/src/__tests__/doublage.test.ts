@@ -1,14 +1,32 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { GameContext, PlayerRef } from '@partyhub/shared';
 import { forgetDrawn } from '../common/deck.js';
-import { doublage, ELAN_MS, POINTS_ETOILE, POINTS_VOIX, TEXTE_MAX, VOIX_MAX_CHARS } from '../doublage/module.js';
-import { BANQUE, decouper, lireSrt, paroles, souffler } from '../doublage/decoupe.js';
+import {
+  doublage,
+  ELAN_MS,
+  POINTS_ETOILE,
+  POINTS_VOIX,
+  scenesParlees,
+  TEXTE_MAX,
+  TOUTES,
+  VOIX_MAX_CHARS,
+} from '../doublage/module.js';
+import {
+  attribuer,
+  BANQUE,
+  decouper,
+  demandeVoix,
+  lignesDites,
+  lireSrt,
+  paroles,
+  souffler,
+} from '../doublage/decoupe.js';
 import { FILMS, FONDS } from '../doublage/films.js';
-import { dureeMs, FOND_DU_STYLE, SCENES, STYLES } from '../doublage/scenes.js';
+import { dureeMs, FOND_DU_STYLE, rolesDe, STYLES, type Scene } from '../doublage/scenes.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { repliqueA } from '../doublage/client/types.js';
-import { wav8 } from '../doublage/client/voix.js';
+import { trouverVoix, wav8 } from '../doublage/client/voix.js';
 
 const SON = 'data:audio/webm;codecs=opus;base64,AAAA';
 
@@ -71,6 +89,25 @@ function bench(n: number, settings: object = {}) {
     wait,
     jusqua,
     prise,
+    /** Impose une scène à `n` voix, jouée par les premiers joueurs. */
+    forcer: (n: number) => {
+      const choisie = TOUTES.find((x) => rolesDe(x).length === n)!;
+      const roles = Object.fromEntries(rolesDe(choisie).map((r, i) => [r, `p${i}`]));
+      s = { ...s, scene: choisie, roles, textes: choisie.repliques.map((r) => r[3]) };
+    },
+    imposer: (choisie: Scene) => {
+      const roles = Object.fromEntries(rolesDe(choisie).map((r, i) => [r, `p${i}`]));
+      s = { ...s, scene: choisie, roles, textes: choisie.repliques.map((r) => r[3]) };
+    },
+    /** Les deux autres joueurs prennent les rôles. */
+    permuter: () => {
+      s = { ...s, roles: { A: 'p2', B: 'p3' } };
+    },
+    /** Tout le monde a joué : la prochaine scène n’aura pas lieu. */
+    finir: () => {
+      s = { ...s, phase: 'bilan', joues: Object.fromEntries(players.map((p) => [p.id, 9])) };
+      s = doublage.nextRound!(s, ctx);
+    },
     recevoir: (scenes: unknown) => {
       s = doublage.completeJob!(s, s.filmsJob!, { ok: true, value: scenes }, ctx);
     },
@@ -88,9 +125,11 @@ beforeEach(forgetDrawn);
 
 describe('Scènes à doubler', () => {
   it('chaque scène a deux voix, des répliques dans l’ordre et un texte tenable', () => {
-    expect(new Set(SCENES.map((s) => s.id)).size).toBe(SCENES.length);
-    for (const s of SCENES) {
-      expect(new Set(s.repliques.map((r) => r[0])), s.id).toEqual(new Set(['A', 'B']));
+    expect(new Set(TOUTES.map((s) => s.id)).size).toBe(TOUTES.length);
+    for (const s of TOUTES) {
+      expect([...new Set(s.repliques.map((r) => r[0]))].sort(), s.id).toEqual(rolesDe(s));
+      expect(rolesDe(s).length).toBeGreaterThanOrEqual(2);
+      expect(rolesDe(s)[0]).toBe('A');
       expect(dureeMs(s), s.id).toBeLessThanOrEqual(28_500);
       expect(s.repliques.length, s.id).toBeLessThanOrEqual(12);
       let avant = s.debut;
@@ -98,7 +137,8 @@ describe('Scènes à doubler', () => {
         expect(debut, `${s.id} ${texte}`).toBeGreaterThanOrEqual(avant);
         expect(fin).toBeGreaterThan(debut);
         // Au-delà de dix-neuf caractères par seconde, personne ne suit.
-        expect(texte.length / (fin - debut), `${s.id} « ${texte} »`).toBeLessThanOrEqual(19);
+        if (!s.muette) expect(texte.length / (fin - debut), `${s.id} « ${texte} »`).toBeLessThanOrEqual(19);
+        expect(fin - debut, `${s.id} ${debut}`).toBeGreaterThanOrEqual(0.7);
         expect(texte.length).toBeLessThanOrEqual(TEXTE_MAX);
         expect(texte, texte).not.toContain("'");
         avant = fin;
@@ -114,6 +154,7 @@ describe('Scènes à doubler', () => {
 describe('Doublage sauvage', () => {
   it('attend que la TV ait chargé le film, puis enchaîne projection, loge et prise', () => {
     const b = bench(4);
+    b.forcer(2);
     expect(b.s.phase).toBe('casting');
     b.wait(12_000);
     expect(b.s.phase).toBe('casting');
@@ -134,6 +175,7 @@ describe('Doublage sauvage', () => {
 
   it('rejoue la scène avec les voix, sans les envoyer aux téléphones, puis note', () => {
     const b = bench(4);
+    b.forcer(2);
     b.prise();
     b.jusqua('doublage');
     b.wait(b.s.dureeMs + 300);
@@ -191,7 +233,7 @@ describe('Doublage sauvage', () => {
     b.tv('refus');
     expect(b.s.scene!.id).not.toBe(premiere);
     // Ce film ne se lit pas : la suite vient d’un autre.
-    expect(b.s.scene!.film).not.toBe(SCENES.find((x) => x.id === premiere)!.film);
+    expect(b.s.scene!.film).not.toBe(TOUTES.find((x) => x.id === premiere)!.film);
     // Réponse tardive d’une vidéo précédente : ignorée.
     b.tv('refus', cle);
     expect(b.s.echecs).toBe(1);
@@ -202,8 +244,10 @@ describe('Doublage sauvage', () => {
   });
 
   it('repasse la meilleure scène avant le classement', () => {
-    const b = bench(3, { passages: 1 });
+    const b = bench(3, { passages: 2 });
     const jouer = (note: number) => {
+      const id_ = (note === 5 ? TOUTES : [...TOUTES].reverse()).find((x) => rolesDe(x).length === 2)!;
+      b.imposer(id_);
       b.prise();
       b.wait(b.s.dureeMs + 300);
       for (const id of Object.values(b.s.roles)) b.act(id, 'voix', { dataUrl: SON, debut: 0 });
@@ -215,6 +259,7 @@ describe('Doublage sauvage', () => {
     };
     const bonne = jouer(5);
     jouer(2);
+    b.finir();
     expect(b.s.phase).toBe('palme');
     expect(b.s.scene!.id).toBe(bonne);
     b.tv('charge');
@@ -241,6 +286,8 @@ describe('Doublage sauvage', () => {
   it('un public partagé donne une égalité, et le prix est remis quand même', () => {
     const b = bench(4, { passages: 1 });
     for (let k = 0; k < 2; k++) {
+      b.forcer(2);
+      if (k === 1) b.permuter();
       b.prise(false);
       b.jusqua('vote');
       const [j1, j2] = b.public_();
@@ -251,6 +298,37 @@ describe('Doublage sauvage', () => {
     }
     expect(b.s.phase).toBe('prix');
     expect(b.pub.palmares.vedettes).toHaveLength(4);
+  });
+
+  it('à trois ou quatre personnages, chacun a son joueur, et tout le monde vote pour un autre', () => {
+    const b = bench(4);
+    b.forcer(4);
+    b.prise(false);
+    b.jusqua('vote');
+    expect(new Set(Object.values(b.s.roles)).size).toBe(4);
+    expect(b.act('p0', 'note', { etoiles: 4, voix: 'A' })).toBe(false);
+    b.act('p0', 'note', { etoiles: 4, voix: 'C' });
+    b.act('p1', 'note', { etoiles: 4, voix: 'C' });
+    b.act('p2', 'note', { etoiles: 4, voix: 'A' });
+    b.act('p3', 'note', { etoiles: 4, voix: 'C' });
+    expect(b.s.phase).toBe('bilan');
+    expect(b.pub.meilleureVoix).toBe('p2');
+  });
+
+  it('ne propose jamais plus de personnages que de joueurs, et remplit l’écran dès qu’on est assez', () => {
+    for (const n of [2, 3, 4, 7]) {
+      const b = bench(n);
+      const tailles: number[] = [];
+      for (let i = 0; i < 900 && b.s.phase !== 'final'; i++) {
+        if (b.s.phase === 'casting') {
+          tailles.push(rolesDe(b.s.scene!).length);
+          b.prise(false);
+        }
+        b.wait(5000);
+      }
+      expect(Math.max(...tailles)).toBeLessThanOrEqual(n);
+      if (n > 2) expect(Math.max(...tailles)).toBeGreaterThan(2);
+    }
   });
 
   it('refuse les données abusives', () => {
@@ -331,6 +409,28 @@ describe('Découpage automatique', () => {
     for (const q of BANQUE.questions) expect(q).toMatch(/[?!]$/);
   });
 
+  it('l’IA dit qui parle ; une réponse douteuse est écartée', () => {
+    const brutes = decouper('charade', lireSrt(SRT)).slice(0, 3);
+    const lignes = brutes.map((s) => lignesDites(s.titres).length);
+    expect(demandeVoix(brutes, () => 'Charade')).toContain('0. Where is it?');
+    const qui = (n: number, mod: number) => Array.from({ length: n }, (_, i) => i % mod);
+    const scenes = attribuer(brutes, {
+      scenes: [
+        { n: 0, personnages: ['Regina', 'Peter', 'Le commissaire'], qui: qui(lignes[0]!, 3) },
+        { n: 1, personnages: ['Regina', 'Peter'], qui: [0, 1] },
+        { n: 2, personnages: ['Regina'], qui: qui(lignes[2]!, 1) },
+      ],
+    });
+    expect(scenes).toHaveLength(1);
+    expect(scenes[0]!.roles).toEqual({ A: 'Regina', B: 'Peter', C: 'Le commissaire' });
+    expect(scenes[0]).not.toHaveProperty('titres');
+    expect(attribuer(brutes, 'n’importe quoi')).toEqual([]);
+  });
+
+  it('sans IA, aucune scène où l’on ne sait pas qui parle', async () => {
+    expect(await scenesParlees({} as GameContext, new AbortController().signal)).toEqual([]);
+  });
+
   it('mêle les scènes découpées aux scènes écrites, sans jamais répéter', () => {
     const b = bench(6);
     const autos = decouper('charade', lireSrt(SRT));
@@ -356,6 +456,38 @@ describe('Découpage automatique', () => {
       expect(STYLES).toContain(style);
       expect(FONDS).toContain(fond);
     }
+  });
+});
+
+describe('Voix calée sur les lèvres', () => {
+  const F = 8000;
+  /** Silence, puis du son entre les instants donnés (secondes). */
+  const bande = (duree: number, ...sons: Array<[number, number, number?]>) => {
+    const d = new Float32Array(duree * F);
+    for (const [a, b, v = 0.5] of sons) for (let i = a * F; i < b * F; i++) d[Math.floor(i)] = v * Math.sin(i / 3);
+    return d;
+  };
+  it('retrouve le début d’une voix partie en retard', () => {
+    const v = trouverVoix(bande(10, [5.6, 7]), F, 0, [5, 7], null)!;
+    expect(v.de).toBeGreaterThan(5.5);
+    expect(v.de).toBeLessThan(5.65);
+    expect(v.vitesse).toBe(1);
+  });
+  it('tient compte du début de l’enregistrement', () => {
+    const v = trouverVoix(bande(12, [8, 9.5]), F, -4, [4, 5.5], null)!;
+    expect(v.de).toBeGreaterThan(7.9);
+    expect(v.de).toBeLessThan(8.05);
+  });
+  it('presse un peu une réplique trop longue, sans mordre sur la suivante', () => {
+    const v = trouverVoix(bande(12, [2, 6]), F, 0, [2, 4], 8)!;
+    expect(v.vitesse).toBeGreaterThan(1.1);
+    expect(v.vitesse).toBeLessThanOrEqual(1.2);
+    expect(trouverVoix(bande(12, [2, 6]), F, 0, [2, 4], 4.5)!.duree).toBeLessThan(2.8);
+  });
+  it('ignore la voix du voisin, plus faible, et le silence', () => {
+    const v = trouverVoix(bande(10, [4.6, 5.2, 0.05], [5.5, 6.5]), F, 0, [5, 6.5], null)!;
+    expect(v.de).toBeGreaterThan(5.4);
+    expect(trouverVoix(bande(10), F, 0, [5, 6.5], null)).toBeNull();
   });
 });
 

@@ -6,7 +6,8 @@
 
 import type { FilmId } from './films.js';
 
-export type Role = 'A' | 'B';
+export type Role = 'A' | 'B' | 'C' | 'D';
+export const ROLES: readonly Role[] = ['A', 'B', 'C', 'D'];
 
 /** Une réplique : qui parle, de quand à quand (en secondes depuis le début du film), et le texte soufflé. */
 export type Replique = readonly [role: Role, debut: number, fin: number, texte: string];
@@ -15,10 +16,17 @@ export interface Scene {
   id: string;
   film: FilmId;
   titre: string;
-  roles: Readonly<Record<Role, string>>;
+  /** Deux à quatre personnages : A, puis B, et C et D s’il y en a. */
+  roles: Readonly<Partial<Record<Role, string>>>;
   debut: number;
   fin: number;
   repliques: readonly Replique[];
+  /** Vrai : pas de texte écrit pour cette scène, il vient de la banque de répliques. */
+  muette?: boolean;
+}
+
+export function rolesDe(s: Scene): Role[] {
+  return ROLES.filter((r) => s.roles[r] !== undefined);
 }
 
 export const SCENES: readonly Scene[] = [
@@ -476,19 +484,19 @@ export const SCENES: readonly Scene[] = [
   },
 ];
 
-/** Façon de jouer imposée aux deux comédiens. Certaines appellent leur propre musique : voir FOND_DU_STYLE. */
+/** Façon de jouer imposée aux comédiens. Certaines appellent leur propre musique : voir FOND_DU_STYLE. */
 export const STYLES: readonly string[] = [
   'Comme un GPS qui vient de divorcer',
   'En chuchotant, comme dans un documentaire animalier',
   'Avec un accent du Sud-Ouest à couper au couteau',
-  'Comme deux enfants de cinq ans qui boudent',
+  'Comme des enfants de cinq ans qui boudent',
   'Comme si vous vendiez une assurance obsèques',
   'En pleurant de plus en plus',
   'Comme un commentaire de match de foot',
   'Avec la bouche pleine',
   'Comme une chanson triste, sans vraiment chanter',
   'Très, très amoureux',
-  'Comme deux robots en fin de batterie',
+  'Comme des robots en fin de batterie',
   'Avec la voix de votre belle-mère',
   'Comme un discours politique',
   'Vous avez deux grammes, et vous le cachez mal',
@@ -502,7 +510,7 @@ export const STYLES: readonly string[] = [
   'Comme un méchant de dessin animé',
   'Comme dans un film érotique de 1975, moustache comprise',
   'Façon téléphone rose, en toute fin de service',
-  'Comme deux amants cachés dans un placard',
+  'Comme des amants cachés dans un placard',
   'Avec des soupirs très, très exagérés',
 ];
 
@@ -515,7 +523,7 @@ export const FOND_DU_STYLE: Readonly<Record<string, string>> = {
   'Comme dans un film érotique de 1975, moustache comprise': 'slow',
   'Façon téléphone rose, en toute fin de service': 'slow',
   'Avec des soupirs très, très exagérés': 'slow',
-  'Comme deux amants cachés dans un placard': 'suspense',
+  'Comme des amants cachés dans un placard': 'suspense',
   'Très, très amoureux': 'melo',
   'Façon messe de minuit': 'orgue',
 };

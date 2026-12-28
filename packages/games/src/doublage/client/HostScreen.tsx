@@ -10,6 +10,11 @@ export function etoiles(n: number): string {
   return `${n.toFixed(1).replace('.', ',').replace(',0', '')} / 5`;
 }
 
+/** « Zoé, Karim et Lucie » */
+export function liste(noms: readonly string[]): string {
+  return noms.length < 2 ? (noms[0] ?? '') : `${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}`;
+}
+
 const CONSIGNES: Partial<Record<DoublagePublic['phase'], string>> = {
   projection: 'Regardez bien : la prochaine fois, il n’y aura plus de son.',
   doublage: 'Suivez votre ligne : quand votre couleur touche le repère, parlez.',
@@ -38,13 +43,13 @@ export function DoublageHost({ publicState, hostState, now, onAction }: HostView
   }
   if (pub.phase === 'ready' || !pub.scene || !pub.video) return <WaitingScreen title="Moteur…" />;
   const { scene } = pub;
-  const [a, b] = scene.roles;
+  const retardataires = scene.roles.filter((r) => !pub.prets.includes(r.id)).map((r) => r.name);
 
   return (
-    <section className={`game-host tl db is-${pub.phase}`}>
+    <section className={`game-host tl db voix-${scene.roles.length} is-${pub.phase}`}>
       <header className="db-tete">
         <p className="tl-etape">
-          🎬 {pub.phase === 'palme' ? 'La palme' : `Scène ${pub.index} / ${pub.total}`} · {scene.titre}
+          🎬 {pub.phase === 'palme' ? 'La palme' : `Scène ${pub.index}`} · {scene.titre}
         </p>
         {pub.style && <p className="db-style">{pub.style}</p>}
       </header>
@@ -68,7 +73,7 @@ export function DoublageHost({ publicState, hostState, now, onAction }: HostView
               {scene.film} ({scene.annee})
             </p>
             <div className="db-duo">
-              {[a!, b!].map((r) => (
+              {scene.roles.map((r) => (
                 <p key={r.role} className={`db-role is-${r.role}`}>
                   <Avatar name={r.name} size="lg" />
                   <strong>{r.name}</strong>
@@ -83,7 +88,7 @@ export function DoublageHost({ publicState, hostState, now, onAction }: HostView
           <div className="db-casting">
             <h2 className="tl-titre">Alors, ce doublage ?</h2>
             <p className="tl-grand">
-              {a!.name} et {b!.name} attendent votre verdict sur le téléphone.
+              {liste(scene.roles.map((r) => r.name))} attendent votre verdict sur le téléphone.
             </p>
             <TimerBar remaining={remaining} total={pub.durationMs} />
             <p className="muted">
@@ -94,7 +99,7 @@ export function DoublageHost({ publicState, hostState, now, onAction }: HostView
         {pub.phase === 'bilan' && (
           <div className="db-casting">
             <div className="db-duo">
-              {[a!, b!].map((r) => {
+              {scene.roles.map((r) => {
                 const note = pub.bilan?.[r.role];
                 return (
                   <p key={r.role} className={`db-role is-${r.role}`}>
@@ -114,11 +119,7 @@ export function DoublageHost({ publicState, hostState, now, onAction }: HostView
         <div className="db-pied">
           <TimerBar remaining={remaining} total={pub.durationMs} />
           <p className="tl-grand">
-            {scene.roles
-              .filter((r) => !pub.prets.includes(r.id))
-              .map((r) => r.name)
-              .join(' et ') || 'Tout le monde'}{' '}
-            {pub.prets.length === 1 ? 'relit encore son texte…' : 'relisent leur texte…'}
+            {liste(retardataires)} {retardataires.length > 1 ? 'relisent leur texte…' : 'relit encore son texte…'}
           </p>
         </div>
       ) : (
@@ -150,7 +151,7 @@ function Prix({ palmares }: { palmares: NonNullable<DoublagePublic['palmares']> 
                 <Avatar name={s.gagnant} /> {s.gagnant}
               </strong>
             ) : (
-              <em>Égalité entre {s.autre}</em>
+              <em>Égalité entre {liste(s.autres)}</em>
             )}
           </li>
         ))}

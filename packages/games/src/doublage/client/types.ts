@@ -21,3 +21,6 @@ export type Voix = Partial<Record<Role, { dataUrl: string; debut: number }>>;
 export function repliqueA(repliques: readonly RepliqueVue[], position: number): number {
   return repliques.findIndex((r) => position >= r.debut - 80 && position < r.fin);
 }
+
+/** Pas de « ? » ni de « : » tout seul en début de ligne. */
+export const insecable = (texte: string): string => texte.replace(/ (?=[?!:;»])/g, '\u00a0').replace(/« /g, '«\u00a0');
