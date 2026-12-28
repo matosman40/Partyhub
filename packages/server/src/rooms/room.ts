@@ -66,6 +66,8 @@ export interface RoomPlayer {
   /** Profil enregistré relié à ce joueur, sinon null (invité). */
   profileId: string | null;
   avatar: AvatarInfo;
+  /** Selfie pris pour la salle, gardé en mémoire seulement. `cachee` : image d’avant, rendue quand il est retiré. */
+  selfie?: { bytes: Buffer; version: number; cachee: string | null };
 }
 
 export interface RoomEnv {
@@ -254,11 +256,36 @@ export class Room {
     let changed = false;
     for (const p of this.players.values()) {
       if (p.profileId !== profileId) continue;
-      if (JSON.stringify(p.avatar) === JSON.stringify(avatar)) continue;
-      p.avatar = avatar;
+      // Le selfie de la salle reste devant : l’image du profil reviendra quand il sera retiré.
+      const next = p.selfie ? { ...avatar, imageUrl: p.avatar.imageUrl } : avatar;
+      if (p.selfie) p.selfie.cachee = avatar.imageUrl;
+      if (JSON.stringify(p.avatar) === JSON.stringify(next)) continue;
+      p.avatar = next;
       changed = true;
     }
     if (changed) this.hooks.onChange(this);
+  }
+
+  /** Pose, remplace ou retire (null) le selfie d’un joueur. */
+  setSelfie(playerId: string, bytes: Buffer | null): Outcome {
+    const p = this.players.get(playerId);
+    if (!p) return { ok: false, error: 'Joueur inconnu.' };
+    const cachee = p.selfie ? p.selfie.cachee : p.avatar.imageUrl;
+    if (bytes) {
+      const version = (p.selfie?.version ?? 0) + 1;
+      p.selfie = { bytes, version, cachee };
+      p.avatar = { ...p.avatar, imageUrl: `/api/rooms/${this.code}/selfies/${p.id}?v=${version}` };
+    } else {
+      p.selfie = undefined;
+      p.avatar = { ...p.avatar, imageUrl: cachee };
+    }
+    this.touch();
+    this.hooks.onChange(this);
+    return { ok: true };
+  }
+
+  selfieOf(playerId: string): Buffer | null {
+    return this.players.get(playerId)?.selfie?.bytes ?? null;
   }
 
   summary() {

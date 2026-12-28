@@ -1,7 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { SensorSample } from '@partyhub/shared';
 import { canUseMedia, readMediaPrefs, requestMicrophone } from './media.js';
-import { Throttle, levelFromBytes, shakeMagnitude, tiltFrom, type Neutral, type Point } from './sensors-core.js';
+import {
+  Throttle,
+  faceOf,
+  levelFromBytes,
+  shakeMagnitude,
+  tiltFrom,
+  type Neutral,
+  type Point,
+} from './sensors-core.js';
 
 /**
  * Capteurs du téléphone pour les jeux : gyroscope (inclinaison), accéléromètre (secousses) et micro (souffle).
@@ -56,6 +64,23 @@ export async function requestMotionAccess(): Promise<MotionAccess> {
   }
 }
 
+/** Demande l’accès si besoin, puis attend une première mesure : vrai si ce téléphone sent vraiment son inclinaison. */
+export async function motionWorks(timeoutMs = 1000): Promise<boolean> {
+  if ((await requestMotionAccess()) !== 'granted') return false;
+  return new Promise((resolve) => {
+    const finish = (value: boolean) => {
+      window.clearTimeout(timer);
+      window.removeEventListener('deviceorientation', listen);
+      resolve(value);
+    };
+    const listen = (e: DeviceOrientationEvent) => {
+      if (e.beta !== null && e.gamma !== null) finish(true);
+    };
+    const timer = window.setTimeout(() => finish(false), timeoutMs);
+    window.addEventListener('deviceorientation', listen);
+  });
+}
+
 /** Un échantillon de capteurs, à chaque mesure d’orientation du téléphone. */
 export interface MotionFrame {
   /** Inclinaison relative à la pose neutre, de -1 à 1 sur chaque axe. */
@@ -64,6 +89,8 @@ export interface MotionFrame {
   accel: number | null;
   /** Cap du téléphone à plat, en degrés ; null si le navigateur ne le donne pas. */
   alpha: number | null;
+  /** Où regarde l’écran : 1 vers le ciel, 0 à la verticale, -1 vers le sol. */
+  face: number;
   /** Horloge de la page au moment de la mesure (performance.now). */
   t: number;
 }
@@ -119,6 +146,7 @@ export function useMotionFeed(
         tilt: tiltFrom(e.beta, e.gamma, neutral.current),
         accel: accel.current,
         alpha: e.alpha,
+        face: faceOf(e.beta, e.gamma),
         t: performance.now(),
       });
     };

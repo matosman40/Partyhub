@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { isMuted, SoundToggle } from '@partyhub/games/client';
+import { isMuted, musicTension, onMusicTension, SoundToggle } from '@partyhub/games/client';
 import {
   loadSoundSettings,
   profileMusicFactor,
@@ -9,6 +9,9 @@ import {
   useMuted,
   usePublicSounds,
 } from '../sounds.js';
+
+/** Vitesse de la piste selon la tension : plus rapide et plus aiguë, comme un manège qui s’emballe. */
+const VITESSES = [1, 1.12, 1.28];
 
 /**
  * Lecteur de la musique de fond : une seule piste à la fois, celle de l’emplacement actif, en boucle.
@@ -34,6 +37,8 @@ export function MusicPlayer() {
     const audio = new Audio(url);
     audio.loop = true;
     audio.volume = volume;
+    audio.preservesPitch = false;
+    audio.playbackRate = VITESSES[musicTension()] ?? 1;
     audioRef.current = audio;
 
     // Après un refus du navigateur, `paused` peut rester faux : on ne se fie pas à lui, on retente la lecture
@@ -65,6 +70,14 @@ export function MusicPlayer() {
     // Le bouton muet et le volume sont gérés par les effets suivants, sans relancer la piste.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url]);
+
+  useEffect(
+    () =>
+      onMusicTension((value) => {
+        if (audioRef.current) audioRef.current.playbackRate = VITESSES[value] ?? 1;
+      }),
+    [],
+  );
 
   // Le volume se règle sans relancer la piste.
   useEffect(() => {

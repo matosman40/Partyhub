@@ -322,6 +322,8 @@ export interface ClientToServerEvents {
   'player:lobby-mood': (p: LobbyMoodChoice, ack: Ack) => void;
   'player:grille': (p: ActionGrille, ack: Ack) => void;
   'player:voice': (p: { id: string }, ack: Ack) => void;
+  /** Selfie du joueur, montré à la place de son avatar le temps de la salle ; null le retire. */
+  'player:selfie': (p: { image: string | null }, ack: Ack) => void;
   /** Capteurs du téléphone : pas d’accusé, relayé seulement aux écrans pendant une partie. */
   'player:sensor': (p: SensorSample) => void;
 

@@ -1274,6 +1274,9 @@ const SCENES: Record<string, Scene> = {
     [1300, 0.8],
     [1480, 1],
   ]),
+  'sur-le-front': cimetiere(1180, []),
+  'patate-chaude': cimetiere(1250, []),
+  ethylotest: cimetiere(400, []),
   'mort-de-rire': cimetiere(1230, [
     [180, 1.1],
     [390, 0.8],

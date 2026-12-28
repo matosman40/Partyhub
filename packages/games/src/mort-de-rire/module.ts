@@ -12,6 +12,14 @@ import {
 } from '../common/engine.js';
 import { freshDeck, markDrawn } from '../common/deck.js';
 import { ANSWER_MAX } from './limits.js';
+import {
+  cartesRecues,
+  ecrireCartes,
+  meler,
+  nouveauTravailIa,
+  travailIa,
+  type RecettesIa,
+} from '../common/ia-cartes.js';
 import raw from './textes.fr.json' with { type: 'json' };
 
 /**
@@ -42,6 +50,28 @@ const DATA = z
     }),
   })
   .parse(raw);
+
+const RECETTES: RecettesIa = {
+  accusations: {
+    quoi: 'Accusation absurde ou macabre, question commençant par « Qui » et désignant un joueur de la table.',
+    exemples: DATA.accusations,
+    combien: 10,
+    max: 120,
+    valide: (c) => c.startsWith('Qui ') && c.includes('?'),
+  },
+  duels: {
+    quoi: 'Amorce à laquelle deux joueurs répondent par une phrase drôle. Groupe nominal, sans donner de réponse.',
+    exemples: DATA.duels,
+    combien: 12,
+    max: 100,
+  },
+  testaments: {
+    quoi: 'Dernière consigne avant de mourir, à laquelle chacun répond par écrit.',
+    exemples: DATA.testaments,
+    combien: 5,
+    max: 100,
+  },
+};
 
 export const mortSettingsSchema = z.object({
   tours: z.number().int().min(1).max(4).default(2),
@@ -108,6 +138,9 @@ export interface MortState {
   /** Dernier du tour et son gage. */
   gage: { playerId: string; text: string } | null;
   endsAt: number;
+  /** Cartes de l’IA : travail en cours, puis vrai quand elle en a fourni. */
+  iaJob: string | null;
+  ia: boolean;
 }
 
 const writeSchema = z.object({ text: z.string().trim().min(1).max(ANSWER_MAX) });
@@ -440,6 +473,8 @@ export const mortDeRire: GameModule<MortState, MortSettings> = {
       eclair: null,
       gage: null,
       endsAt: 0,
+      iaJob: null,
+      ia: false,
     };
   },
 
@@ -460,7 +495,18 @@ export const mortDeRire: GameModule<MortState, MortSettings> = {
   start(s, ctx) {
     if (s.phase !== 'ready') return fail('La partie a déjà commencé');
     if (ids(s).length < 3) return fail('Il faut au moins trois vivants');
-    return ok(openStep(s, ctx));
+    return ok(openStep({ ...s, iaJob: nouveauTravailIa(ctx) }, ctx));
+  },
+
+  pendingJob: (s) => travailIa(s.iaJob, s.phase),
+  runJob: (_job, ctx, signal) => ecrireCartes(RECETTES, ctx, signal),
+  completeJob(s, jobId, outcome) {
+    if (jobId !== s.iaJob) return s;
+    const cartes = cartesRecues(outcome);
+    const ia = Object.values(cartes).some((list) => list.length > 0);
+    const decks = { ...s.decks };
+    for (const nom of ['accusations', 'duels', 'testaments'] as const) decks[nom] = meler(cartes[nom], decks[nom]);
+    return { ...s, iaJob: null, ia, decks };
   },
 
   handleAction(s, p, type, payload, ctx) {
@@ -536,6 +582,7 @@ export const mortDeRire: GameModule<MortState, MortSettings> = {
     const epreuves = s.steps.filter((x) => x !== 'bilan').length;
     return {
       phase: s.phase,
+      ia: s.ia,
       kind: step,
       ...TITLES[step],
       number: s.steps.slice(0, s.step + 1).filter((x) => x !== 'bilan').length,

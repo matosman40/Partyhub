@@ -6,9 +6,12 @@ import type { EveningPick, GameModule } from '@partyhub/shared';
  */
 export const EVENING_ORDER = [
   'derniere-tournee',
+  'sur-le-front',
   'mort-de-rire',
   'karaoke',
+  'ethylotest',
   'zero-dignite',
+  'patate-chaude',
   'bombes-party',
   'humour-noir',
   'derniere-tournee',
@@ -16,6 +19,7 @@ export const EVENING_ORDER = [
   'banquise',
   'imposteur',
   'derniere-tournee',
+  'ethylotest',
   'reflexe',
   'quiz-party',
   'president',

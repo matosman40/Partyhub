@@ -134,8 +134,8 @@ export function TvLobby({
         <TestModeBadge />
         <div className="stage-people">
           <p className="stage-label">
-            {connected} joueur(s) connecté(s)
-            {lobby.game.minPlayers > 1 ? ` · minimum ${lobby.game.minPlayers}` : ''}
+            {connected === 0 ? 'Personne pour l’instant' : `${connected} joueur${connected > 1 ? 's' : ''}`}
+            {connected < lobby.game.minPlayers ? ` · il en faut ${lobby.game.minPlayers}` : ''}
           </p>
           <LobbyHeads players={lobby.players} emotes={emotes} size="lg" />
         </div>
@@ -145,9 +145,7 @@ export function TvLobby({
         <button type="button" className="stage-launch" disabled={!canStart} onClick={onStart}>
           Lancer la partie
         </button>
-        {!canStart && (
-          <p className="stage-hint">Il faut au moins {lobby.game.minPlayers} joueur(s) connecté(s) pour lancer.</p>
-        )}
+        {!canStart && <p className="stage-hint">Scannez le code avec l’appareil photo de votre téléphone.</p>}
         {onAddBot && lobby.players.length < lobby.maxPlayers && (
           <button type="button" className="link-btn" onClick={onAddBot}>
             Ajouter un robot

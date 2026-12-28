@@ -16,7 +16,6 @@ import { PlayerAvatar } from '../components/PlayerAvatar.js';
 import { ChatPanel, EmoteBar } from '../components/Social.js';
 import { Link } from 'react-router-dom';
 import { VoiceBar } from './VoiceBar.js';
-import { CameraBubble } from './CameraBubble.js';
 import { ExpressionRow } from './ExpressionRow.js';
 import { CreateProfileForm } from '../profile/CreateProfileForm.js';
 import { ConnectingNotice } from '../components/ConnectingNotice.js';
@@ -38,6 +37,7 @@ import { phaseOf, useGameCues } from '../tv/gameCues.js';
 import { CertificatNotice } from '../components/CertificatNotice.js';
 import { SuiteSoiree } from '../components/Soiree.js';
 import { PreparerTelephone } from './PreparerTelephone.js';
+import { Selfie, selfieGarde } from './Selfie.js';
 import { musicForLobby, useMusicSlot, usePackageSounds } from '../sounds.js';
 
 /**
@@ -348,6 +348,29 @@ export function PlayerSeat({
     });
   }
 
+  /** Pose ou retire le selfie. Renvoie le refus à afficher, ou null. */
+  function sendSelfie(image: string | null): Promise<string | null> {
+    if (!socket.connected) return Promise.resolve(OFFLINE_ACTION_ERROR);
+    return new Promise((resolve) => {
+      socket.timeout(ACK_TIMEOUT_MS).emit('player:selfie', { image }, (err, res) => {
+        if (err) resolve(NO_ANSWER_ERROR);
+        else resolve(res.ok ? null : res.error);
+      });
+    });
+  }
+
+  // Nouvelle salle de la soirée : le selfie gardé sur ce téléphone revient tout seul, une fois par salle.
+  const selfieEnvoye = useRef<string | null>(null);
+  const maPlace = view?.you.id ?? null;
+  const aSelfie = Boolean(view?.you.avatar.imageUrl?.includes('/selfies/'));
+  useEffect(() => {
+    if (!maPlace || !connected || selfieEnvoye.current === maPlace) return;
+    selfieEnvoye.current = maPlace;
+    const garde = aSelfie ? null : selfieGarde(seatId);
+    if (garde) void sendSelfie(garde);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [maPlace, connected]);
+
   function sendLobbyMood(choice: LobbyMoodChoice) {
     setSocialError(null);
     if (!connected) {
@@ -549,6 +572,13 @@ export function PlayerSeat({
   return wrapper(
     <AvatarsContext.Provider value={avatars}>
       <PauseContext.Provider value={lobby.paused}>
+        <div
+          className="seat-lueur"
+          aria-hidden="true"
+          style={{
+            background: `radial-gradient(90% 60% at 50% 0%, hsl(${you.avatar.hue} 70% 32% / 0.55), transparent)`,
+          }}
+        />
         <div className="seat-head">
           <PlayerAvatar avatar={you.avatar} name={you.name} size="md" highlight />
           <span className="name">{you.name}</span>
@@ -586,12 +616,16 @@ export function PlayerSeat({
               <p className="big">{lobby.game.name}</p>
             </div>
             <p className="muted small">
-              {lobby.players.length} joueur(s) · {lobby.readyCount} prêt(s)
+              {lobby.players.length} joueur{lobby.players.length > 1 ? 's' : ''} · {lobby.readyCount} prêt
+              {lobby.readyCount > 1 ? 's' : ''}
             </p>
             <button type="button" className={`btn big ${readyNow ? 'ready' : 'primary'}`} onClick={toggleReady}>
               {readyNow ? 'Prêt ! Annuler' : 'Je suis prêt'}
             </button>
             {!compact && <PreparerTelephone />}
+            {!compact && lobby.game.id !== PLATEAU_TEST_ID && (
+              <Selfie seatId={seatId} actuel={aSelfie} onSend={sendSelfie} />
+            )}
             {isHost && lobby.game.id !== PLATEAU_TEST_ID ? (
               <div className="stack host-start">
                 <p className="muted small">Vous êtes l’hôte de la salle.</p>
@@ -687,13 +721,12 @@ export function PlayerSeat({
               </>
             )}
             {!compact && <TestModeBadge />}
-            {!compact && you.profile && you.avatar.character && profileToken && (
+            {!compact && !aSelfie && you.profile && you.avatar.character && profileToken && (
               <ExpressionRow character={you.avatar.character} token={profileToken} />
             )}
-            {!compact && lobby.game.id !== PLATEAU_TEST_ID && <LobbyMoodBar onPick={sendLobbyMood} />}
+            {!compact && !aSelfie && lobby.game.id !== PLATEAU_TEST_ID && <LobbyMoodBar onPick={sendLobbyMood} />}
             {(compact || lobby.game.id !== PLATEAU_TEST_ID) && <EmoteBar onPick={sendReaction} />}
             {!compact && you.profile && <VoiceBar socket={socket} token={profileToken} />}
-            {!compact && you.profile && <CameraBubble token={profileToken} />}
             {!compact && you.profile && (
               <Link className="link-btn" to="/profil">
                 Modifier mon personnage et mon profil

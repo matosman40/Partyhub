@@ -174,3 +174,13 @@ export const actionSchema = z.object({
   type: z.string().min(1).max(40),
   payload: z.unknown().optional(),
 });
+
+/** Selfie : un petit carré JPEG, réduit par le téléphone. En base64, environ un tiers de plus que le fichier. */
+export const SELFIE_MAX_CHARS = 200_000;
+export const selfieSchema = z.object({
+  image: z
+    .string()
+    .max(SELFIE_MAX_CHARS)
+    .regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/)
+    .nullable(),
+});

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { selfieSchema } from '@partyhub/shared';
 import { findGame } from '@partyhub/games';
 import { allowedThumb, createWebImages } from '../images-web.js';
 import { eveningNext } from '../rooms/evening.js';
@@ -29,6 +30,38 @@ function setup(evening = true) {
   return { room, media, ids, lobby: () => room.hostView().lobby };
 }
 
+describe('selfie des joueurs', () => {
+  const imageOf = (view: ReturnType<ReturnType<typeof setup>['lobby']>, id: string) =>
+    view.players.find((p) => p.id === id)!.avatar.imageUrl;
+
+  it('remplace l’avatar le temps de la salle, change d’adresse à chaque prise, puis se retire', () => {
+    const { room, ids, lobby } = setup();
+    const id = ids[0]!;
+    expect(room.setSelfie(id, Buffer.from('un')).ok).toBe(true);
+    const premiere = imageOf(lobby(), id);
+    expect(premiere).toContain(`/api/rooms/1234/selfies/${id}?v=1`);
+    expect(room.selfieOf(id)?.toString()).toBe('un');
+    room.setSelfie(id, Buffer.from('deux'));
+    expect(imageOf(lobby(), id)).not.toBe(premiere);
+    room.start();
+    room.end();
+    room.changeGame('mort-de-rire');
+    expect(imageOf(lobby(), id)).toContain('/selfies/');
+    room.setSelfie(id, null);
+    expect(imageOf(lobby(), id)).toBeNull();
+    expect(room.selfieOf(id)).toBeNull();
+    expect(room.setSelfie('inconnu', null).ok).toBe(false);
+    room.destroy();
+  });
+
+  it('n’accepte qu’un petit JPEG', () => {
+    expect(selfieSchema.safeParse({ image: JPEG }).success).toBe(true);
+    expect(selfieSchema.safeParse({ image: null }).success).toBe(true);
+    expect(selfieSchema.safeParse({ image: 'data:image/svg+xml;base64,AAAA' }).success).toBe(false);
+    expect(selfieSchema.safeParse({ image: `data:image/jpeg;base64,${'A'.repeat(200_000)}` }).success).toBe(false);
+  });
+});
+
 describe('mode Soirée', () => {
   it('enchaîne les jeux dans la même salle, avec les mêmes joueurs et un classement cumulé', () => {
     const { room, ids, lobby } = setup();
@@ -37,7 +70,7 @@ describe('mode Soirée', () => {
     expect(room.end().ok).toBe(true);
     expect(lobby()).toMatchObject({ status: 'ended', evening: { played: 1 }, series: { played: 1, finished: false } });
     const next = lobby().evening!.next;
-    expect(next[0]?.id).toBe('mort-de-rire');
+    expect(next[0]?.id).toBe('sur-le-front');
     expect(next.map((g) => g.id)).not.toContain('derniere-tournee');
 
     expect(room.changeGame('mort-de-rire', true).ok).toBe(true);

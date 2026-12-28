@@ -30,6 +30,31 @@ export function tiltFrom(beta: number, gamma: number, neutral: Neutral): Point {
   };
 }
 
+/**
+ * Où regarde l’écran : 1 vers le ciel, 0 à la verticale (portrait ou paysage), -1 vers le sol. C’est la composante
+ * verticale de l’axe qui sort de l’écran : elle ne dépend ni du cap, ni du sens de tenue du téléphone.
+ */
+export function faceOf(beta: number, gamma: number): number {
+  return Math.cos((beta * Math.PI) / 180) * Math.cos((gamma * Math.PI) / 180);
+}
+
+/**
+ * Téléphone tenu à la verticale, puis basculé : « bas » vers le sol, « haut » vers le ciel. Un geste compte une fois ;
+ * il faut redresser le téléphone pour le suivant. Rien ne compte tant qu’il n’a pas été tenu droit une première fois.
+ */
+export class FlipDetector {
+  private armed = false;
+  private last = Number.NEGATIVE_INFINITY;
+
+  feed(face: number, t: number): 'bas' | 'haut' | null {
+    if (Math.abs(face) <= 0.45) this.armed = true;
+    if (!this.armed || Math.abs(face) < 0.72 || t - this.last < 700) return null;
+    this.armed = false;
+    this.last = t;
+    return face < 0 ? 'bas' : 'haut';
+  }
+}
+
 /** Distance angulaire signée entre deux angles (en degrés), ramenée dans [-180, 180[. */
 export function angleDelta(prev: number, next: number): number {
   return ((((next - prev) % 360) + 540) % 360) - 180;

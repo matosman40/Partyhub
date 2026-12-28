@@ -2,6 +2,14 @@ import { z } from 'zod';
 import type { GameContext, GameModule, PlayerRef } from '@partyhub/shared';
 import { freshDeck, markDrawn } from '../common/deck.js';
 import { addPoints, directory, everyConnectedDone, fail, ok, rankEntries, shuffle } from '../common/engine.js';
+import {
+  cartesRecues,
+  ecrireCartes,
+  meler,
+  nouveauTravailIa,
+  travailIa,
+  type RecettesIa,
+} from '../common/ia-cartes.js';
 import raw from './textes.fr.json' with { type: 'json' };
 
 /**
@@ -27,6 +35,51 @@ const DATA = z
     repliques: z.record(z.string(), texts),
   })
   .parse(raw);
+
+/** Textes fournis par pioche. Un dilemme est une seule carte : « ceci | cela ». */
+const SOURCES: Record<string, readonly string[]> = {
+  aveux: DATA.aveux,
+  dilemmes: DATA.dilemmes.map((d) => `${d.a} | ${d.b}`),
+  gages: DATA.gages,
+  mythos: DATA.mythos,
+  vannes: DATA.vannes,
+};
+
+const RECETTES: RecettesIa = {
+  aveux: {
+    quoi: 'Question gênante à laquelle on répond par oui ou non, commençant par « Avez-vous déjà ».',
+    exemples: SOURCES.aveux!,
+    combien: 10,
+    max: 150,
+    valide: (c) => c.startsWith('Avez-vous déjà') && c.includes('?'),
+  },
+  dilemmes: {
+    quoi: 'Dilemme infâme entre deux choix aussi mauvais l’un que l’autre, séparés par « | ».',
+    exemples: SOURCES.dilemmes!,
+    combien: 10,
+    max: 190,
+    valide: (c) => c.split(' | ').length === 2 && c.split(' | ').every((x) => x.trim().length > 3),
+  },
+  gages: {
+    quoi: 'Gage ridicule à faire tout de suite dans un salon, à l’impératif, sans accessoire.',
+    exemples: SOURCES.gages!,
+    combien: 8,
+    max: 150,
+  },
+  mythos: {
+    quoi: 'Sujet d’une histoire honteuse à raconter, vraie ou inventée. Un groupe nominal, sans question.',
+    exemples: SOURCES.mythos!,
+    combien: 8,
+    max: 100,
+  },
+  vannes: {
+    quoi: 'Vacherie affectueuse contre un joueur, écrit « {nom} », sans accord de genre qui le vise.',
+    exemples: SOURCES.vannes!,
+    combien: 16,
+    max: 130,
+    valide: (c) => c.includes('{nom}'),
+  },
+};
 
 export const digniteSettingsSchema = z.object({
   manches: z.number().int().min(5).max(25).default(10),
@@ -119,6 +172,9 @@ export interface DigniteState {
   gains: Record<string, number>;
   endsAt: number;
   dureeMs: number;
+  /** Cartes de l’IA : travail en cours, puis vrai quand elle en a fourni. */
+  iaJob: string | null;
+  ia: boolean;
 }
 
 const choixSchema = z.object({ choix: z.string().min(1).max(20) });
@@ -192,22 +248,17 @@ function openManche(prev: DigniteState, ctx: GameContext): DigniteState {
     const sujet = nextSujet(s, ctx);
     s = { ...s, sujet, passages: addPoints(s.passages, sujet, 1) };
   }
-  const one = (deck: string, source: readonly string[]) => {
-    const drawn = draw(s, deck, source, 1, ctx);
+  const one = (deck: string) => {
+    const drawn = draw(s, deck, SOURCES[deck]!, 1, ctx);
     s = drawn.state;
     return drawn.cards[0]!;
   };
-  if (epreuve === 'aveu') s = { ...s, prompt: one('aveux', DATA.aveux) };
-  if (epreuve === 'enchere') s = { ...s, prompt: one('gages', DATA.gages) };
-  if (epreuve === 'mytho') s = { ...s, prompt: one('mythos', DATA.mythos) };
+  if (epreuve === 'aveu') s = { ...s, prompt: one('aveux') };
+  if (epreuve === 'enchere') s = { ...s, prompt: one('gages') };
+  if (epreuve === 'mytho') s = { ...s, prompt: one('mythos') };
   if (epreuve === 'dos') {
-    const index = Number(
-      one(
-        'dilemmes',
-        DATA.dilemmes.map((_, i) => String(i)),
-      ),
-    );
-    s = { ...s, prompt: `${nom(s, s.sujet)} préfère…`, choix: DATA.dilemmes[index]! };
+    const [a = '', b = ''] = one('dilemmes').split(' | ');
+    s = { ...s, prompt: `${nom(s, s.sujet)} préfère…`, choix: { a, b } };
   }
   if (epreuve === 'vanne') {
     s = { ...s, prompt: `Achevez ${nom(s, s.sujet)}` };
@@ -424,6 +475,8 @@ export const zeroDignite: GameModule<DigniteState, DigniteSettings> = {
       gains: {},
       endsAt: 0,
       dureeMs: 0,
+      iaJob: null,
+      ia: false,
     };
   },
 
@@ -444,7 +497,7 @@ export const zeroDignite: GameModule<DigniteState, DigniteSettings> = {
   start(s, ctx) {
     if (s.phase !== 'ready') return fail('La partie a déjà commencé');
     if (ids(s).length < 3) return fail('Il faut au moins trois joueurs');
-    return ok(openManche(s, ctx));
+    return ok(openManche({ ...s, iaJob: nouveauTravailIa(ctx) }, ctx));
   },
 
   handleAction(s, p, type, payload, ctx) {
@@ -485,6 +538,20 @@ export const zeroDignite: GameModule<DigniteState, DigniteSettings> = {
     return settle({ ...s, votes: { ...s.votes, [p.id]: choix } }, ctx);
   },
 
+  pendingJob: (s) => travailIa(s.iaJob, s.phase),
+  runJob: (_job, ctx, signal) => ecrireCartes(RECETTES, ctx, signal),
+  completeJob(s, jobId, outcome, ctx) {
+    if (jobId !== s.iaJob) return s;
+    const cartes = cartesRecues(outcome);
+    const ia = Object.values(cartes).some((list) => list.length > 0);
+    const decks = { ...s.decks };
+    for (const [nom, list] of Object.entries(cartes)) {
+      if (list.length > 0)
+        decks[nom] = meler(list, decks[nom] ?? freshDeck(`zero-dignite:${nom}`, SOURCES[nom]!, ctx.random));
+    }
+    return { ...s, iaJob: null, ia, decks };
+  },
+
   onTimer: (s, key, ctx) => (key === TIMER ? advance(s, ctx) : s),
   nextRound: advance,
   calculateScores: (s) => rankEntries(s.players, s.points),
@@ -498,6 +565,7 @@ export const zeroDignite: GameModule<DigniteState, DigniteSettings> = {
     return {
       mode: 'dignite' as const,
       phase: s.phase,
+      ia: s.ia,
       epreuve: s.epreuve,
       ...fiche,
       manche: s.manche,

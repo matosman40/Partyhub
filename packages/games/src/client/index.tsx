@@ -56,6 +56,9 @@ export {
   stopLoopFile,
   unlockAudio,
   unlockOnFirstGesture,
+  musicTension,
+  onMusicTension,
+  setMusicTension,
 } from './audio.js';
 export { SoundToggle } from './SoundToggle.js';
 export {
@@ -201,6 +204,30 @@ export const clientViews: Record<string, GameClientViews> = {
       import('../zero-dignite/client/Settings.js'),
     ]);
     return { Settings: DigniteSettingsForm, Host: DigniteHost, Player: DignitePlayer };
+  }),
+  'sur-le-front': lazyViews(async () => {
+    const [{ FrontHost }, { FrontPlayer }, { FrontSettingsForm }] = await Promise.all([
+      import('../sur-le-front/client/HostScreen.js'),
+      import('../sur-le-front/client/PlayerScreen.js'),
+      import('../sur-le-front/client/Settings.js'),
+    ]);
+    return { Settings: FrontSettingsForm, Host: FrontHost, Player: FrontPlayer };
+  }),
+  'patate-chaude': lazyViews(async () => {
+    const [{ PatateHost }, { PatatePlayer }, { PatateSettingsForm }] = await Promise.all([
+      import('../patate-chaude/client/HostScreen.js'),
+      import('../patate-chaude/client/PlayerScreen.js'),
+      import('../patate-chaude/client/Settings.js'),
+    ]);
+    return { Settings: PatateSettingsForm, Host: PatateHost, Player: PatatePlayer };
+  }),
+  ethylotest: lazyViews(async () => {
+    const [{ EthylotestHost }, { EthylotestPlayer }, { EthylotestSettingsForm }] = await Promise.all([
+      import('../ethylotest/client/HostScreen.js'),
+      import('../ethylotest/client/PlayerScreen.js'),
+      import('../ethylotest/client/Settings.js'),
+    ]);
+    return { Settings: EthylotestSettingsForm, Host: EthylotestHost, Player: EthylotestPlayer };
   }),
   'mort-de-rire': lazyViews(async () => {
     const [{ MortHost }, { MortPlayer }] = await Promise.all([
