@@ -1,3 +1,4 @@
+import { Objet } from '../../client/Objet.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PlayerViewProps } from '../../client/types.js';
 import { play, unlockAudio } from '../../client/audio.js';
@@ -46,7 +47,7 @@ export function EthylotestPlayer({ publicState, playerState, now, send }: Player
       {pub.phase === 'bilan' && (
         <>
           <p className="tl-icone" aria-hidden="true">
-            {pub.icon}
+            <Objet e={pub.icon} />
           </p>
           <p className="big-number">{me.note === null ? '—' : `${me.note} %`}</p>
           <p className="muted">Épreuve suivante dans un instant.</p>
@@ -61,7 +62,7 @@ function Annonce({ pub, remaining }: { pub: EthylotestPublic; remaining: number 
   return (
     <>
       <p className="tl-icone" aria-hidden="true">
-        {pub.icon}
+        <Objet e={pub.icon} />
       </p>
       <h2>{pub.title}</h2>
       <p>{pub.rule}</p>
@@ -109,7 +110,9 @@ function Langue({ pub, me, send }: { pub: EthylotestPublic; me: EthylotestPrivat
             disabled={me.avis !== null}
             onClick={() => void send('avis', { avis: id })}
           >
-            <span aria-hidden="true">{icon}</span>
+            <span aria-hidden="true">
+              <Objet e={icon} />
+            </span>
             {label}
           </button>
         ))}

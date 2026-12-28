@@ -1,3 +1,4 @@
+import { Objet } from '../../client/Objet.js';
 import { useEffect, useState } from 'react';
 import type { HostViewProps } from '../../client/types.js';
 import { play } from '../../client/audio.js';
@@ -60,7 +61,10 @@ function Balance({ balance }: { balance: NonNullable<TourneePublic['balance']> }
 function Head({ pub }: { pub: TourneePublic }) {
   return (
     <p className="mdr-step">
-      <span aria-hidden="true">{pub.icon}</span> {pub.title}
+      <span aria-hidden="true">
+        <Objet e={pub.icon} />
+      </span>{' '}
+      {pub.title}
       <small>
         {' '}
         · {pub.manche} / {pub.total}
@@ -93,7 +97,10 @@ function Scene({ pub, remaining, son }: { pub: TourneePublic; remaining: number;
         <div>
           <p className="mdr-bubble">{pub.line}</p>
           <h2 className="mdr-title">
-            <span aria-hidden="true">{pub.icon}</span> {pub.title}
+            <span aria-hidden="true">
+              <Objet e={pub.icon} />
+            </span>{' '}
+            {pub.title}
           </h2>
           <p className="mdr-rule">{pub.rule}</p>
         </div>

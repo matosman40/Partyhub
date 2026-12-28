@@ -4,11 +4,14 @@ import {
   CHARACTER_ACCESSORIES,
   CHARACTER_HAIR_STYLES,
   CHARACTER_MOODS,
+  REACTION_EMOJIS,
   characterSchema,
   defaultCharacterFor,
   type CharacterSpec,
 } from '@partyhub/shared';
-import { Character } from '@partyhub/games/client';
+import { Character, DecorObjets, Objet, Podium } from '@partyhub/games/client';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 
 /**
  * Dessin des personnages : chaque humeur, chaque coiffure et chaque accessoire doivent produire
@@ -77,5 +80,47 @@ describe('Expression au repos du profil', () => {
     expect(characterSchema.safeParse({ ...base, expression: 5 }).success).toBe(true);
     expect(characterSchema.safeParse({ ...base, expression: 6 }).success).toBe(false);
     expect(characterSchema.safeParse({ ...base, expression: -1 }).success).toBe(false);
+  });
+});
+
+describe('Objets illustrés et podium', () => {
+  it('chaque réaction a son illustration, présente dans l’application', () => {
+    for (const e of REACTION_EMOJIS) {
+      const src = /src="([^"]+)"/.exec(renderToStaticMarkup(<Objet e={e} />))?.[1];
+      expect(src, e).toBeTruthy();
+      expect(existsSync(join(__dirname, '../../public', src!)), e).toBe(true);
+    }
+    expect(renderToStaticMarkup(<Objet e="✔" />)).toBe('✔');
+  });
+
+  it('le décor de chaque jeu ne montre que des images fournies', () => {
+    for (const id of [
+      'zero-dignite',
+      'mort-de-rire',
+      'derniere-tournee',
+      'sur-le-front',
+      'patate-chaude',
+      'ethylotest',
+      'karaoke',
+      'humour-noir',
+      'plutot-qui',
+      'bombes-party',
+      'boum',
+      'imposteur',
+      'quiz-party',
+      'inconnu',
+    ]) {
+      const srcs = [...renderToStaticMarkup(<DecorObjets gameId={id} />).matchAll(/src="([^"]*)"/g)].map((m) => m[1]!);
+      expect(srcs.length, id).toBe(6);
+      for (const src of srcs) expect(src !== '' && existsSync(join(__dirname, '../../public', src)), id).toBe(true);
+    }
+  });
+
+  it('le podium met le premier au centre et accepte une partie à deux', () => {
+    const e = (name: string, rank: number) => ({ playerId: name, name, points: 0, rank });
+    const html = renderToStaticMarkup(<Podium entries={[e('A', 1), e('B', 2), e('C', 3), e('D', 4)]} />);
+    expect([...html.matchAll(/class="marche is-(\d)"/g)].map((m) => m[1])).toEqual(['2', '1', '3']);
+    const duo = renderToStaticMarkup(<Podium entries={[e('A', 1), e('B', 2)]} />);
+    expect(duo.match(/class="marche /g)).toHaveLength(2);
   });
 });

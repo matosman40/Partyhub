@@ -421,3 +421,190 @@ html.is-tv .stage .lobby-heads.is-large:has(> :nth-child(5)) .lobby-head {
     height: 64px;
   }
 }
+
+/* ==== Objets illustrés et podium ==== */
+
+.objet {
+  display: inline-block;
+  width: 1.2em;
+  height: 1.2em;
+  object-fit: contain;
+  vertical-align: -0.22em;
+}
+
+.decor-objets {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.decor-objets img {
+  position: absolute;
+  width: clamp(56px, 13vh, 150px);
+  height: auto;
+  animation: objet-flotte 7s ease-in-out calc(var(--i) * -1.3s) infinite alternate;
+}
+
+.decor-objets .place-1 {
+  top: 20%;
+  left: 1.5%;
+  rotate: -14deg;
+}
+
+.decor-objets .place-2 {
+  top: 15%;
+  right: 2%;
+  rotate: 12deg;
+}
+
+.decor-objets .place-3 {
+  top: 50%;
+  left: -1%;
+  rotate: 16deg;
+}
+
+.decor-objets .place-4 {
+  top: 47%;
+  right: -1%;
+  rotate: -12deg;
+}
+
+.decor-objets .place-5 {
+  bottom: 5%;
+  left: 5%;
+  rotate: -8deg;
+}
+
+.decor-objets .place-6 {
+  right: 4%;
+  bottom: 4%;
+  rotate: 10deg;
+}
+
+/* En jeu, le décor s’efface : le texte passe avant. */
+.decor-objets.is-discret img {
+  opacity: 0.45;
+}
+
+.decor-objets.is-discret :is(.place-5, .place-6) {
+  display: none;
+}
+
+@keyframes objet-flotte {
+  to {
+    transform: translateY(-16px) rotate(7deg);
+  }
+}
+
+.final-scene {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 1rem 2.5rem;
+  align-items: end;
+  width: min(1200px, 94vw);
+  margin-inline: auto;
+}
+
+.marches {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.marche {
+  display: grid;
+  justify-items: center;
+  width: clamp(90px, 20vh, 220px);
+  animation: mdr-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.marche.is-1 {
+  width: clamp(110px, 25vh, 270px);
+  animation-delay: 0.9s;
+}
+
+.marche.is-2 {
+  animation-delay: 0.45s;
+}
+
+.marche-bloc {
+  display: grid;
+  place-items: start center;
+  width: 100%;
+  height: 10vh;
+  padding-top: 0.3rem;
+  border-radius: 14px 14px 0 0;
+  background: #7fd6ff;
+  color: #14102e;
+  font-family: var(--font-display, inherit);
+  font-size: clamp(1.4rem, 4.5vh, 2.6rem);
+  line-height: 1;
+}
+
+.marche.is-1 .marche-bloc {
+  height: 17vh;
+  background: #ffcf3f;
+}
+
+.marche.is-3 .marche-bloc {
+  height: 6vh;
+  background: #ff9d6b;
+}
+
+/* Le panneau de résultats porte le podium : la scène du jeu ne le répète pas. */
+.stage.has-results .final-scene {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.stage.has-results .final-scene .marches {
+  display: none;
+}
+
+.results-panel .marches {
+  margin-bottom: 0.8rem;
+}
+
+.results-panel .marche {
+  width: 30%;
+  max-width: 17vh;
+}
+
+.results-panel .marche.is-1 {
+  width: 36%;
+  max-width: 21vh;
+}
+
+.results-panel .marche-bloc {
+  height: 5vh;
+}
+
+.results-panel .marche.is-1 .marche-bloc {
+  height: 9vh;
+}
+
+.results-panel .marche.is-3 .marche-bloc {
+  height: 3.6vh;
+  padding-top: 0;
+}
+
+/* Avec le classement de la soirée en dessous, une petite TV n’a pas la place du podium. */
+@media (max-height: 800px) {
+  .results-panel:has(> :nth-child(2)) .marches {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .final-scene {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .decor-objets img,
+  .marche {
+    animation: none;
+  }
+}

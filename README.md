@@ -308,5 +308,5 @@ d'en ajouter une copie. Le résumé indique ce qui a été ajouté, ignoré ou r
 
 PartyHub est distribué sous licence MIT (voir [LICENSE](LICENSE)).
 
-Aucun graphisme, logo ni personnage n'est repris d'un produit existant. Les icônes sont des emoji Unicode.
+Aucun graphisme, logo ni personnage n'est repris d'un produit existant. Les visages des personnages et les objets viennent d'illustrations libres, créditées dans [docs/CREDITS.md](docs/CREDITS.md).
 Les contenus (questions du quiz, mots, prompts, cartes des jeux) sont fournis à titre d'exemple et modifiables dans le dossier de chaque jeu (`packages/games/src/<jeu>/*.fr.json`).

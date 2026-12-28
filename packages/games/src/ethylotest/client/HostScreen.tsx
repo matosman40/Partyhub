@@ -1,3 +1,4 @@
+import { Objet } from '../../client/Objet.js';
 import type { HostViewProps } from '../../client/types.js';
 import { Cadran } from '../../client/Cadran.js';
 import { useRemaining } from '../../client/hooks.js';
@@ -21,7 +22,7 @@ export function EthylotestHost({ publicState, now }: HostViewProps) {
       {pub.phase === 'annonce' && (
         <div className="et-annonce">
           <span className="et-icone" aria-hidden="true">
-            {pub.icon}
+            <Objet e={pub.icon} />
           </span>
           <div>
             <h2 className="tl-titre">{pub.title}</h2>
@@ -41,7 +42,10 @@ export function EthylotestHost({ publicState, now }: HostViewProps) {
         ) : (
           <div className="et-mesure">
             <h2 className="tl-titre">
-              <span aria-hidden="true">{pub.icon}</span> {pub.title}
+              <span aria-hidden="true">
+                <Objet e={pub.icon} />
+              </span>{' '}
+              {pub.title}
             </h2>
             <Patients pub={pub} />
             <Cadran remaining={remaining} total={pub.durationMs} />
@@ -50,7 +54,10 @@ export function EthylotestHost({ publicState, now }: HostViewProps) {
       {pub.phase === 'bilan' && (
         <>
           <h2 className="tl-titre">
-            <span aria-hidden="true">{pub.icon}</span> {pub.title}
+            <span aria-hidden="true">
+              <Objet e={pub.icon} />
+            </span>{' '}
+            {pub.title}
           </h2>
           <ul className="et-barres">
             {[...pub.notes]

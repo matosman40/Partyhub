@@ -1,3 +1,4 @@
+import { Objet } from '../../client/Objet.js';
 import { useEffect, useRef, useState } from 'react';
 import type { PlayerViewProps } from '../../client/types.js';
 import { play, unlockAudio } from '../../client/audio.js';
@@ -182,7 +183,7 @@ function Spectateur({ pub, me, send }: { pub: PatatePublic; me: PatatePrivate; s
   return (
     <section className="player-game fade-in tl-phone" key={pub.phase}>
       <p className="tl-icone" aria-hidden="true">
-        {pub.phase === 'boum' ? '💥' : pub.icon}
+        <Objet e={pub.phase === 'boum' ? '💥' : pub.icon} />
       </p>
       <h2>{pub.phase === 'boum' ? `${pub.porteur?.name} a perdu` : pub.title}</h2>
       <p>{pub.phase === 'boum' ? 'Profitez du gage. +100 pour les survivants.' : pub.rule}</p>

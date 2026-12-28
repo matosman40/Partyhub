@@ -18,7 +18,28 @@ export const CHARACTER_BODY_COLORS = [
 
 export const CHARACTER_SKIN_TONES = ['#ffe0bd', '#f6c7a1', '#e9a77a', '#c98b62', '#8d5a3b'] as const;
 
-export const CHARACTER_HAIR_STYLES = ['none', 'short', 'bob', 'spiky', 'bun', 'curly'] as const;
+/** Les nouvelles coiffures s’ajoutent à la fin : les personnages enregistrés gardent la leur. */
+export const CHARACTER_HAIR_STYLES = [
+  'none',
+  'short',
+  'bob',
+  'spiky',
+  'bun',
+  'curly',
+  'crete',
+  'degarni',
+  'frange',
+  'boucles',
+  'tignasse',
+  'brosse',
+  'long',
+  'ondule',
+  'volume',
+  'queue',
+  'tresse',
+  'couettes',
+  'macarons',
+] as const;
 
 export const CHARACTER_HAIR_COLORS = ['#1b1040', '#7a4a2a', '#ff9f43', '#ff5d8f', '#5b3cc4', '#f1e3c8'] as const;
 
@@ -31,6 +52,9 @@ export const CHARACTER_ACCESSORIES = [
   'headphones',
   'bow',
   'flower',
+  'sunglasses',
+  'horns',
+  'halo',
 ] as const;
 
 /**
@@ -149,7 +173,8 @@ export function defaultCharacterFor(seed: string): CharacterSpec {
     skin: (h >>> 3) % CHARACTER_SKIN_TONES.length,
     hair: (h >>> 6) % CHARACTER_HAIR_STYLES.length,
     hairColor: (h >>> 9) % CHARACTER_HAIR_COLORS.length,
-    accessory: (h >>> 12) % CHARACTER_ACCESSORIES.length,
+    // Un joueur sur deux garde la tête nue : les coiffures se voient mieux.
+    accessory: h & 0x40000 ? (h >>> 12) % CHARACTER_ACCESSORIES.length : 0,
   };
 }
 
