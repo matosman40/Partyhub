@@ -635,5 +635,5 @@ html.is-tv .stage .lobby-heads.is-large:has(> :nth-child(5)) .lobby-head {
 /* Décor d’une étape : l’image est déjà sombre au centre, le voile reste léger sur les bords. */
 .stage-photo.is-decor {
   background-image:
-    radial-gradient(75% 80% at 50% 50%, rgba(12, 10, 31, 0.72), rgba(12, 10, 31, 0.2) 100%), var(--photo);
+    radial-gradient(70% 78% at 50% 50%, rgba(12, 10, 31, 0.8) 40%, rgba(12, 10, 31, 0.18) 100%), var(--photo);
 }
