@@ -238,6 +238,14 @@ export const clientViews: Record<string, GameClientViews> = {
     ]);
     return { Settings: CaveSettingsForm, Host: CaveHost, Player: CavePlayer };
   }),
+  doublage: lazyViews(async () => {
+    const [{ DoublageHost }, { DoublagePlayer }, { DoublageSettingsForm }] = await Promise.all([
+      import('../doublage/client/HostScreen.js'),
+      import('../doublage/client/PlayerScreen.js'),
+      import('../doublage/client/Settings.js'),
+    ]);
+    return { Settings: DoublageSettingsForm, Host: DoublageHost, Player: DoublagePlayer };
+  }),
   'mort-de-rire': lazyViews(async () => {
     const [{ MortHost }, { MortPlayer }] = await Promise.all([
       import('../mort-de-rire/client/HostScreen.js'),

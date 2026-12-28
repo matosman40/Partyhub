@@ -202,6 +202,7 @@ export function useMusicSlot(slot: MusicSlot | null, file?: string): void {
 /** Jeux silencieux pendant la partie : on y écoute une vidéo, un micro, ou le jeu a déjà ses sons. */
 const QUIET_GAMES: ReadonlySet<string> = new Set([
   'karaoke',
+  'doublage',
   'imite-moi',
   'boum',
   'aventure-ia',

@@ -8,6 +8,7 @@ export const EVENING_ORDER = [
   'derniere-tournee',
   'sur-le-front',
   'mort-de-rire',
+  'doublage',
   'karaoke',
   'ethylotest',
   'zero-dignite',

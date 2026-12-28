@@ -235,7 +235,7 @@ export function createApp(deps: AppDeps): express.Express {
     );
     // YouTube est autorisé uniquement pour les extraits des jeux de questions (API du lecteur,
     // iframe du lecteur, oEmbed de l’administration), et Dailymotion pour les chansons du karaoké (script et cadre de
-    // son lecteur). Tout le reste reste limité à ce site.
+    // son lecteur). Les films du doublage, du domaine public, sont lus sur Wikimedia Commons. Tout le reste reste limité à ce site.
     res.setHeader(
       'Content-Security-Policy',
       // blob: : aperçus créés par la page elle-même (image du test, enregistrement du micro, photo de profil).
@@ -243,7 +243,7 @@ export function createApp(deps: AppDeps): express.Express {
       "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; " +
         "script-src 'self' https://www.youtube.com https://geo.dailymotion.com; " +
         "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://geo.dailymotion.com https://www.dailymotion.com; " +
-        "media-src 'self' data: blob:; connect-src 'self' ws: wss: https://www.youtube.com https://geo.dailymotion.com; object-src 'none'; " +
+        "media-src 'self' data: blob: https://upload.wikimedia.org; connect-src 'self' ws: wss: https://www.youtube.com https://geo.dailymotion.com; object-src 'none'; " +
         "base-uri 'self'; frame-ancestors 'self'",
     );
     next();
