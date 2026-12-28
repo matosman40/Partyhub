@@ -19,6 +19,7 @@ import {
 } from '@partyhub/shared';
 import type {
   AvatarInfo,
+  EveningHandicaps,
   AiClient,
   GameContext,
   GameInfo,
@@ -43,6 +44,7 @@ import type { Logger } from '../logger.js';
 import { gameInfo } from '../catalog.js';
 import { guestAvatar } from '../avatars.js';
 import { eveningNext } from './evening.js';
+import { tirerHandicap, type Handicap } from './handicaps.js';
 import type { RoomMediaStore } from './media.js';
 import { assignTeams, createSeries, recordGame, seriesFinished, seriesView, type SeriesRecord } from './series.js';
 
@@ -181,6 +183,10 @@ export class Room {
   private ctx: GameContext;
   /** Jeux terminés depuis le début du mode Soirée ; null hors de ce mode. */
   private evening: string[] | null = null;
+  /** Fil rouge de la soirée : handicaps tirés par les perdants. */
+  private handicaps: Handicap[] = [];
+  private handicapsOn = true;
+  private dernierHandicap: Handicap | null = null;
 
   constructor(
     readonly code: string,
@@ -395,9 +401,22 @@ export class Room {
         ? {
             played: this.evening.length,
             next: eveningNext(this.evening, this.players.size, (id) => this.env.findGame?.(id)),
+            handicaps: this.handicapsView(),
           }
         : null,
     };
+  }
+
+  private handicapsView(): EveningHandicaps {
+    const nom = (id: string) => this.players.get(id)?.name;
+    const liste = [...new Set(this.handicaps.map((h) => h.playerId))].flatMap((playerId) => {
+      const name = nom(playerId);
+      const textes = this.handicaps.filter((h) => h.playerId === playerId).map((h) => h.texte);
+      return name ? [{ playerId, name, textes }] : [];
+    });
+    const d = this.status === 'ended' ? this.dernierHandicap : null;
+    const name = d ? nom(d.playerId) : undefined;
+    return { on: this.handicapsOn, liste, dernier: d && name ? { name, texte: d.texte } : null };
   }
 
   hostView(): HostRoomView {
@@ -852,16 +871,30 @@ export class Room {
     return { ok: true };
   }
 
+  private oublierHandicaps(): void {
+    this.handicaps = [];
+    this.dernierHandicap = null;
+  }
+
   /** Ouvre le mode Soirée (classement remis à zéro), ou le termine : le premier du classement a gagné la soirée. */
-  setEvening(on: boolean): Outcome {
+  setEvening(on: boolean, handicaps?: boolean): Outcome {
     if (this.status === 'in_game') return { ok: false, error: 'Terminez d’abord la partie en cours.' };
+    if (handicaps !== undefined && handicaps !== this.handicapsOn) {
+      this.handicapsOn = handicaps;
+      // Coupés, ils sont oubliés : on repart de zéro si l’on change d’avis.
+      if (!handicaps) this.oublierHandicaps();
+      this.touch();
+      this.hooks.onChange(this);
+    }
     if (on === (this.evening !== null)) return { ok: true };
     if (on) {
       this.evening = [];
+      this.oublierHandicaps();
       this.series = createSeries(1, this.series.teamCount);
       this.refreshTeams();
     } else {
       this.evening = null;
+      this.oublierHandicaps();
       this.series.length = Math.max(1, this.series.games.length);
     }
     this.touch();
@@ -1031,6 +1064,10 @@ export class Room {
     };
     if (this.evening) {
       this.evening.push(this.module.manifest.id);
+      // Les robots n’ont pas d’accent à imiter.
+      const humains = ranking.filter((e) => !this.players.get(e.playerId)?.bot);
+      this.dernierHandicap = this.handicapsOn ? tirerHandicap(humains, this.handicaps) : null;
+      if (this.dernierHandicap) this.handicaps.push(this.dernierHandicap);
       // Une soirée n’a pas de dernière manche : il en reste toujours une, jusqu’à « Terminer la soirée ».
       this.series.length = this.series.games.length + 2;
     }

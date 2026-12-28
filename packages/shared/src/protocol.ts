@@ -171,6 +171,16 @@ export interface EveningView {
   played: number;
   /** Suite proposée, le meilleur choix d’abord. Vide si aucun autre jeu ne convient au nombre de joueurs. */
   next: EveningPick[];
+  /** Handicaps de la soirée. Absent sur un serveur plus ancien. */
+  handicaps?: EveningHandicaps;
+}
+
+/** Fil rouge : le perdant de chaque jeu tire un handicap, gardé jusqu’à la fin de la soirée. */
+export interface EveningHandicaps {
+  on: boolean;
+  liste: Array<{ playerId: string; name: string; textes: string[] }>;
+  /** Le dernier tiré, à annoncer après la partie. */
+  dernier: { name: string; texte: string } | null;
 }
 
 export interface LobbyView {
@@ -304,7 +314,7 @@ export interface ClientToServerEvents {
   /** Change de jeu dans la même salle : mêmes joueurs, même classement. `start` lance la partie aussitôt. */
   'host:change-game': (p: { gameId: string; start?: boolean }, ack: Ack) => void;
   /** Ouvre le mode Soirée, ou le termine : le classement devient définitif. */
-  'host:evening': (p: { on: boolean }, ack: Ack) => void;
+  'host:evening': (p: { on: boolean; handicaps?: boolean }, ack: Ack) => void;
   /** Met la partie en pause (décomptes, robots et actions des joueurs suspendus), ou la reprend. */
   'host:pause': (p: { paused: boolean }, ack: Ack) => void;
   'host:kick': (p: { playerId: string }, ack: Ack) => void;

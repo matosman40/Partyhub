@@ -150,7 +150,7 @@ export const changeGameSchema = z.object({
   start: z.boolean().optional(),
 });
 
-export const eveningSchema = z.object({ on: z.boolean() });
+export const eveningSchema = z.object({ on: z.boolean(), handicaps: z.boolean().optional() });
 
 export const kickSchema = z.object({
   playerId: z.string().min(1).max(64),

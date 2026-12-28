@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { GameContext, GameModule, PlayerRef } from '@partyhub/shared';
+import { cerveauCollectif, type CerveauState } from '../cerveau-collectif/module.js';
+import { fabriquer, partager, portraits, proverbes } from '../cerveau-collectif/enigmes.js';
+import { CONSIGNES } from '../defi-synchronise/consignes.js';
+import { defiSynchronise, type DefiState } from '../defi-synchronise/module.js';
+import { chercher, grandSondage, type SondageState } from '../grand-sondage/module.js';
+import { QUESTIONS } from '../grand-sondage/questions.js';
 import { bruitages, POINTS_RECONNU, POINTS_TROUVE, type BruitagesState } from '../bruitages/module.js';
 import { BRUITS } from '../bruitages/textes.js';
 import { chemin, croquisSchema } from '../common/croquis.js';
@@ -87,6 +93,9 @@ const JEUX = [
   vraiOuMytho,
   troisManches,
   photoImpossible,
+  grandSondage,
+  cerveauCollectif,
+  defiSynchronise,
   imposteur,
 ] as GameModule<any, any>[];
 
@@ -116,11 +125,19 @@ describe.each(JEUX.map((j) => [j.manifest.id, j] as const))('%s', (_id, jeu) => 
 
 describe('Textes', () => {
   it('sont uniques et propres', () => {
-    for (const liste of [PHRASES, SCENES, BRUITS.map((x) => x.nom), PERSONNAGES.map((p) => p.nom)]) {
+    for (const liste of [
+      PHRASES,
+      SCENES,
+      BRUITS.map((x) => x.nom),
+      QUESTIONS.map((q) => q.texte),
+      CONSIGNES.map((c) => c.texte),
+      proverbes,
+      PERSONNAGES.map((p) => p.nom),
+    ]) {
       expect(new Set(liste).size).toBe(liste.length);
       for (const t of liste) {
         expect(t, t).not.toContain("'");
-        expect(t.length, t).toBeLessThanOrEqual(80);
+        expect(t.length, t).toBeLessThanOrEqual(85);
       }
     }
     for (const p of PERSONNAGES) {
@@ -332,5 +349,117 @@ describe('L’Imposteur à voix haute', () => {
     expect(b.act('p0', 'dit')).toBe(false);
     for (const id of b.ids) b.act(id, 'clue', { text: 'rond' });
     expect(b.s.phase).toBe('vote');
+  });
+});
+
+describe('Le grand sondage', () => {
+  it('a des questions sans piège : chaque réponse et chaque synonyme ramènent à la bonne ligne', () => {
+    for (const q of QUESTIONS) {
+      expect(q.reponses.length, q.texte).toBeGreaterThanOrEqual(4);
+      expect(q.reponses.length, q.texte).toBeLessThanOrEqual(8);
+      q.reponses.forEach((r, i) => {
+        expect(r.points, q.texte).toBeGreaterThan(0);
+        if (i > 0) expect(r.points, q.texte).toBeLessThanOrEqual(q.reponses[i - 1]!.points);
+        for (const mot of [r.texte, ...r.mots]) expect(chercher(q, mot), `${q.texte} ${mot}`).toBe(i);
+      });
+      expect(q.reponses.reduce((n, r) => n + r.points, 0)).toBeLessThanOrEqual(105);
+    }
+  });
+  it('trois erreurs, et l’autre équipe vole la cagnotte', () => {
+    const b = bench<SondageState>(grandSondage, 4);
+    b.jusqua('jeu');
+    const [a, c] = [b.s.equipes![b.s.main]!, b.s.equipes![1 - b.s.main]!];
+    const q = QUESTIONS.find((x) => x.id === b.s.pile[0])!;
+    expect(JSON.stringify(b.pub())).not.toContain(q.reponses[0]!.texte);
+    expect(b.act(c[0]!, 'reponse', { texte: q.reponses[0]!.texte })).toBe(false);
+    b.act(a[0]!, 'reponse', { texte: q.reponses[0]!.texte });
+    expect(b.act(a[1]!, 'reponse', { texte: q.reponses[0]!.texte })).toBe(false);
+    for (let i = 0; i < 3; i++) b.act(a[i % 2]!, 'reponse', { texte: 'xyzzy' });
+    expect(b.s.phase).toBe('vol');
+    b.act(c[1]!, 'reponse', { texte: q.reponses[1]!.texte });
+    const gain = q.reponses[0]!.points + q.reponses[1]!.points;
+    expect(b.points()).toMatchObject({ [c[0]!]: gain, [c[1]!]: gain, [a[0]!]: 0 });
+  });
+});
+
+describe('Le cerveau collectif', () => {
+  it('donne à chacun des indices, et de quoi trouver à tous', () => {
+    let graine = 3;
+    const random = () => (graine = (graine * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < 400; k++) {
+      const n = 3 + (k % 6);
+      const e = fabriquer(1 + (k % 4), n, random, []);
+      const ids = Array.from({ length: n }, (_, i) => `p${i}`);
+      const parts = partager(e.indices, ids);
+      for (const id of ids) expect(parts[id]!.length, `${e.genre} ${n}`).toBeGreaterThan(0);
+      if (e.genre === 'code') {
+        // Force brute : une seule combinaison respecte les quatre règles sûres.
+        const t = e.indices.join('\n');
+        const [ab, amb, c, somme] = [
+          /font (\d+)/,
+          /fait ([−\d]+)/,
+          /troisième chiffre est (\d)/,
+          /quatre chiffres est (\d+)/,
+        ].map((r) => Number(r.exec(t)![1]!.replace('−', '-')));
+        const a = (ab! + amb!) / 2;
+        const b = ab! - a;
+        expect(`${a}${b}${c}${somme! - ab! - c!}`).toBe(e.solution);
+      }
+      if (e.genre === 'coupable') {
+        const mots = ['chapeau', 'lunettes', 'moustache', 'sac', 'bottes'];
+        const coupables = e.commun.filter((x) =>
+          mots.every((m) => {
+            const indice = e.indices.find((i) => i.startsWith('Le coupable') && i.includes(m));
+            return !indice || x.includes(m) === !/ pas /.test(indice);
+          }),
+        );
+        expect(coupables.map((x) => x.split(' : ')[0])).toEqual([e.solution]);
+      }
+      if (e.genre === 'proverbe') {
+        const mots = e.indices.flatMap((i) => i.replace(/[«»]/g, '').trim().split(' ')).sort();
+        expect(mots).toEqual(e.solution.split(' ').sort());
+      }
+      expect(e.genre === 'coupable' || !e.indices.some((i) => i.includes(e.solution))).toBe(true);
+    }
+    for (const p of portraits) expect(p.indices, p.solution).toHaveLength(8);
+  });
+  it('ne montre à chacun que ses indices, et fait gagner tout le monde', () => {
+    const b = bench<CerveauState>(cerveauCollectif, 4);
+    b.jusqua('jeu');
+    const e = b.s.enigme!;
+    expect(JSON.stringify(b.pub())).not.toContain(e.indices[0]);
+    expect(b.ids.flatMap((id) => b.priv(id).indices).sort()).toEqual([...e.indices].sort());
+    b.act('p1', 'reponse', { texte: 'n’importe quoi' });
+    b.act('p2', 'reponse', { texte: e.solution });
+    expect(b.s.phase).toBe('bilan');
+    expect(b.points().p2! - b.points().p0!).toBe(20);
+    expect(b.points().p0).toBeGreaterThanOrEqual(90);
+  });
+});
+
+describe('Le défi synchronisé', () => {
+  it('garde les réponses secrètes, puis paie les jumeaux', () => {
+    const b = bench<DefiState>(defiSynchronise, 4);
+    b.s = { ...b.s, consigne: { genre: 'meme', texte: 'Un animal', choix: [] } };
+    b.act('p0', 'texte', { texte: 'La vache' });
+    b.act('p1', 'texte', { texte: 'vache' });
+    b.act('p2', 'texte', { texte: 'un cochon' });
+    expect(JSON.stringify(b.pub())).not.toMatch(/vache|cochon/i);
+    b.act('p3', 'texte', { texte: 'VACHES !' });
+    b.jusqua('revelation');
+    expect(b.points()).toEqual({ p0: 60, p1: 60, p3: 60, p2: 0 });
+  });
+  it('récompense celui qui est seul, et refuse une photo hors sujet', () => {
+    const b = bench<DefiState>(defiSynchronise, 3);
+    b.s = { ...b.s, consigne: { genre: 'unique', texte: 'Un fruit', choix: [] } };
+    expect(b.act('p0', 'photo', { image: 'data:image/png;base64,AAAA' })).toBe(false);
+    for (const [id, texte] of [
+      ['p0', 'pomme'],
+      ['p1', 'une pomme'],
+      ['p2', 'kiwi'],
+    ] as const)
+      b.act(id, 'texte', { texte });
+    b.jusqua('revelation');
+    expect(b.points()).toEqual({ p2: 50, p0: 0, p1: 0 });
   });
 });

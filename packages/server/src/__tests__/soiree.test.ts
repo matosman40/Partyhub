@@ -1,3 +1,4 @@
+import { HANDICAPS, tirerHandicap, type Handicap } from '../rooms/handicaps.js';
 import { describe, expect, it, vi } from 'vitest';
 import { selfieSchema } from '@partyhub/shared';
 import { findGame } from '@partyhub/games';
@@ -98,6 +99,38 @@ describe('mode Soirée', () => {
     expect(eveningNext(['karaoke'], 4, findGame).map((g) => g.id)).not.toContain('karaoke');
     const long = Array.from({ length: 40 }, () => 'derniere-tournee');
     expect(eveningNext(long, 4, findGame)).toHaveLength(4);
+  });
+});
+
+describe('handicaps évolutifs', () => {
+  const r = (...points: number[]) => points.map((p, i) => ({ playerId: `p${i}`, points: p }));
+
+  it('punit le dernier, épargne une égalité générale, et ne donne jamais deux fois le même', () => {
+    expect(tirerHandicap(r(10, 10, 10), [])).toBeNull();
+    expect(tirerHandicap(r(10, 5, 0), [])?.playerId).toBe('p2');
+    // Deux derniers : celui qui en a déjà un est épargné.
+    expect(tirerHandicap(r(10, 0, 0), [{ playerId: 'p1', texte: 'x' }])?.playerId).toBe('p2');
+    const tous: Handicap[] = [];
+    for (let i = 0; i < HANDICAPS.length; i++) tous.push(tirerHandicap(r(1, 0), tous)!);
+    expect(new Set(tous.map((h) => h.texte)).size).toBe(HANDICAPS.length);
+    expect(tirerHandicap(r(1, 0), tous)).toBeNull();
+    for (const h of HANDICAPS) expect(h, h).not.toContain("'");
+  });
+
+  it('suit la soirée : tiré après un jeu, gardé au suivant, oublié à la fin ou si l’on coupe', () => {
+    const { room, lobby } = setup();
+    const vue = () => lobby().evening!.handicaps!;
+    expect(vue()).toEqual({ on: true, liste: [], dernier: null });
+    for (let i = 0; i < 6 && vue().liste.length === 0; i++) {
+      room.start();
+      room.end();
+      room.changeGame(i % 2 ? 'derniere-tournee' : 'mort-de-rire');
+    }
+    expect(room.setEvening(true, false).ok).toBe(true);
+    expect(vue()).toEqual({ on: false, liste: [], dernier: null });
+    expect(room.setEvening(false).ok).toBe(true);
+    expect(lobby().evening).toBeNull();
+    room.destroy();
   });
 });
 

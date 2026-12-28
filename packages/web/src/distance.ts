@@ -7,7 +7,13 @@ export const estADistance = (hostname: string = window.location.hostname): boole
   hostname.endsWith('.trycloudflare.com');
 
 /** Jeux qui se passent un téléphone ou se regardent en face : injouables à distance. */
-const SUR_PLACE: ReadonlySet<string> = new Set(['patate-chaude', 'sur-le-front', 'trois-manches']);
+const SUR_PLACE: ReadonlySet<string> = new Set([
+  'patate-chaude',
+  'sur-le-front',
+  'trois-manches',
+  'imposteur',
+  'cerveau-collectif',
+]);
 export const jouableADistance = (gameId: string): boolean => !SUR_PLACE.has(gameId);
 
 export interface Distance {

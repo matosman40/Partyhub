@@ -4,6 +4,15 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.36.0] - 2026-12-28
+
+### Ajouté
+
+- Le grand sondage (3 à 12 joueurs) : deux équipes cherchent les réponses les plus citées. Questions tirées de vrais sondages (ProtoQA) et questions maison ; trois erreurs, et l’autre équipe peut voler la cagnotte.
+- Le cerveau collectif (3 à 8 joueurs) : une énigme sur la TV, un morceau de la réponse sur chaque téléphone, trois essais pour tout le groupe.
+- Le défi synchronisé (3 à 10 joueurs) : même consigne pour tous, réponse au téléphone ou devant la caméra, révélation simultanée.
+- Handicaps évolutifs en mode Soirée : après chaque jeu, le dernier tire un handicap qu’il garde jusqu’à la fin de la soirée. Un bouton les active ou les coupe.
+
 ## [0.35.0] - 2026-12-28
 
 ### Ajouté

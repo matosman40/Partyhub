@@ -411,7 +411,7 @@ export class RealtimeHub {
       if (limited(ack)) return;
       const parsed = eveningSchema.safeParse(p);
       if (!parsed.success) return invalid(ack);
-      hostCommand(ack, (room) => room.setEvening(parsed.data.on));
+      hostCommand(ack, (room) => room.setEvening(parsed.data.on, parsed.data.handicaps));
     });
 
     socket.on('host:pause', (p, ack) => {

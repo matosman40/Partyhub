@@ -35,7 +35,7 @@ import { getDevice } from '../device/device.js';
 import { SHARED_PLACE_PARAM } from './share.js';
 import { phaseOf, useGameCues } from '../tv/gameCues.js';
 import { CertificatNotice } from '../components/CertificatNotice.js';
-import { SuiteSoiree } from '../components/Soiree.js';
+import { MesHandicaps, SuiteSoiree } from '../components/Soiree.js';
 import { PreparerTelephone } from './PreparerTelephone.js';
 import { Selfie, selfieGarde } from './Selfie.js';
 import { musicForLobby, useMusicSlot, usePackageSounds } from '../sounds.js';
@@ -584,6 +584,7 @@ export function PlayerSeat({
           <span className="name">{you.name}</span>
           <span className="muted small">Salle {lobby.code}</span>
         </div>
+        <MesHandicaps handicaps={lobby.evening?.handicaps} playerId={you.id} />
 
         {!manetteAffichee && (
           <>

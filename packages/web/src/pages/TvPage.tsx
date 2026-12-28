@@ -1,4 +1,4 @@
-import { Minuit, SuiteSoiree } from '../components/Soiree.js';
+import { AnnonceHandicap, ListeHandicaps, Minuit, SuiteSoiree } from '../components/Soiree.js';
 import { Suspense, lazy, useEffect, useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { ChampionshipSettings, ChatMessage, HostRoomView } from '@partyhub/shared';
@@ -248,6 +248,11 @@ export function TvPage() {
   function changeGame(gameId: string) {
     if (!canSend(socket, setError)) return;
     socket.emit('host:change-game', { gameId, start: true }, (res) => setError(res.ok ? null : res.error));
+  }
+
+  function setHandicaps(handicaps: boolean) {
+    if (!canSend(socket, setError)) return;
+    socket.emit('host:evening', { on: true, handicaps }, (res) => setError(res.ok ? null : res.error));
   }
 
   function setEvening(on: boolean) {
@@ -542,6 +547,8 @@ export function TvPage() {
                 }}
               />
               {pill && <p className="champ-pill">{pill}</p>}
+              {lobby.status === 'ended' && <AnnonceHandicap handicaps={lobby.evening?.handicaps} />}
+              {inLobby && <ListeHandicaps handicaps={lobby.evening?.handicaps} />}
               {inLobby ? (
                 <TvLobby
                   lobby={lobby}
@@ -613,6 +620,7 @@ export function TvPage() {
                         onPick={changeGame}
                         onReplay={() => emitAck('host:replay')}
                         onEnd={() => setEvening(false)}
+                        onHandicaps={setHandicaps}
                       />
                     )}
                     {lobby.status === 'ended' && !lobby.evening && (
