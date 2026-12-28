@@ -608,3 +608,8 @@ html.is-tv .stage .lobby-heads.is-large:has(> :nth-child(5)) .lobby-head {
     animation: none;
   }
 }
+
+/* Un bouton est lisible dès qu’il devient utilisable : pas de fondu entre « grisé » et « actif ». */
+.btn:not(:disabled) {
+  transition-property: transform;
+}
