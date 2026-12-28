@@ -69,12 +69,12 @@ export function CaveHost({ publicState, now }: HostViewProps) {
 
       {pub.phase === 'intro' ? (
         <div className="cv-annonce">
-          <Odile ton="odile" />
+          <Odile visage="calme" />
           <p className="cv-bulle">{pub.message.texte}</p>
         </div>
       ) : pub.phase === 'ouvert' ? (
         <div className="cv-annonce">
-          <Odile ton="bien" />
+          <Odile visage="clin" />
           <div>
             <h2 className="tl-titre">Porte ouverte</h2>
             <p className="cv-bulle">{pub.message.texte}</p>
@@ -92,7 +92,7 @@ export function CaveHost({ publicState, now }: HostViewProps) {
             <Scene id={pub.enigme} s={pub.scene} />
           </div>
           <footer className="cv-bas">
-            <Odile key={no} ton={pub.message.texte ? pub.message.ton : 'odile'} />
+            <Odile key={no} visage={!pub.message.texte ? 'calme' : pub.message.ton === 'mal' ? 'rire' : 'fachee'} />
             <div className="cv-paroles">
               {pub.message.texte && <p className="cv-bulle">{pub.message.texte}</p>}
               {pub.indices.map((t) => (
@@ -228,9 +228,7 @@ function Gardien({ s }: { s: CaveScene }) {
   if (!s.passe) {
     return (
       <div className="cv-gardien">
-        <span className="cv-fantome is-loin">
-          <Objet e="👻" />
-        </span>
+        <img className="cv-fantome is-loin" src="/cave-odile/gaston.webp" alt="" draggable={false} />
         <div>
           <p className="tl-grand">Prenez votre téléphone à deux mains, puis touchez « Je ne bouge plus ».</p>
           {s.attendus!.length > 0 && <p className="muted">On attend {s.attendus!.join(', ')}.</p>}
@@ -240,9 +238,7 @@ function Gardien({ s }: { s: CaveScene }) {
   }
   return (
     <div className="cv-gardien is-passe">
-      <span className="cv-fantome">
-        <Objet e="👻" />
-      </span>
+      <img className="cv-fantome" src="/cave-odile/gaston.webp" alt="" draggable={false} />
       <p className="cv-tentation" key={s.tentation}>
         {s.tentation || 'Chut.'}
       </p>
@@ -294,7 +290,7 @@ function Fin({ pub, fin }: { pub: CavePublic; fin: NonNullable<CavePublic['final
   return (
     <section className={`game-host cv is-final ${fin.gagne ? 'is-gagne' : 'is-perdu'}`}>
       <div className="cv-annonce">
-        <Odile ton={fin.gagne ? 'bien' : 'mal'} />
+        <Odile visage={fin.gagne ? 'clin' : 'rire'} />
         <div>
           <h2 className="tl-titre">{fin.gagne ? 'Dehors !' : 'Enfermés'}</h2>
           <p className="cv-bulle">{pub.message.texte}</p>

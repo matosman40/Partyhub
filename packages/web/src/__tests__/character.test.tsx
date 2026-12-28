@@ -95,6 +95,8 @@ describe('Décors de la cave d’Odile', () => {
     const urls = vues.map((v) => decorEtapeUrl('cave-odile', v));
     expect(new Set(urls).size).toBe(9);
     for (const url of urls) expect(existsSync(join(__dirname, '../../public', url!)), String(url)).toBe(true);
+    for (const f of ['odile-calme', 'odile-rire', 'odile-clin', 'odile-fachee', 'gaston'])
+      expect(existsSync(join(__dirname, `../../public/cave-odile/${f}.webp`)), f).toBe(true);
     expect(decorEtapeUrl('cave-odile', null)).toBeNull();
     expect(decorEtapeUrl('karaoke', { phase: 'intro' })).toBeNull();
   });
