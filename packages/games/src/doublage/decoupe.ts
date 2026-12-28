@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Replique, Role, Scene } from './scenes.js';
+import { ROLES, type Replique, type Role, type Scene } from './scenes.js';
 import type { FilmId } from './films.js';
 import raw from './repliques.fr.json' with { type: 'json' };
 
@@ -50,6 +50,11 @@ export function lireSrt(srt: string): SousTitre[] {
 const ECARTE =
   /suicid|\brap(e|ed|ist)\b|\bn[i1]gg|\bnegro|\bcolou?red\b|\bjaps?\b|\bnazi|concentration camp|\bchild|\bkids?\b|\bbab(y|ies)\b|little (girl|boy)|schoolgirl/i;
 const MUET = /♪|^[[(][^)\]]*[)\]]$|^radio:|^tv:|narrator/i;
+
+/** Scène découpée, avec les sous-titres d’où elle vient : ils servent à trouver qui parle, puis sont oubliés. */
+export interface SceneBrute extends Scene {
+  titres: SousTitre[];
+}
 
 interface Parole {
   debut: number;
@@ -103,8 +108,8 @@ const DUREE_MAX = 27;
 const SILENCE_MAX = 4.5;
 
 /** Toutes les scènes possibles d’un film, sans chevauchement, chacune avec assez d’échanges pour deux voix. */
-export function decouper(film: FilmId, titres: readonly SousTitre[]): Scene[] {
-  const out: Scene[] = [];
+export function decouper(film: FilmId, titres: readonly SousTitre[]): SceneBrute[] {
+  const out: SceneBrute[] = [];
   let i = 0;
   while (i < titres.length) {
     const groupe: SousTitre[] = [];
@@ -123,7 +128,7 @@ export function decouper(film: FilmId, titres: readonly SousTitre[]): Scene[] {
     if (dits.length > 0) {
       const debut = Math.max(0, dits[0]!.debut - 1);
       const fin = dits[dits.length - 1]!.fin + 0.8;
-      const parRole = { A: 0, B: 0 };
+      const parRole = { A: 0, B: 0, C: 0, D: 0 };
       for (const p of dits) parRole[p.role]++;
       const parle = dits.reduce((n, p) => n + p.fin - p.debut, 0);
       if (
@@ -141,6 +146,8 @@ export function decouper(film: FilmId, titres: readonly SousTitre[]): Scene[] {
           film,
           titre: '',
           roles: { A: 'Première voix', B: 'Deuxième voix' },
+          muette: true,
+          titres: groupe,
           debut,
           fin,
           repliques: dits.map(
@@ -180,5 +187,68 @@ export function souffler(
     const texte = choix[Math.floor(random() * choix.length)]!;
     pris.add(texte);
     return texte;
+  });
+}
+
+/** Une ligne par prise de parole : « - Oui. - Non. » en fait deux. */
+export function lignesDites(titres: readonly SousTitre[]): SousTitre[] {
+  return titres.flatMap((t) => {
+    const l = t.texte.split('\n').filter((x) => /^[-–—]/.test(x));
+    if (l.length !== 2) return [{ ...t, texte: t.texte.replace(/\s+/g, ' ') }];
+    const part = Math.min(0.75, Math.max(0.25, l[0]!.length / (l[0]!.length + l[1]!.length)));
+    const coupe = t.debut + (t.fin - t.debut) * part;
+    return [
+      { debut: t.debut, fin: coupe - 0.05, texte: l[0]! },
+      { debut: coupe + 0.05, fin: t.fin, texte: l[1]! },
+    ];
+  });
+}
+
+const REPONSE = z.object({
+  scenes: z.array(
+    z.object({
+      n: z.number().int(),
+      personnages: z.array(z.string().trim().min(1).max(40)).min(1).max(8),
+      qui: z.array(z.number().int().min(0).max(7)),
+    }),
+  ),
+});
+
+export function demandeVoix(scenes: readonly SceneBrute[], titreDe: (film: FilmId) => string): string {
+  return scenes
+    .map(
+      (s, n) =>
+        `Scène ${n} (${titreDe(s.film)}, à ${Math.floor(s.debut / 60)} min)\n${lignesDites(s.titres)
+          .map((l, i) => `${i}. ${l.texte}`)
+          .join('\n')}`,
+    )
+    .join('\n\n');
+}
+
+/** Applique la réponse de l’IA. Une scène douteuse (mauvais compte, une seule voix, plus de quatre) est écartée. */
+export function attribuer(scenes: readonly SceneBrute[], brut: unknown): Scene[] {
+  const lu = REPONSE.safeParse(brut);
+  if (!lu.success) return [];
+  return lu.data.scenes.flatMap(({ n, personnages, qui }) => {
+    const s = scenes[n];
+    if (!s) return [];
+    const lignes = lignesDites(s.titres);
+    if (qui.length !== lignes.length || qui.some((q) => q >= personnages.length)) return [];
+    const ordre = [...new Set(qui)];
+    if (ordre.length < 2 || ordre.length > ROLES.length) return [];
+    const repliques: Array<[Role, number, number, string]> = [];
+    lignes.forEach((l, i) => {
+      const role = ROLES[ordre.indexOf(qui[i]!)]!;
+      const avant = repliques[repliques.length - 1];
+      const genre = l.texte.trim().endsWith('?') ? '?' : '';
+      if (avant && avant[0] === role && l.debut - avant[2] < 0.7 && l.fin - avant[1] < 9) {
+        avant[2] = l.fin;
+        avant[3] = genre;
+      } else repliques.push([role, l.debut, l.fin, genre]);
+    });
+    if (repliques.length > 14) return [];
+    const { titres: _titres, ...scene } = s;
+    const roles = Object.fromEntries(ordre.map((q, i) => [ROLES[i]!, personnages[q]!.slice(0, 26)]));
+    return [{ ...scene, id: `${s.id}-ia`, roles, repliques }];
   });
 }

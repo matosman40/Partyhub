@@ -4,6 +4,23 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.33.0] - 2026-12-28
+
+### Ajouté
+
+- Doublage sauvage : deux à quatre comédiens par scène, un par personnage à l’écran, chacun avec sa ligne et sa couleur. Une scène sur deux au moins se joue à trois ou quatre dès qu’il y a assez de joueurs.
+- Doublage sauvage : 29 nouvelles scènes, attribuées réplique par réplique à partir des sous-titres.
+
+### Modifié
+
+- Doublage sauvage : au rejeu, chaque réplique enregistrée est recalée sur le moment où son personnage ouvre la bouche, même si le joueur est parti en retard. Une réplique trop longue est légèrement accélérée.
+- Doublage sauvage : les extraits découpés automatiquement ne sont joués que si une IA est configurée pour dire qui parle ; ils alternaient les voix au hasard.
+- Doublage sauvage : quand tout le monde a un rôle, chacun vote pour la voix d’un autre.
+
+### Corrigé
+
+- Doublage sauvage : le titre du film ne recouvre plus l’en-tête sur les petits écrans TV.
+
 ## [0.32.0] - 2026-12-28
 
 ### Ajouté

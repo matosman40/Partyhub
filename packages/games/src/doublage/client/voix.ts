@@ -88,9 +88,6 @@ export function wav8(source: Float32Array, frequence: number): Uint8Array {
   return out;
 }
 
-/** Marge autour des répliques : au rejeu, un micro ne s’ouvre que lorsque son comédien parle. */
-const MARGE = 0.35;
-
 export interface PisteVoix {
   son: AudioBuffer;
   /** Début de l’enregistrement, en secondes depuis la première image. */
@@ -99,33 +96,91 @@ export interface PisteVoix {
   fenetres: ReadonlyArray<readonly [number, number]>;
 }
 
-/** Lance les voix, calées sur le film qui vient de démarrer à la position `position`. Renvoie de quoi les couper. */
+export interface VoixTrouvee {
+  /** Où la voix commence dans l’enregistrement, et combien de temps elle dure. */
+  de: number;
+  duree: number;
+  vitesse: number;
+}
+
+const TRAME = 0.02;
+/** On peut partir un peu en avance, ou finir en retard. */
+const AVANCE = 0.45;
+const RETARD = 1.1;
+const VITESSE_MAX = 1.2;
+
+/**
+ * Trouve la voix d’une réplique dans l’enregistrement : du premier au dernier son, autour du moment prévu. Trop longue
+ * pour la bouche du personnage, elle est légèrement accélérée. Null : personne n’a parlé.
+ */
+export function trouverVoix(
+  data: Float32Array,
+  frequence: number,
+  debutEnregistrement: number,
+  [a, b]: readonly [number, number],
+  suivante: number | null,
+): VoixTrouvee | null {
+  const de = Math.max(0, a - AVANCE - debutEnregistrement);
+  const jusque = Math.min(data.length / frequence, Math.min(b + RETARD, suivante ?? Infinity) - debutEnregistrement);
+  const pas = Math.max(1, Math.round(TRAME * frequence));
+  const volumes: number[] = [];
+  for (let i = Math.round(de * frequence); i + pas <= jusque * frequence; i += pas) {
+    let somme = 0;
+    for (let j = i; j < i + pas; j++) somme += data[j]! * data[j]!;
+    volumes.push(Math.sqrt(somme / pas));
+  }
+  const max = Math.max(0, ...volumes);
+  if (max < 0.004) return null;
+  const seuil = max * 0.2;
+  let premier = volumes.findIndex((v, i) => v > seuil && (volumes[i + 1] ?? 0) > seuil);
+  if (premier < 0) return null;
+  // Du son dès l’ouverture : c’est la fin de la réplique d’avant, on garde l’instant prévu.
+  if (premier === 0) premier = Math.round((a - debutEnregistrement - de) / TRAME);
+  let dernier = volumes.length - 1;
+  while (dernier > premier && volumes[dernier]! <= seuil) dernier--;
+  const duree = (dernier - premier + 1) * TRAME + 0.15;
+  return {
+    de: Math.max(0, de + premier * TRAME - 0.04),
+    duree,
+    vitesse: Math.min(VITESSE_MAX, Math.max(1, duree / (b - a + 0.35))),
+  };
+}
+
+/**
+ * Lance les voix sur le film qui vient de démarrer à `position`. Chaque réplique est posée à l’instant où son personnage
+ * ouvre la bouche, même si le joueur est parti en retard. Renvoie de quoi tout couper.
+ */
 export function jouerVoix(ctx: AudioContext, sortie: AudioNode, pistes: PisteVoix[], position: number): () => void {
-  const t0 = ctx.currentTime + 0.05 - position;
-  const sources = pistes.map(({ son, debut, fenetres }) => {
-    const source = ctx.createBufferSource();
-    source.buffer = son;
-    const porte = ctx.createGain();
-    porte.gain.value = 0;
+  const t0 = ctx.currentTime + 0.05 - (ctx.outputLatency || 0) - position;
+  const sources: AudioBufferSourceNode[] = [];
+  for (const { son, debut, fenetres } of pistes) {
+    const data = son.getChannelData(0);
     const volume = gainDe(son);
-    for (const [a, b] of fenetres) {
-      const ouvre = Math.max(ctx.currentTime, t0 + a - MARGE);
-      const ferme = Math.max(ouvre + 0.05, t0 + b + MARGE);
-      porte.gain.setTargetAtTime(volume, ouvre, 0.03);
-      porte.gain.setTargetAtTime(0, ferme, 0.06);
-    }
-    source.connect(porte).connect(sortie);
-    const retard = t0 + debut - ctx.currentTime;
-    if (retard >= 0) source.start(ctx.currentTime + retard);
-    else if (-retard < son.duration) source.start(ctx.currentTime, -retard);
-    return source;
-  });
+    fenetres.forEach((f, i) => {
+      const suivante = fenetres[i + 1]?.[0] ?? null;
+      const prise = trouverVoix(data, son.sampleRate, debut, f, suivante === null ? null : suivante - 0.1);
+      if (!prise) return;
+      const quand = Math.max(ctx.currentTime, t0 + f[0]);
+      const fin = quand + prise.duree / prise.vitesse;
+      const source = ctx.createBufferSource();
+      source.buffer = son;
+      source.playbackRate.value = prise.vitesse;
+      const porte = ctx.createGain();
+      porte.gain.setValueAtTime(0, quand);
+      porte.gain.linearRampToValueAtTime(volume, quand + 0.025);
+      porte.gain.setValueAtTime(volume, Math.max(quand + 0.03, fin - 0.08));
+      porte.gain.linearRampToValueAtTime(0, Math.max(quand + 0.04, fin));
+      source.connect(porte).connect(sortie);
+      source.start(quand, prise.de, prise.duree);
+      sources.push(source);
+    });
+  }
   return () => {
     for (const s of sources) {
       try {
         s.stop();
       } catch {
-        // La source n’a pas démarré ou s’est déjà tue.
+        // La source s’est déjà tue.
       }
     }
   };

@@ -5,8 +5,9 @@ import type { PlayerViewProps } from '../../client/types.js';
 import { Avatar, FinalScreen, WaitingScreen } from '../../client/ui.js';
 import { TEXTE_MAX } from '../module.js';
 import type { Role } from '../scenes.js';
+import { liste } from './HostScreen.js';
 import { useImages, usePosition } from './horloge.js';
-import { repliqueA, type DoublagePrivate, type DoublagePublic, type Extrait } from './types.js';
+import { repliqueA, type DoublagePrivate, type DoublagePublic, type Extrait, insecable } from './types.js';
 import { ecouterNiveau, enregistrer, type Prise } from './voix.js';
 
 type Send = PlayerViewProps['send'];
@@ -56,7 +57,6 @@ export function DoublagePlayer({ publicState, playerState, now, send }: PlayerVi
     return <Prompteur scene={scene} role={me.role} endsAt={pub.endsAt} now={now} micro={micro} send={send} />;
   }
 
-  const [a, b] = scene.roles;
   const lignes: Partial<Record<DoublagePublic['phase'], string>> = {
     doublage: 'Chut ! Ça enregistre. Votre rire sera dans le film.',
     rediffusion: 'Écoutez la TV : c’est du grand art.',
@@ -69,7 +69,7 @@ export function DoublagePlayer({ publicState, playerState, now, send }: PlayerVi
         🍿
       </p>
       <h2>{scene.titre}</h2>
-      <p>{lignes[pub.phase] ?? `${a!.name} et ${b!.name} passent au micro. Vous êtes le jury.`}</p>
+      <p>{lignes[pub.phase] ?? `${liste(scene.roles.map((r) => r.name))} passent au micro. Vous êtes le jury.`}</p>
       <p className="muted">{me.points} points</p>
     </section>
   );
@@ -172,7 +172,7 @@ function Loge({
               </label>
             </li>
           ) : (
-            <li key={i}>{r.texte || '…'}</li>
+            <li key={i}>{insecable(r.texte) || '…'}</li>
           ),
         )}
       </ol>
@@ -241,7 +241,6 @@ function Prompteur({
   const [vue, setVue] = useState({ i: -1, suivante: -1, attente: 0, fini: false });
   const barre = useRef<HTMLSpanElement | null>(null);
   const [envoi, setEnvoi] = useState<'non' | 'cours' | 'fait' | 'rate'>('non');
-  const autre = scene.roles.find((r) => r.role !== role)!;
 
   useImages(true, () => {
     const p = position();
@@ -324,12 +323,12 @@ function Prompteur({
             ? vue.attente <= 3
               ? `À vous dans ${vue.attente}`
               : enCours
-                ? `${autre.name} parle`
+                ? `${scene.roles.find((r) => r.role === enCours.role)!.name} parle`
                 : 'Silence'
             : 'Plus rien à dire'}
       </h2>
       <p className="db-souffle">
-        {(aMoi ? enCours!.texte : prochaine?.texte) || (prochaine || aMoi ? 'Improvisez !' : '')}
+        {insecable((aMoi ? enCours!.texte : prochaine?.texte) ?? '') || (prochaine || aMoi ? 'Improvisez !' : '')}
       </p>
       <span className="db-jauge" aria-hidden="true">
         <span ref={barre} />
@@ -343,7 +342,7 @@ function Vote({ scene, me, send }: { scene: Extrait; me: DoublagePrivate; send: 
   const [voix, setVoix] = useState<Role | null>(null);
   const [busy, setBusy] = useState(false);
   const autres = scene.roles.filter((r) => r.role !== me.role);
-  const juge = me.role === null;
+  const juge = autres.length > 1;
   if (me.note !== null) {
     return (
       <section className="player-game fade-in tl-phone">
@@ -377,7 +376,7 @@ function Vote({ scene, me, send }: { scene: Extrait; me: DoublagePrivate; send: 
           </div>
         </>
       )}
-      <h2>{juge ? 'Et la scène ?' : `Notez ${autres.map((r) => r.name).join(' et ')}`}</h2>
+      <h2>{juge ? 'Et la scène ?' : `Notez ${liste(autres.map((r) => r.name))}`}</h2>
       <div className="db-votes">
         {mots.map((mot, i) => (
           <button

@@ -90,7 +90,7 @@ export function Film({ phase, scene, video, voix, fond, charge, endsAt, now, onA
     const sortie = soundOutput();
     const lancer = async () => {
       const pistes: PisteVoix[] = [];
-      for (const role of ['A', 'B'] as const) {
+      for (const { role } of scene.roles) {
         const prise = voix?.[role];
         if (!prise || !sortie) continue;
         try {
