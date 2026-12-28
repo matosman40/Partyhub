@@ -1,16 +1,18 @@
-import type { CharacterExpression, CharacterSpec } from '@partyhub/shared';
-import { Character } from '../../client/character.js';
+import { useEffect } from 'react';
 
-/** Teint de cire, chignon, cornes discrètes : le portrait officiel, commandé de son vivant. */
-const ODILE: CharacterSpec = { body: 2, skin: 0, hair: 5, hairColor: 5, accessory: 4 };
+const VISAGES = ['calme', 'rire', 'clin', 'fachee'] as const;
+export type Visage = (typeof VISAGES)[number];
+const url = (v: Visage) => `/cave-odile/odile-${v}.webp`;
 
-const VISAGES: Record<string, CharacterExpression> = { bien: 'clin', mal: 'rieur', odile: 'souriant' };
-
-/** Le tableau d’Odile : ses yeux et sa bouche réagissent à ce que font les héritiers. */
-export function Odile({ ton }: { ton: string }) {
+/** Le tableau d’Odile : son visage réagit à ce que font les héritiers. */
+export function Odile({ visage }: { visage: Visage }) {
+  useEffect(() => {
+    // Les quatre visages sont chargés d’avance : le portrait ne clignote pas au premier changement.
+    for (const v of VISAGES) new Image().src = url(v);
+  }, []);
   return (
-    <div className={`cv-odile is-${ton}`} aria-hidden="true">
-      <Character spec={ODILE} framing="bust" face={VISAGES[ton] ?? 'calme'} />
+    <div className={`cv-odile is-${visage}`} aria-hidden="true">
+      <img src={url(visage)} alt="" draggable={false} />
       <span>Odile</span>
     </div>
   );

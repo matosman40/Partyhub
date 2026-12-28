@@ -85,17 +85,18 @@ describe('Expression au repos du profil', () => {
 });
 
 describe('Décors de la cave d’Odile', () => {
-  it('chaque étape avec un décor a son image, les autres gardent le fond du jeu', () => {
+  it('chaque étape a son image, les autres jeux gardent leur fond', () => {
     const vues = [
       { phase: 'intro', enigme: 'noir' },
-      ...['noir', 'bougies', 'offrandes', 'coffre', 'porte'].map((enigme) => ({ phase: 'enigme', enigme })),
+      ...['noir', 'bougies', 'gardien', 'offrandes', 'coffre', 'porte'].map((enigme) => ({ phase: 'enigme', enigme })),
       { phase: 'final', enigme: 'porte', final: { gagne: false } },
+      { phase: 'final', enigme: 'porte', final: { gagne: true } },
     ];
     const urls = vues.map((v) => decorEtapeUrl('cave-odile', v));
-    expect(new Set(urls).size).toBe(7);
+    expect(new Set(urls).size).toBe(9);
     for (const url of urls) expect(existsSync(join(__dirname, '../../public', url!)), String(url)).toBe(true);
-    expect(decorEtapeUrl('cave-odile', { phase: 'enigme', enigme: 'gardien' })).toBeNull();
-    expect(decorEtapeUrl('cave-odile', { phase: 'final', final: { gagne: true } })).toBeNull();
+    for (const f of ['odile-calme', 'odile-rire', 'odile-clin', 'odile-fachee', 'gaston'])
+      expect(existsSync(join(__dirname, `../../public/cave-odile/${f}.webp`)), f).toBe(true);
     expect(decorEtapeUrl('cave-odile', null)).toBeNull();
     expect(decorEtapeUrl('karaoke', { phase: 'intro' })).toBeNull();
   });

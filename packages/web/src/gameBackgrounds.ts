@@ -57,14 +57,25 @@ export function gameBackgroundUrl(gameId: string): string | null {
   return GAMES_WITH_BACKGROUND.has(gameId) ? `/game-backgrounds/${gameId}.webp` : null;
 }
 
-/** Décors de la cave d’Odile : un lieu par énigme. Une énigme sans décor garde le fond du jeu. */
-const LIEUX_CAVE: ReadonlySet<string> = new Set(['intro', 'noir', 'bougies', 'offrandes', 'coffre', 'porte', 'perdu']);
+/** Décors de la cave d’Odile : un lieu par énigme. */
+const LIEUX_CAVE: ReadonlySet<string> = new Set([
+  'intro',
+  'noir',
+  'bougies',
+  'gardien',
+  'offrandes',
+  'coffre',
+  'porte',
+  'gagne',
+  'perdu',
+]);
 
 /** Décor propre à l’étape en cours, pour les jeux qui changent de lieu. Null : le fond habituel. */
 export function decorEtapeUrl(gameId: string, publicState: unknown): string | null {
   if (gameId !== 'cave-odile') return null;
   const etat = publicState as { phase?: string; enigme?: string; final?: { gagne: boolean } | null } | null;
   if (!etat?.phase || etat.phase === 'ready') return null;
-  const lieu = etat.phase === 'intro' ? 'intro' : etat.final ? (etat.final.gagne ? '' : 'perdu') : (etat.enigme ?? '');
+  const lieu =
+    etat.phase === 'intro' ? 'intro' : etat.final ? (etat.final.gagne ? 'gagne' : 'perdu') : (etat.enigme ?? '');
   return LIEUX_CAVE.has(lieu) ? `/cave-odile/${lieu}.webp` : null;
 }

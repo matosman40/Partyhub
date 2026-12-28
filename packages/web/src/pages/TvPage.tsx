@@ -515,7 +515,7 @@ export function TvPage() {
                 name={lobby.game.name}
                 className={`stage-scene${inLobby ? '' : ' is-quiet'}`}
               />
-              <DecorObjets gameId={lobby.game.id} discret={!inLobby} />
+              {!decor && <DecorObjets gameId={lobby.game.id} discret={!inLobby} />}
               {photo && <StagePhoto key={photo.url} url={photo.url} variant={photo.variant} />}
               <ReactionLayer socket={socket} />
               <VoiceLayer socket={socket} />

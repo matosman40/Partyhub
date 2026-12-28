@@ -4,6 +4,13 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.28.1] - 2026-12-28
+
+### Modifié
+
+- La Cave d’Odile : neuf décors illustrés, un par étape, et deux écrans de fin pour la victoire et la défaite.
+- La Cave d’Odile : Odile a son vrai portrait, avec quatre expressions, et le fantôme de Gaston passe en personne.
+
 ## [0.28.0] - 2026-12-28
 
 ### Ajouté
