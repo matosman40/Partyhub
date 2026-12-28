@@ -637,3 +637,14 @@ html.is-tv .stage .lobby-heads.is-large:has(> :nth-child(5)) .lobby-head {
   background-image:
     radial-gradient(70% 78% at 50% 50%, rgba(12, 10, 31, 0.8) 40%, rgba(12, 10, 31, 0.18) 100%), var(--photo);
 }
+
+/* Fond peint d’un jeu : centre assombri pour le texte, objets visibles sur les bords. */
+.stage-photo.is-illustre {
+  background-image:
+    radial-gradient(78% 84% at 50% 50%, rgba(12, 10, 31, 0.82) 45%, rgba(12, 10, 31, 0.4) 100%), var(--photo);
+}
+
+/* Les capitales accentuées du titre montent haut : le numéro de manche garde sa place au-dessus. */
+.recipe-prompt > .label {
+  margin-bottom: 0.9em;
+}

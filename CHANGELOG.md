@@ -4,6 +4,14 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.29.0] - 2026-12-28
+
+### Modifié
+
+- Personnages : de vrais corps dessinés, avec une pose pour chaque humeur (repos, joie, tristesse, salut, danse). La peau, la couleur du haut et le motif restent ceux du joueur.
+- Menus : nouvelles illustrations pour l’accueil, le salon, « Rejoindre », la victoire, l’égalité et la fin de partie, avec un voile plus léger qui laisse voir les couleurs.
+- Onze jeux ont un nouveau fond illustré : Zéro dignité, La dernière tournée, Mort de rire, Humour noir, Sur le front, Patate chaude, L’éthylotest, Karaoké, Plutôt qui, Quiz Party et Cartes Coco.
+
 ## [0.28.1] - 2026-12-28
 
 ### Modifié

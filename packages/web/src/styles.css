@@ -6317,12 +6317,6 @@ html[data-device='tablet'] .observer-page {
   animation: chara-dance 0.9s ease-in-out infinite;
 }
 
-.chara-wave {
-  transform-box: fill-box;
-  transform-origin: 0% 100%;
-  animation: chara-flap 0.5s ease-in-out infinite alternate;
-}
-
 @keyframes chara-breathe {
   50% {
     transform: scale(1.02, 0.98);
@@ -6350,12 +6344,6 @@ html[data-device='tablet'] .observer-page {
 @keyframes chara-dance {
   50% {
     transform: translateY(-4%) rotate(5deg);
-  }
-}
-
-@keyframes chara-flap {
-  to {
-    transform: rotate(-12deg);
   }
 }
 

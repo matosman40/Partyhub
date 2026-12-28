@@ -11,7 +11,7 @@ import { GameLogo } from '../components/GameLogo.js';
 import { useDistance } from '../distance.js';
 import { GameScene } from '../components/GameScene.js';
 import { StagePhoto } from '../components/StagePhoto.js';
-import { decorEtapeUrl, gameBackgroundUrl, menuImageUrl } from '../gameBackgrounds.js';
+import { decorEtapeUrl, fondIllustre, gameBackgroundUrl, menuImageUrl } from '../gameBackgrounds.js';
 import { logoFor } from '../components/gameLogos.js';
 import { useArrivalMoods } from '../components/useArrivalMoods.js';
 import { useLobbyMoods } from '../components/useLobbyMoods.js';
@@ -206,7 +206,7 @@ export function TvPage() {
   const ranking = lobby.lastResult?.ranking ?? [];
   const winners = ranking.filter((r) => r.rank === 1).length;
   const decor = inLobby ? null : decorEtapeUrl(lobby.game.id, game?.public);
-  const photo: { url: string; variant: 'lobby' | 'game' | 'decor' | 'end' } | null = inLobby
+  const photo: { url: string; variant: 'lobby' | 'game' | 'illustre' | 'decor' | 'end' } | null = inLobby
     ? { url: menuImageUrl('salon'), variant: 'lobby' }
     : decor
       ? { url: decor, variant: 'decor' }
@@ -216,8 +216,9 @@ export function TvPage() {
             variant: 'end',
           }
         : gameBackgroundUrl(lobby.game.id)
-          ? { url: gameBackgroundUrl(lobby.game.id)!, variant: 'game' }
+          ? { url: gameBackgroundUrl(lobby.game.id)!, variant: fondIllustre(lobby.game.id) ? 'illustre' : 'game' }
           : null;
+  const fondPeint = photo !== null && photo.variant !== 'game' && photo.variant !== 'lobby';
   const skyStyle = { '--sky-a': sky[0], '--sky-b': sky[1] } as CSSProperties;
 
   /** Action propre au jeu, demandée par l’écran principal (ex. générer des personnages). */
@@ -510,12 +511,15 @@ export function TvPage() {
               className={`stage ${inLobby ? 'is-lobby' : 'is-game'}${lobby.status === 'ended' && hasEndResults(lobby) ? ' has-results' : ''}`}
               style={skyStyle}
             >
-              <GameScene
-                gameId={lobby.game.id}
-                name={lobby.game.name}
-                className={`stage-scene${inLobby ? '' : ' is-quiet'}`}
-              />
-              {!decor && <DecorObjets gameId={lobby.game.id} discret={!inLobby} />}
+              {/* Un fond peint se suffit : ni scène dessinée ni objets flottants par-dessus. */}
+              {!fondPeint && (
+                <GameScene
+                  gameId={lobby.game.id}
+                  name={lobby.game.name}
+                  className={`stage-scene${inLobby ? '' : ' is-quiet'}`}
+                />
+              )}
+              {!fondPeint && <DecorObjets gameId={lobby.game.id} discret={!inLobby} />}
               {photo && <StagePhoto key={photo.url} url={photo.url} variant={photo.variant} />}
               <ReactionLayer socket={socket} />
               <VoiceLayer socket={socket} />
