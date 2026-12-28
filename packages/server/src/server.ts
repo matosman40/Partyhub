@@ -70,6 +70,7 @@ export interface ServerOptions {
   /** Réglages du ralentissement des codes inconnus (valeurs par défaut sinon). */
   /** Remplace cloudflared dans les tests. */
   tunnelCommand?: readonly string[];
+  tunnelReachable?: (url: string, signal: AbortSignal) => Promise<void>;
   joinThrottle?: Partial<JoinThrottleOptions>;
   /** Mise à jour depuis l’administration : essais seulement (faux GitHub, version simulée). */
   update?: { fetch?: typeof fetch; repo?: string; version?: string };
@@ -323,6 +324,7 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
     roomCount: () => manager.all().length,
     onChange: (view) => hub.onTunnelChanged(view),
     command: opts.tunnelCommand,
+    reachable: opts.tunnelReachable,
   });
   hub.setTunnel(tunnel);
 

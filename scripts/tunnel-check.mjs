@@ -22,7 +22,7 @@ const tunnel = new TunnelService({
 tunnel.setAllowed(true);
 const started = await tunnel.start();
 if (!started.ok) throw new Error(started.error);
-for (let i = 0; i < 60 && tunnel.view().state === 'starting'; i++) await sleep(1000);
+for (let i = 0; i < 90 && tunnel.view().state === 'starting'; i++) await sleep(1000);
 const { state, url, error } = tunnel.view();
 if (state !== 'on') throw new Error(error ?? state);
 const host = new URL(url).hostname;

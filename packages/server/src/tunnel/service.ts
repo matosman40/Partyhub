@@ -5,6 +5,7 @@ import path from 'node:path';
 import type { Server } from 'node:http';
 import type { TunnelView } from '@partyhub/shared';
 import type { Logger } from '../logger.js';
+import { DNS_WAIT_MS, waitForDns } from './dns.js';
 import { openGateway } from './gateway.js';
 
 /**
@@ -14,7 +15,7 @@ import { openGateway } from './gateway.js';
  */
 export const TUNNEL_MAX_MS = 8 * 3_600_000;
 export const TUNNEL_IDLE_MS = 30 * 60_000;
-const START_TIMEOUT_MS = 45_000;
+const START_TIMEOUT_MS = 45_000 + DNS_WAIT_MS;
 const KEY = 'tunnel_allowed';
 
 /** Adresse publique dans une ligne de cloudflared. L’adresse de son propre service, citée dans ses erreurs, est ignorée. */
@@ -32,6 +33,8 @@ export interface TunnelOptions {
   /** Programme et arguments placés avant ceux du tunnel (remplacés dans les tests). */
   command?: readonly string[];
   now?: () => number;
+  /** Attend que l’adresse soit joignable (remplacé dans les tests). */
+  reachable?: (url: string, signal: AbortSignal) => Promise<void>;
 }
 
 function findBinary(): string | null {
@@ -49,6 +52,7 @@ export class TunnelService {
   private gateway: { port: number; close: () => void } | null = null;
   private startedAt = 0;
   private lastRoomAt = 0;
+  private waiting: AbortController | null = null;
   private timer: NodeJS.Timeout | undefined;
   private watch: NodeJS.Timeout | undefined;
   private readonly command: readonly string[] | null;
@@ -127,10 +131,18 @@ export class TunnelService {
       if (/registered tunnel connection/i.test(text)) registered = true;
       if (/\b(ERR|error)\b/.test(text)) last = text.slice(0, 300);
       if (this.url && registered && this.state === 'starting') {
-        clearTimeout(this.timer);
-        this.state = 'on';
-        this.options.logger.info({ event: 'tunnel.on' }, 'Invités à distance : adresse ouverte');
-        this.changed();
+        if (this.waiting) return;
+        const waiting = (this.waiting = new AbortController());
+        void (this.options.reachable ?? waitForDns)(this.url, waiting.signal)
+          .catch(() => undefined)
+          .then(() => {
+            // Fermé, ou relancé, pendant l’attente.
+            if (waiting.signal.aborted || this.child !== child) return;
+            clearTimeout(this.timer);
+            this.state = 'on';
+            this.options.logger.info({ event: 'tunnel.on' }, 'Invités à distance : adresse ouverte');
+            this.changed();
+          });
       }
     };
     child.stderr!.setEncoding('utf8');
@@ -185,6 +197,8 @@ export class TunnelService {
   private release(): void {
     clearTimeout(this.timer);
     clearInterval(this.watch);
+    this.waiting?.abort();
+    this.waiting = null;
     const child = this.child;
     this.child = null;
     if (child && child.exitCode === null) child.kill('SIGTERM');

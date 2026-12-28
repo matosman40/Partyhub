@@ -60,7 +60,7 @@ describe('adresse annoncée par l’outil', () => {
 
 describe('service du tunnel', () => {
   function service(mode: 'ok' | 'panne' = 'ok') {
-    const clock = { now: 1_000_000, rooms: 1 };
+    const clock = { now: 1_000_000, rooms: 1, reachable: Promise.resolve() };
     const tool = fakeTool(mode);
     const views: string[] = [];
     const tunnel = new TunnelService({
@@ -71,6 +71,7 @@ describe('service du tunnel', () => {
       onChange: (v) => views.push(v.state),
       command: tool.command,
       now: () => clock.now,
+      reachable: async () => void (await clock.reachable),
     });
     return { tunnel, clock, views, tool };
   }
@@ -94,6 +95,21 @@ describe('service du tunnel', () => {
     tunnel.setAllowed(false);
     expect(tunnel.view()).toMatchObject({ state: 'off', url: null });
     expect(views).toContain('starting');
+  });
+
+  it('ne montre l’adresse que lorsqu’elle est joignable, et un arrêt pendant l’attente est respecté', async () => {
+    const { tunnel, clock, tool } = service();
+    let arrive = () => {};
+    clock.reachable = new Promise<void>((resolve) => (arrive = resolve));
+    tunnel.setAllowed(true);
+    await tunnel.start();
+    await vi.waitFor(() => expect(tool.seen().url).toBeTruthy(), 5000);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(tunnel.view()).toMatchObject({ state: 'starting', url: null });
+    tunnel.stop();
+    arrive();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(tunnel.view().state).toBe('off');
   });
 
   it('se ferme seul sans salle ouverte, ou après huit heures', async () => {
@@ -136,7 +152,13 @@ describe('entrée des invités à distance', () => {
 
   async function open() {
     const tool = fakeTool('ok');
-    server = await createServer({ config: testConfig(), logger: silent, tunnelCommand: tool.command, sweepEveryMs: 0 });
+    server = await createServer({
+      config: testConfig(),
+      logger: silent,
+      tunnelCommand: tool.command,
+      tunnelReachable: async () => undefined,
+      sweepEveryMs: 0,
+    });
     const home = `http://127.0.0.1:${await server.listen(0, '127.0.0.1')}`;
     server.store.setKv('tunnel_allowed', '1');
     server.store.setGameEnabled('zero-dignite', true);
