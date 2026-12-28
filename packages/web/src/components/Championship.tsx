@@ -1,3 +1,4 @@
+import { Podium } from '@partyhub/games/client';
 import type { CSSProperties, ReactNode } from 'react';
 import type {
   ChampionshipSettings,
@@ -84,6 +85,7 @@ export function GamePodium({ result, players }: { result: LastResultView; player
   return (
     <section className="podium" aria-label={`Podium : ${result.game}`}>
       <h3 className="podium-title">{result.game}</h3>
+      <Podium entries={result.ranking} />
       <ol className="podium-list">
         {top.map((r) => {
           const avatar = players.find((p) => p.id === r.playerId)?.avatar;

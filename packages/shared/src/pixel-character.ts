@@ -1,5 +1,24 @@
 import { CHARACTER_ACCESSORIES, CHARACTER_HAIR_STYLES, type CharacterSpec } from './characters.js';
 
+/** Coiffure la plus proche en pixels : les six premières ont leur dessin, les autres s’y ramènent. */
+const PIXEL_HAIR: Record<string, string> = {
+  crete: 'spiky',
+  degarni: 'none',
+  frange: 'short',
+  boucles: 'curly',
+  tignasse: 'curly',
+  brosse: 'short',
+  long: 'bob',
+  ondule: 'bob',
+  volume: 'curly',
+  queue: 'bun',
+  tresse: 'bob',
+  couettes: 'bob',
+  macarons: 'bun',
+};
+const pixelAccessory = (kind: string): string => (kind === 'sunglasses' ? 'glasses' : kind);
+const pixelHair = (style: string): string => PIXEL_HAIR[style] ?? style;
+
 /**
  * Rendeur pixel d’un personnage : pur, déterministe, sans DOM ni IA. À partir d’un `CharacterSpec` (listes fermées),
  * il dessine en code, sur une grille de 32 × 32, des visages, des cycles de marche et des poses. Toutes les couleurs
@@ -242,14 +261,14 @@ function lookOf(spec: CharacterSpec): Look {
     skinShade: skin[1],
     hair: hair[0],
     hairShade: hair[1],
-    hairStyle: CHARACTER_HAIR_STYLES[spec.hair] ?? 'none',
+    hairStyle: pixelHair(CHARACTER_HAIR_STYLES[spec.hair] ?? 'none'),
     brow: BROW_MAP[hair[0]] ?? DARK,
     body: body[0],
     bodyShade: body[1],
     pants: pants[0],
     pantsShade: pants[1],
     eye: eyeOn(EYE_MAP[spec.eyeColor ?? 0] ?? K, skin[0]),
-    accessory: CHARACTER_ACCESSORIES[spec.accessory] ?? 'none',
+    accessory: pixelAccessory(CHARACTER_ACCESSORIES[spec.accessory] ?? 'none'),
     facialHair: spec.facialHair ?? 0,
     accent,
     accentShade: ACCENT_SHADE[accent] ?? DARK,

@@ -1,3 +1,4 @@
+import { Objet } from '../../client/Objet.js';
 import { useState } from 'react';
 import type { PlayerViewProps } from '../../client/types.js';
 import { useRemaining } from '../../client/hooks.js';
@@ -28,7 +29,10 @@ export function DignitePlayer({ publicState, playerState, now, send }: PlayerVie
     <section className="player-game fade-in mdr-phone dt-phone" key={`${pub.manche}-${pub.phase}`}>
       {pub.phase !== 'annonce' && (
         <div className="round-info">
-          <span aria-hidden="true">{pub.icon}</span> {pub.title}
+          <span aria-hidden="true">
+            <Objet e={pub.icon} />
+          </span>{' '}
+          {pub.title}
           {pub.phase !== 'revele' && (
             <>
               {' '}
@@ -78,7 +82,7 @@ function Etape({ pub, me, busy, act }: EtapeProps) {
     return (
       <>
         <p className="mdr-phone-icon" aria-hidden="true">
-          {pub.icon}
+          <Objet e={pub.icon} />
         </p>
         <h2>{pub.title}</h2>
         <p>{pub.rule}</p>

@@ -50,28 +50,41 @@ describe('Personnage à partir d’une photo : contrat', () => {
     expect(characterSchema.safeParse(character).success).toBe(true);
   });
 
-  it('toutes les combinaisons de traits donnent un personnage accepté par le schéma', () => {
-    for (const skin of PORTRAIT_SKIN_VALUES)
-      for (const hair_style of CHARACTER_HAIR_STYLES)
-        for (const hair_color of PORTRAIT_HAIR_COLOR_VALUES)
-          for (const accessory of CHARACTER_ACCESSORIES)
-            for (const expression of CHARACTER_EXPRESSIONS)
-              for (const facial_hair of CHARACTER_FACIAL_HAIR)
-                for (const eye_color of CHARACTER_EYE_COLORS) {
-                  const t = portraitTraitsSchema.parse({
-                    faces: 1,
-                    skin,
-                    hair_style,
-                    hair_color,
-                    accessory,
-                    expression,
-                    facial_hair,
-                    eye_color,
-                  });
-                  const c = traitsToCharacter(t);
-                  expect(characterSchema.safeParse(c).success).toBe(true);
-                  expect(c.body).toBeLessThan(CHARACTER_BODY_COLORS.length);
-                }
+  it('chaque valeur de chaque trait donne un personnage accepté par le schéma', () => {
+    // Les traits sont indépendants : coiffure et accessoire sont croisés, les autres listes défilent en parallèle.
+    const vus = new Set<string>();
+    let n = 0;
+    const suivant = <T extends string>(nom: string, liste: readonly T[]): T => {
+      const v = liste[n % liste.length]!;
+      vus.add(`${nom}:${v}`);
+      return v;
+    };
+    for (const hair_style of CHARACTER_HAIR_STYLES)
+      for (const accessory of CHARACTER_ACCESSORIES) {
+        const t = portraitTraitsSchema.parse({
+          faces: 1,
+          hair_style,
+          accessory,
+          skin: suivant('skin', PORTRAIT_SKIN_VALUES),
+          hair_color: suivant('hair', PORTRAIT_HAIR_COLOR_VALUES),
+          expression: suivant('expression', CHARACTER_EXPRESSIONS),
+          facial_hair: suivant('facial', CHARACTER_FACIAL_HAIR),
+          eye_color: suivant('eye', CHARACTER_EYE_COLORS),
+        });
+        n += 1;
+        const c = traitsToCharacter(t);
+        expect(characterSchema.safeParse(c).success).toBe(true);
+        expect(c.hair).toBe(CHARACTER_HAIR_STYLES.indexOf(hair_style));
+        expect(c.accessory).toBe(CHARACTER_ACCESSORIES.indexOf(accessory));
+        expect(c.body).toBeLessThan(CHARACTER_BODY_COLORS.length);
+      }
+    expect(vus.size).toBe(
+      PORTRAIT_SKIN_VALUES.length +
+        PORTRAIT_HAIR_COLOR_VALUES.length +
+        CHARACTER_EXPRESSIONS.length +
+        CHARACTER_FACIAL_HAIR.length +
+        CHARACTER_EYE_COLORS.length,
+    );
   });
 
   it('les profils existants, sans barbe ni couleur d’yeux, restent valides', () => {

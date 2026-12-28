@@ -2,6 +2,7 @@ import { useContext, useState } from 'react';
 import { defaultCharacterFor, type CharacterMood } from '@partyhub/shared';
 import { AvatarsContext, MoodsContext, type AvatarData } from './avatar-context.js';
 import { Character } from './character.js';
+import { Objet } from './Objet.js';
 
 /**
  * Briques d’interface communes à tous les jeux : avatar, classement,
@@ -146,6 +147,34 @@ export function Countdown({ remaining }: { remaining: number }) {
 }
 
 /** Écran principal : classement final en podium. */
+/** Marches du podium : le gagnant au centre, en fête. Une photo remplace le personnage si le joueur en a pris une. */
+export function Podium({ entries }: { entries: RankRow[] }) {
+  const avatars = useContext(AvatarsContext);
+  const [a, b, c] = entries;
+  return (
+    <div className="marches" aria-hidden="true">
+      {[b, a, c].map((e) => {
+        if (!e) return null;
+        const place = Math.min(e.rank, 3);
+        const info = avatars[e.name];
+        return (
+          <div key={e.playerId} className={`marche is-${place}`}>
+            {info?.imageUrl ? (
+              <Avatar name={e.name} size="lg" />
+            ) : (
+              <Character
+                spec={info?.character ?? defaultCharacterFor(e.name)}
+                mood={place === 1 ? 'joy' : place === 2 ? 'dance' : 'wave'}
+              />
+            )}
+            <span className="marche-bloc">{e.rank}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function FinalHost({ ranking }: { ranking: RankRow[] }) {
   const winners = ranking.filter((e) => e.rank === 1);
   return (
@@ -153,9 +182,12 @@ export function FinalHost({ ranking }: { ranking: RankRow[] }) {
       <h2 className="big-title">Classement final</h2>
       <p className="winner">
         {winners.length > 1 ? 'Ex æquo en tête : ' : 'Vainqueur : '}
-        {winners.map((w) => w.name).join(', ')} 🏆
+        {winners.map((w) => w.name).join(', ')} <Objet e="🏆" />
       </p>
-      <Ranking entries={ranking} />
+      <div className="final-scene">
+        <Podium entries={ranking} />
+        <Ranking entries={ranking} />
+      </div>
     </section>
   );
 }

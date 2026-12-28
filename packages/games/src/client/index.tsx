@@ -3,7 +3,8 @@ import { lazyViews } from './lazy-views.js';
 import type { GameClientViews } from './types.js';
 
 export type { GameClientViews, HostViewProps, PlayerViewProps, SettingsProps } from './types.js';
-export { Avatar } from './ui.js';
+export { Avatar, Podium } from './ui.js';
+export { DecorObjets, Objet } from './Objet.js';
 export { AvatarsContext, MoodsContext } from './avatar-context.js';
 export type { AvatarData } from './avatar-context.js';
 export { Character } from './character.js';

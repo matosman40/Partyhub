@@ -1,3 +1,4 @@
+import { Objet } from '../../client/Objet.js';
 import { useContext, useEffect } from 'react';
 import type { HostViewProps } from '../../client/types.js';
 import { play, setMusicTension } from '../../client/audio.js';
@@ -42,7 +43,10 @@ export function PatateHost({ publicState }: HostViewProps) {
   return (
     <section className={`game-host tl pc is-${pub.phase} chaleur-${pub.chaleur}`}>
       <p className="tl-etape">
-        <span aria-hidden="true">{pub.icon}</span> {pub.title} · {pub.manche} / {pub.total}
+        <span aria-hidden="true">
+          <Objet e={pub.icon} />
+        </span>{' '}
+        {pub.title} · {pub.manche} / {pub.total}
       </p>
       <div className="pc-scene">
         <Patate chaleur={pub.chaleur} boum={pub.phase === 'boum'} />

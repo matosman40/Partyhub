@@ -1,3 +1,4 @@
+import { Objet } from '../../client/Objet.js';
 import { useEffect } from 'react';
 import { play } from '../../client/audio.js';
 import type { HostViewProps } from '../../client/types.js';
@@ -37,7 +38,10 @@ export function DigniteHost({ publicState, now }: HostViewProps) {
           <div>
             <p className="mdr-bubble">{pub.line}</p>
             <h2 className="mdr-title">
-              <span aria-hidden="true">{pub.icon}</span> {pub.title}
+              <span aria-hidden="true">
+                <Objet e={pub.icon} />
+              </span>{' '}
+              {pub.title}
             </h2>
             <p className="mdr-rule">{pub.rule}</p>
           </div>
@@ -48,7 +52,10 @@ export function DigniteHost({ publicState, now }: HostViewProps) {
   return (
     <section className="game-host mdr">
       <p className="mdr-step">
-        <span aria-hidden="true">{pub.icon}</span> {pub.title}
+        <span aria-hidden="true">
+          <Objet e={pub.icon} />
+        </span>{' '}
+        {pub.title}
         <small>
           {' '}
           · {pub.manche} / {pub.total}

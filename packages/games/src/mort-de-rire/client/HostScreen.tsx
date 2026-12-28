@@ -1,3 +1,4 @@
+import { Objet } from '../../client/Objet.js';
 import type { HostViewProps } from '../../client/types.js';
 import { useRemaining } from '../../client/hooks.js';
 import { Avatar, FinalHost, Ranking, TimerBar, WaitingScreen } from '../../client/ui.js';
@@ -25,7 +26,10 @@ export function MortHost({ publicState, now }: HostViewProps) {
 
   const head = (
     <p className="mdr-step">
-      <span aria-hidden="true">{pub.icon}</span> {pub.title}
+      <span aria-hidden="true">
+        <Objet e={pub.icon} />
+      </span>{' '}
+      {pub.title}
       {pub.kind !== 'bilan' && (
         <small>
           {' '}
@@ -49,7 +53,10 @@ export function MortHost({ publicState, now }: HostViewProps) {
         <div>
           <p className="mdr-bubble">{pub.line}</p>
           <h2 className="mdr-title">
-            <span aria-hidden="true">{pub.icon}</span> {pub.title}
+            <span aria-hidden="true">
+              <Objet e={pub.icon} />
+            </span>{' '}
+            {pub.title}
           </h2>
           <p className="mdr-rule">{pub.rule}</p>
         </div>

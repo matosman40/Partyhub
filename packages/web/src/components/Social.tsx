@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Objet } from '@partyhub/games/client';
 import { REACTION_EMOJIS, type ChatMessage } from '@partyhub/shared';
 import type { AppSocket } from '../realtime.js';
 import { PlayerAvatar } from './PlayerAvatar.js';
@@ -15,7 +16,9 @@ export function EmoteBar({ onPick, disabled = false }: { onPick: (emoji: string)
           onClick={() => onPick(emoji)}
           aria-label={`Envoyer ${emoji}`}
         >
-          <span aria-hidden="true">{emoji}</span>
+          <span aria-hidden="true">
+            <Objet e={emoji} />
+          </span>
         </button>
       ))}
     </div>
@@ -116,7 +119,7 @@ export function ReactionLayer({ socket }: { socket: AppSocket }) {
     <div className="reaction-layer" aria-hidden="true">
       {items.map((r) => (
         <span key={r.id} className="float-emoji" style={{ left: `${r.left}%` }}>
-          {r.emoji}
+          <Objet e={r.emoji} />
         </span>
       ))}
     </div>

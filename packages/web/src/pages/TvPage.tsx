@@ -25,6 +25,7 @@ import { Boundary } from '../components/Boundary.js';
 import { GameViewBoundary } from '../components/GameView.js';
 import { read3DPreference, supportsWebGL, write3DPreference } from '../three/prefs.js';
 import {
+  DecorObjets,
   AvatarsContext,
   BotsContext,
   MoodsContext,
@@ -509,6 +510,7 @@ export function TvPage() {
                 name={lobby.game.name}
                 className={`stage-scene${inLobby ? '' : ' is-quiet'}`}
               />
+              <DecorObjets gameId={lobby.game.id} discret={!inLobby} />
               {photo && <StagePhoto url={photo.url} variant={photo.variant} />}
               <ReactionLayer socket={socket} />
               <VoiceLayer socket={socket} />

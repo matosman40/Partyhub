@@ -4,6 +4,19 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.26.0] - 2026-12-28
+
+### Ajouté
+
+- Personnages : nouvelles têtes dessinées par Lisa Wischofsky (Adventurer, CC BY 4.0), avec un visage pour chaque humeur. Treize coiffures, des lunettes de soleil, des cornes et une auréole en plus.
+- Personnages : vêtements à motifs, et un petit air propre à chacun. Les personnages déjà enregistrés gardent leurs couleurs et leur coupe.
+- TV : objets illustrés en relief autour du salon et des jeux (Fluent Emoji de Microsoft, MIT), choisis pour chaque jeu.
+- TV : podium animé en fin de partie, avec les personnages en pied ou la photo des joueurs.
+
+### Modifié
+
+- Réactions et icônes des jeux de soirée : dessins en relief, identiques sur la TV et tous les téléphones.
+
 ## [0.25.0] - 2026-12-28
 
 ### Ajouté

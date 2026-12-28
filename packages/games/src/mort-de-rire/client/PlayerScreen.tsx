@@ -1,3 +1,4 @@
+import { Objet } from '../../client/Objet.js';
 import { useState } from 'react';
 import type { PlayerViewProps } from '../../client/types.js';
 import { useRemaining } from '../../client/hooks.js';
@@ -17,7 +18,7 @@ export function MortPlayer({ publicState, playerState, playerId, now, send }: Pl
 
   const head = (
     <div className="round-info">
-      {pub.icon} {pub.title}
+      <Objet e={pub.icon} /> {pub.title}
       {(pub.phase === 'write' || pub.phase === 'vote') && (
         <>
           {' '}
@@ -31,7 +32,7 @@ export function MortPlayer({ publicState, playerState, playerId, now, send }: Pl
     return (
       <section className="player-game fade-in mdr-phone">
         <p className="mdr-phone-icon" aria-hidden="true">
-          {pub.icon}
+          <Objet e={pub.icon} />
         </p>
         <h2>{pub.title}</h2>
         <p>{pub.rule}</p>

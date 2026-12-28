@@ -50,6 +50,19 @@ const HAIR_NAMES: Record<HairStyle, string> = {
   spiky: 'Piquant',
   bun: 'Chignon',
   curly: 'Bouclés',
+  crete: 'Crête',
+  degarni: 'Dégarni',
+  frange: 'Frange',
+  boucles: 'Petites boucles',
+  tignasse: 'Tignasse',
+  brosse: 'Brosse',
+  long: 'Long',
+  ondule: 'Ondulé',
+  volume: 'Volume',
+  queue: 'Queue de cheval',
+  tresse: 'Tresse',
+  couettes: 'Couettes',
+  macarons: 'Macarons',
 };
 const ACCESSORY_NAMES: Record<CharacterAccessory, string> = {
   none: 'Aucun',
@@ -60,6 +73,9 @@ const ACCESSORY_NAMES: Record<CharacterAccessory, string> = {
   headphones: 'Casque',
   bow: 'Nœud',
   flower: 'Fleur',
+  sunglasses: 'Lunettes de soleil',
+  horns: 'Cornes',
+  halo: 'Auréole',
 };
 /** Noms des expressions au repos, dans l’ordre de la liste partagée (l’index est la valeur du personnage). */
 export const EXPRESSION_NAMES: Record<CharacterExpression, string> = {

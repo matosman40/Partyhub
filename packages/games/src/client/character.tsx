@@ -1,7 +1,8 @@
-import { useId } from 'react';
+import { useId, useMemo } from 'react';
 import {
   CHARACTER_EXPRESSIONS,
   characterColors,
+  hashText,
   resolveLook,
   type CharacterExpression,
   type CharacterMood,
@@ -9,18 +10,24 @@ import {
 } from '@partyhub/shared';
 import { usePackInfo } from './character-packs.js';
 import { PackFigure } from './character-pack-figure.js';
+import { BOUCHES, COIFFURES, CRANE, LUNETTES, MOUSTACHE, SOURCILS, YEUX } from './tetes.data.js';
 
 /**
- * Personnage dessiné en SVG, d’après le rig validé : un corps articulé (bras, jambes, tête)
- * dont la pose change avec l’humeur. Le trait noir est un trait plus épais posé sous la couleur.
+ * Personnage dessiné en SVG : un corps articulé (bras, jambes, tête) dont la pose change avec l’humeur, et une tête
+ * composée des pièces « Adventurer » de Lisa Wischofsky (CC BY 4.0). Le trait noir du corps est un trait plus épais
+ * posé sous la couleur.
  * Aucune donnée libre n’arrive ici : tout passe par les index validés de `CharacterSpec`.
  */
 
-const INK = '#1a1030';
-const SHOE = '#1a1030';
+const INK = '#120a22';
+const PANTALON = '#2d2766';
+const CHAUSSURE = '#ffffff';
 const CX = 110;
 
 type Pair = readonly [number, number];
+
+/** Yeux, sourcils et bouche : numéros des pièces de tetes.data.ts. */
+type Visage = readonly [yeux: string, sourcils: string, bouche: string];
 
 interface Pose {
   /** Angles (degrés) du bras gauche / droit : épaule puis avant-bras, depuis la verticale. */
@@ -31,23 +38,30 @@ interface Pose {
   RL: Pair;
   tilt: number;
   bounce: number;
-  eyes: 'open' | 'happy' | 'sad' | 'wink';
-  brow: 'happy' | 'sad' | 'neutral';
-  mouth: 'shout' | 'frown' | 'grin' | 'smile';
-  look: Pair;
+  visage: Visage;
   wave?: boolean;
   sparkles?: boolean;
 }
 
-/** Visage de chaque expression du profil (au repos). « calme » reprend le visage de l’attitude de repos. */
-const EXPRESSION_FACE: Record<CharacterExpression, Pick<Pose, 'eyes' | 'brow' | 'mouth'>> = {
-  calme: { eyes: 'open', brow: 'neutral', mouth: 'smile' },
-  souriant: { eyes: 'open', brow: 'happy', mouth: 'grin' },
-  rieur: { eyes: 'happy', brow: 'happy', mouth: 'shout' },
-  clin: { eyes: 'wink', brow: 'happy', mouth: 'grin' },
-  triste: { eyes: 'sad', brow: 'sad', mouth: 'frown' },
-  etonne: { eyes: 'open', brow: 'neutral', mouth: 'shout' },
+/** Visage de chaque expression du profil (au repos). */
+const EXPRESSION_FACE: Record<CharacterExpression, Visage> = {
+  calme: ['24', '10', '02'],
+  souriant: ['25', '12', '23'],
+  rieur: ['19', '13', '26'],
+  clin: ['21', '09', '27'],
+  triste: ['15', '07', '14'],
+  etonne: ['26', '12', '03'],
 };
+
+/** Sans expression choisie, chacun garde son petit air à lui. */
+const AIRS: readonly Visage[] = [
+  ['24', '10', '02'],
+  ['05', '08', '22'],
+  ['04', '06', '19'],
+  ['01', '12', '30'],
+  ['12', '09', '10'],
+  ['18', '05', '02'],
+];
 
 /**
  * Visage à montrer : celui qui est demandé (émotion du salon), sinon l’expression du profil.
@@ -72,10 +86,7 @@ const POSES: Record<CharacterMood, Pose> = {
     RL: [4, 2],
     tilt: 0,
     bounce: 0,
-    eyes: 'open',
-    brow: 'neutral',
-    mouth: 'smile',
-    look: [0, 0],
+    visage: AIRS[0]!,
   },
   joy: {
     L: [-155, -170],
@@ -84,11 +95,8 @@ const POSES: Record<CharacterMood, Pose> = {
     RL: [14, 6],
     tilt: -6,
     bounce: -10,
-    eyes: 'happy',
-    brow: 'happy',
-    mouth: 'shout',
-    look: [0, -4],
     sparkles: true,
+    visage: ['19', '13', '26'],
   },
   sad: {
     L: [-18, -8],
@@ -97,10 +105,7 @@ const POSES: Record<CharacterMood, Pose> = {
     RL: [4, 2],
     tilt: 14,
     bounce: 6,
-    eyes: 'sad',
-    brow: 'sad',
-    mouth: 'frown',
-    look: [0, 4],
+    visage: ['15', '07', '14'],
   },
   wave: {
     L: [-22, -12],
@@ -109,11 +114,8 @@ const POSES: Record<CharacterMood, Pose> = {
     RL: [6, 4],
     tilt: -4,
     bounce: 0,
-    eyes: 'open',
-    brow: 'happy',
-    mouth: 'grin',
-    look: [2, -2],
     wave: true,
+    visage: ['23', '12', '28'],
   },
   dance: {
     L: [-70, -125],
@@ -122,10 +124,7 @@ const POSES: Record<CharacterMood, Pose> = {
     RL: [26, 4],
     tilt: 8,
     bounce: -4,
-    eyes: 'wink',
-    brow: 'happy',
-    mouth: 'grin',
-    look: [0, -2],
+    visage: ['22', '09', '16'],
   },
 };
 
@@ -151,178 +150,79 @@ function Limb({ d, color, width }: { d: string; color: string; width: number }) 
   );
 }
 
-function Eye({ x, y, kind, look }: { x: number; y: number; kind: 'open' | 'happy' | 'sad' | 'wink'; look: Pair }) {
-  if (kind === 'open') {
-    return (
-      <>
-        <circle cx={x} cy={y} r={15} fill="#fff" stroke={INK} strokeWidth={3.5} />
-        <circle cx={x + look[0]} cy={y + look[1]} r={8} fill={INK} />
-        <circle cx={x + look[0] + 3} cy={y + look[1] - 3} r={3} fill="#fff" />
-      </>
-    );
-  }
-  if (kind === 'happy') {
-    return (
-      <path
-        d={`M${x - 14} ${y + 4} Q${x} ${y - 14} ${x + 14} ${y + 4}`}
-        stroke={INK}
-        strokeWidth={5}
-        fill="none"
-        strokeLinecap="round"
-      />
-    );
-  }
-  if (kind === 'wink') {
-    return (
-      <path
-        d={`M${x - 14} ${y} Q${x} ${y - 12} ${x + 14} ${y}`}
-        stroke={INK}
-        strokeWidth={5}
-        fill="none"
-        strokeLinecap="round"
-      />
-    );
-  }
-  return (
-    <>
-      <circle cx={x} cy={y} r={13} fill="#fff" stroke={INK} strokeWidth={3.5} />
-      <circle cx={x} cy={y + 3} r={7} fill={INK} />
-    </>
-  );
+/** Centre et rayon du crâne dans le dessin d’origine, puis dans le personnage. */
+const CRANE_X = 377;
+const CRANE_Y = 387;
+const RAYON = 60;
+const ECHELLE = RAYON / 222;
+
+/** Pièces fournies avec l’application, jamais saisies : seules les deux teintes, tirées de listes fermées, varient. */
+function tete(visage: Visage, coiffure: string, peau: string, cheveux: string, poil: number, lunettes: string): string {
+  const [yeux, sourcils, bouche] = visage;
+  const barbe =
+    poil === 2
+      ? '<path d="M326 540c22 92 104 158 208 162 108 4 192-62 216-150-40 34-84 24-116 8-44-22-120-22-164 0-52 22-110 14-144-20Z" fill="@cheveux" stroke="#000" stroke-width="11" stroke-linejoin="round"/>'
+      : '';
+  const traits = [
+    barbe,
+    YEUX[yeux],
+    SOURCILS[sourcils],
+    BOUCHES[bouche],
+    poil === 1 ? MOUSTACHE : '',
+    COIFFURES[coiffure],
+    LUNETTES[lunettes],
+  ];
+  return `${CRANE}<g transform="translate(-161 -83)">${traits.map((t) => t ?? '').join('')}</g>`
+    .replaceAll('@peau', peau)
+    .replaceAll('@cheveux', cheveux);
 }
 
-/** Paupière (triste) : posée sur le haut de l'œil, de la couleur de la peau. */
-function Lid({ x, y, skin }: { x: number; y: number; skin: string }) {
-  return (
-    <path
-      d={`M${x - 16} ${y - 6} Q${x} ${y - 20} ${x + 16} ${y - 6} L${x + 16} ${y - 14} L${x - 16} ${y - 14}Z`}
-      fill={skin}
-      stroke={INK}
-      strokeWidth={3}
-      strokeLinejoin="round"
-    />
-  );
-}
+/** Sous une casquette, une coiffure haute s’aplatit au lieu de passer au travers. */
+const SOUS_CASQUETTE: Record<string, string> = {
+  spiky: 'short',
+  crete: 'short',
+  brosse: 'short',
+  curly: 'boucles',
+  bun: 'short',
+  macarons: 'couettes',
+};
 
-function Mouth({ cx, cy, kind }: { cx: number; cy: number; kind: Pose['mouth'] }) {
-  if (kind === 'grin') {
+/** Motif du haut : une étoile, des rayures, un cœur, des pois, une cravate ou un éclair. */
+function Motif({ n, y, clip }: { n: number; y: number; clip: string }) {
+  const encre = { stroke: INK, strokeWidth: 3, strokeLinejoin: 'round' as const };
+  const c = y + 58;
+  if (n === 1) {
     return (
-      <>
-        <path
-          d={`M${cx - 26} ${cy - 4} Q${cx} ${cy + 30} ${cx + 26} ${cy - 4} Z`}
-          fill={INK}
-          stroke={INK}
-          strokeWidth={4}
-          strokeLinejoin="round"
-        />
-        <path d={`M${cx - 18} ${cy} L${cx + 18} ${cy} L${cx + 15} ${cy + 8} L${cx - 15} ${cy + 8}Z`} fill="#fff" />
-      </>
+      <g clipPath={`url(#${clip})`} fill="#fff" opacity={0.75}>
+        {[34, 56, 78].map((d) => (
+          <rect key={d} x={CX - 50} y={y + d} width={100} height={10} />
+        ))}
+      </g>
     );
   }
-  if (kind === 'shout') {
+  if (n === 3) {
     return (
-      <>
-        <ellipse cx={cx} cy={cy + 8} rx={15} ry={18} fill={INK} />
-        <ellipse cx={cx} cy={cy + 18} rx={8} ry={6} fill="#ff7a8f" />
-      </>
+      <g clipPath={`url(#${clip})`} fill="#fff" opacity={0.7}>
+        {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => (
+          <circle key={k} cx={CX - 30 + (k % 3) * 30} cy={y + 38 + Math.floor(k / 3) * 24} r={6} />
+        ))}
+      </g>
     );
   }
-  if (kind === 'smile') {
-    return (
-      <path
-        d={`M${cx - 20} ${cy} Q${cx} ${cy + 18} ${cx + 20} ${cy}`}
-        stroke={INK}
-        strokeWidth={5}
-        fill="none"
-        strokeLinecap="round"
-      />
-    );
+  if (n === 4) {
+    return <path d={`M${CX - 8} ${y + 14} h16 l-4 12 l10 38 l-14 14 l-14 -14 l10 -38 Z`} fill="#ff3d8b" {...encre} />;
   }
-  return (
-    <path
-      d={`M${cx - 18} ${cy + 12} Q${cx} ${cy - 6} ${cx + 18} ${cy + 12}`}
-      stroke={INK}
-      strokeWidth={5}
-      fill="none"
-      strokeLinecap="round"
-    />
-  );
-}
-
-function Brows({ left, right, y, kind }: { left: number; right: number; y: number; kind: Pose['brow'] }) {
-  const stroke = { stroke: INK, strokeWidth: 5, fill: 'none', strokeLinecap: 'round' as const };
-  if (kind === 'happy') {
-    return (
-      <>
-        <path d={`M${left - 14} ${y + 2} Q${left} ${y - 12} ${left + 14} ${y - 2}`} {...stroke} />
-        <path d={`M${right - 14} ${y - 2} Q${right} ${y - 12} ${right + 14} ${y + 2}`} {...stroke} />
-      </>
-    );
-  }
-  if (kind === 'sad') {
-    return (
-      <>
-        <path d={`M${left - 14} ${y - 6} L${left + 12} ${y + 4}`} stroke={INK} strokeWidth={5} strokeLinecap="round" />
-        <path
-          d={`M${right + 14} ${y - 6} L${right - 12} ${y + 4}`}
-          stroke={INK}
-          strokeWidth={5}
-          strokeLinecap="round"
-        />
-      </>
-    );
-  }
-  return (
-    <>
-      <path d={`M${left - 14} ${y} L${left + 14} ${y - 3}`} stroke={INK} strokeWidth={5} strokeLinecap="round" />
-      <path d={`M${right - 14} ${y - 3} L${right + 14} ${y}`} stroke={INK} strokeWidth={5} strokeLinecap="round" />
-    </>
-  );
-}
-
-/** Cheveux : dessinés au-dessus de la tête (ou derrière, pour les boucles). */
-function Hair({ style, color, hy }: { style: string; color: string; hy: number }) {
-  const common = { fill: color, stroke: INK, strokeWidth: 4, strokeLinejoin: 'round' as const };
-  const cap = `M${CX - 50} ${hy - 2} Q${CX - 52} ${hy - 56} ${CX} ${hy - 54} Q${CX + 52} ${hy - 56} ${CX + 50} ${hy - 2} Q${CX + 30} ${hy - 26} ${CX} ${hy - 30} Q${CX - 30} ${hy - 26} ${CX - 50} ${hy - 2}Z`;
-  switch (style) {
-    case 'short':
-      return <path d={cap} {...common} />;
-    case 'bob':
-      return (
-        <>
-          <path
-            d={`M${CX - 50} ${hy - 4} L${CX - 58} ${hy + 34} L${CX - 36} ${hy + 34} Q${CX - 44} ${hy + 10} ${CX - 44} ${hy - 4}Z`}
-            {...common}
-          />
-          <path
-            d={`M${CX + 50} ${hy - 4} L${CX + 58} ${hy + 34} L${CX + 36} ${hy + 34} Q${CX + 44} ${hy + 10} ${CX + 44} ${hy - 4}Z`}
-            {...common}
-          />
-          <path d={cap} {...common} />
-        </>
-      );
-    case 'spiky':
-      return (
-        <>
-          <path d={`M${CX - 46} ${hy - 28} L${CX - 40} ${hy - 74} L${CX - 18} ${hy - 46}Z`} {...common} />
-          <path d={`M${CX - 18} ${hy - 46} L${CX + 2} ${hy - 82} L${CX + 22} ${hy - 46}Z`} {...common} />
-          <path d={`M${CX + 22} ${hy - 46} L${CX + 44} ${hy - 74} L${CX + 46} ${hy - 28}Z`} {...common} />
-        </>
-      );
-    case 'bun':
-      return (
-        <>
-          <circle cx={CX} cy={hy - 62} r={16} {...common} />
-          <path d={cap} {...common} />
-        </>
-      );
-    default:
-      return null;
-  }
+  const d =
+    n === 2
+      ? `M${CX} ${c + 18} C${CX - 34} ${c - 6} ${CX - 16} ${c - 24} ${CX} ${c - 8} C${CX + 16} ${c - 24} ${CX + 34} ${c - 6} ${CX} ${c + 18}Z`
+      : n === 5
+        ? `M${CX + 6} ${c - 22} L${CX - 16} ${c + 4} H${CX - 2} L${CX - 6} ${c + 22} L${CX + 16} ${c - 6} H${CX + 2}Z`
+        : `M${CX} ${c - 20} l6 13 14 2 -10 10 2 14 -12 -7 -12 7 2 -14 -10 -10 14 -2Z`;
+  return <path d={d} fill={n === 2 ? '#fff' : '#ffe27a'} {...encre} />;
 }
 
 /** Accessoires : posés sur la tête (ou sur le visage, pour les lunettes). */
-function Accessory({ kind, hy, ex, ey }: { kind: string; hy: number; ex: [number, number]; ey: number }) {
+function Accessory({ kind, hy }: { kind: string; hy: number }) {
   const ink = { stroke: INK, strokeWidth: 4, strokeLinejoin: 'round' as const };
   switch (kind) {
     case 'party':
@@ -355,12 +255,26 @@ function Accessory({ kind, hy, ex, ey }: { kind: string; hy: number; ex: [number
           />
         </>
       );
-    case 'glasses':
+    case 'horns':
       return (
         <>
-          <circle cx={ex[0]} cy={ey} r={19} fill="none" stroke={INK} strokeWidth={4} />
-          <circle cx={ex[1]} cy={ey} r={19} fill="none" stroke={INK} strokeWidth={4} />
-          <path d={`M${ex[0] + 19} ${ey} L${ex[1] - 19} ${ey}`} stroke={INK} strokeWidth={4} />
+          <path
+            d={`M${CX - 40} ${hy - 32} Q${CX - 58} ${hy - 54} ${CX - 42} ${hy - 78} Q${CX - 36} ${hy - 56} ${CX - 16} ${hy - 48}Z`}
+            fill="#ff3d4f"
+            {...ink}
+          />
+          <path
+            d={`M${CX + 40} ${hy - 32} Q${CX + 58} ${hy - 54} ${CX + 42} ${hy - 78} Q${CX + 36} ${hy - 56} ${CX + 16} ${hy - 48}Z`}
+            fill="#ff3d4f"
+            {...ink}
+          />
+        </>
+      );
+    case 'halo':
+      return (
+        <>
+          <ellipse cx={CX} cy={hy - 72} rx={34} ry={9} fill="none" stroke={INK} strokeWidth={13} />
+          <ellipse cx={CX} cy={hy - 72} rx={34} ry={9} fill="none" stroke="#ffd84d" strokeWidth={6} />
         </>
       );
     case 'headphones':
@@ -448,28 +362,32 @@ function DrawnCharacter({ spec, mood = 'idle', framing = 'full', label, classNam
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const c = characterColors(spec);
   const key = faceOf(spec, mood, face);
-  const P = key ? { ...POSES[mood], ...EXPRESSION_FACE[key] } : POSES[mood];
+  const P = POSES[mood];
+  const air = hashText(`${spec.body}.${spec.skin}.${spec.hair}.${spec.hairColor}`);
+  const visage = key ? EXPRESSION_FACE[key] : mood === 'idle' ? AIRS[air % AIRS.length]! : P.visage;
   const bob = P.bounce;
-  const hy = 62 + bob;
+  const hy = 54 + bob;
+  const haut = 106 + bob;
   const frame = FRAMES[framing];
   const body = c.body;
-  const ex: [number, number] = [CX - 24, CX + 24];
-  const ey = hy - 4;
-  const leftEye = P.eyes === 'wink' ? 'open' : P.eyes;
+  const coiffure = c.accessory === 'cap' ? (SOUS_CASQUETTE[c.hairStyle] ?? c.hairStyle) : c.hairStyle;
+  const dessin = useMemo(
+    () => ({ __html: tete(visage, coiffure, c.skin, c.hair, spec.facialHair ?? 0, c.accessory) }),
+    [visage, coiffure, c.skin, c.hair, spec.facialHair, c.accessory],
+  );
 
   const shoulderL = [CX - 34, 118 + bob] as const;
   const shoulderR = [CX + 34, 118 + bob] as const;
   const hipL = [CX - 14, 186 + bob] as const;
   const hipR = [CX + 14, 186 + bob] as const;
 
-  const legL = limb(hipL[0], hipL[1], P.LL[0], 58, P.LL[1], 54);
-  const legR = limb(hipR[0], hipR[1], P.RL[0], 58, P.RL[1], 54);
+  const legL = limb(hipL[0], hipL[1], P.LL[0], 48, P.LL[1], 42);
+  const legR = limb(hipR[0], hipR[1], P.RL[0], 48, P.RL[1], 42);
   const armL = limb(shoulderL[0], shoulderL[1], P.L[0], 52, P.L[1], 48);
   const armR = limb(shoulderR[0], shoulderR[1], P.R[0], 52, P.R[1], 48);
 
   const gradId = `g${uid}`;
-  const headId = `h${uid}`;
-  const hatchId = `t${uid}`;
+  const clipId = `c${uid}`;
 
   return (
     <svg
@@ -487,103 +405,66 @@ function DrawnCharacter({ spec, mood = 'idle', framing = 'full', label, classNam
           <stop offset=".55" stopColor={body} />
           <stop offset="1" stopColor={shade(body, 0.72)} />
         </linearGradient>
-        <radialGradient id={headId} cx=".35" cy=".3" r=".8">
-          <stop offset="0" stopColor={shade(c.skin, 1.12)} />
-          <stop offset=".7" stopColor={c.skin} />
-          <stop offset="1" stopColor={shade(c.skin, 0.8)} />
-        </radialGradient>
-        <pattern id={hatchId} width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
-          <line x1="0" y1="0" x2="0" y2="9" stroke={INK} strokeWidth={2.5} opacity={0.35} />
-        </pattern>
+        <clipPath id={clipId}>
+          <rect x={CX - 42} y={haut + 2} width={84} height={100} rx={36} />
+        </clipPath>
       </defs>
 
       {/* ombre au sol (plein cadre seulement) */}
-      {framing === 'full' && <ellipse cx={CX} cy={268} rx={54} ry={8} fill="rgba(0,0,0,.3)" />}
+      {framing === 'full' && <ellipse cx={CX} cy={284} rx={56} ry={8} fill="rgba(0,0,0,.3)" />}
 
       {/* jambes, puis bras : sous le torse */}
       {framing === 'full' && (
         <>
-          <Limb d={legL.d} color={body} width={26} />
-          <Limb d={legR.d} color={body} width={26} />
-          <ellipse cx={legL.end[0]} cy={legL.end[1] + 8} rx={19} ry={11} fill={SHOE} stroke={INK} strokeWidth={3.5} />
-          <ellipse cx={legR.end[0]} cy={legR.end[1] + 8} rx={19} ry={11} fill={SHOE} stroke={INK} strokeWidth={3.5} />
+          <Limb d={legL.d} color={PANTALON} width={26} />
+          <Limb d={legR.d} color={PANTALON} width={26} />
+          <ellipse
+            cx={legL.end[0]}
+            cy={legL.end[1] + 8}
+            rx={19}
+            ry={11}
+            fill={CHAUSSURE}
+            stroke={INK}
+            strokeWidth={3.5}
+          />
+          <ellipse
+            cx={legR.end[0]}
+            cy={legR.end[1] + 8}
+            rx={19}
+            ry={11}
+            fill={CHAUSSURE}
+            stroke={INK}
+            strokeWidth={3.5}
+          />
         </>
       )}
-      <Limb d={armL.d} color={body} width={22} />
-      <Limb d={armR.d} color={body} width={22} />
+      <Limb d={armL.d} color={shade(body, 0.88)} width={22} />
+      <Limb d={armR.d} color={shade(body, 0.88)} width={22} />
 
-      {/* torse */}
+      {/* torse et vêtement */}
       <rect
         x={CX - 44}
-        y={106 + bob}
+        y={haut}
         width={88}
         height={104}
-        rx={40}
+        rx={38}
         fill={`url(#${gradId})`}
         stroke={INK}
-        strokeWidth={4}
+        strokeWidth={4.5}
       />
-      <rect x={CX - 44} y={106 + bob} width={88} height={104} rx={40} fill={`url(#${hatchId})`} />
-      <path
-        d={`M${CX - 18} ${138 + bob} Q${CX} ${150 + bob} ${CX + 18} ${138 + bob}`}
-        stroke={INK}
-        strokeWidth={3}
-        fill="none"
-        opacity={0.5}
-      />
-
-      {/* cheveux bouclés : derrière la tête */}
-      {c.hairStyle === 'curly' &&
-        [-120, -80, -40, 0, 40, 80, 120].map((deg) => {
-          const a = rad(deg);
-          return (
-            <circle
-              key={deg}
-              cx={CX + 54 * Math.sin(a)}
-              cy={hy + 54 * Math.cos(a) - 4}
-              r={15}
-              fill={c.hair}
-              stroke={INK}
-              strokeWidth={4}
-            />
-          );
-        })}
+      <Motif n={(air >>> 4) % 6} y={haut} clip={clipId} />
 
       {/* tête, en rotation selon l’humeur */}
-      <g transform={`rotate(${P.tilt} ${CX} ${hy + 40})`}>
-        <circle cx={CX} cy={hy} r={50} fill={`url(#${headId})`} stroke={INK} strokeWidth={4} />
-        <circle cx={CX} cy={hy} r={50} fill={`url(#${hatchId})`} />
-        <ellipse
-          cx={CX - 18}
-          cy={hy - 26}
-          rx={10}
-          ry={6}
-          fill="#fff"
-          opacity={0.4}
-          transform={`rotate(-25 ${CX - 18} ${hy - 26})`}
+      <g transform={`rotate(${P.tilt} ${CX} ${hy + 48})`}>
+        <g
+          transform={`translate(${CX} ${hy}) scale(${ECHELLE.toFixed(4)}) translate(${-CRANE_X} ${-CRANE_Y})`}
+          dangerouslySetInnerHTML={dessin}
         />
-
-        <Hair style={c.hairStyle} color={c.hair} hy={hy} />
-        <Brows left={ex[0]} right={ex[1]} y={hy - 26} kind={P.brow} />
-
-        <Eye x={ex[0]} y={ey} kind={leftEye} look={P.look} />
-        <Eye x={ex[1]} y={ey} kind={P.eyes === 'wink' ? 'wink' : P.eyes} look={P.look} />
-        {P.eyes === 'sad' && <Lid x={ex[0]} y={ey} skin={c.skin} />}
-        {P.eyes === 'sad' && <Lid x={ex[1]} y={ey} skin={c.skin} />}
-        {P.eyes === 'sad' && (
-          <path
-            d={`M${ex[0] - 20} ${ey + 22} Q${ex[0] - 26} ${ey + 36} ${ex[0] - 20} ${ey + 42} Q${ex[0] - 14} ${ey + 36} ${ex[0] - 20} ${ey + 22}Z`}
-            fill="#5ad0ff"
-            stroke={INK}
-            strokeWidth={2.5}
-          />
-        )}
-
-        <ellipse cx={CX - 40} cy={hy + 14} rx={9} ry={6} fill="#ff7a8f" opacity={0.6} />
-        <ellipse cx={CX + 40} cy={hy + 14} rx={9} ry={6} fill="#ff7a8f" opacity={0.6} />
-        <Mouth cx={CX} cy={hy + 22} kind={P.mouth} />
-
-        <Accessory kind={c.accessory} hy={hy} ex={ex} ey={ey} />
+        <g
+          transform={`translate(${CX} ${hy}) scale(1.16) translate(${-CX} ${-hy + (c.accessory === 'party' ? 18 : 0)})`}
+        >
+          <Accessory kind={c.accessory} hy={hy} />
+        </g>
       </g>
 
       {/* mains : sur les bras */}

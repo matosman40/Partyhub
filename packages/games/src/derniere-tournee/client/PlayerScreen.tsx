@@ -1,3 +1,4 @@
+import { Objet } from '../../client/Objet.js';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import type { PlayerViewProps } from '../../client/types.js';
 import { useRemaining } from '../../client/hooks.js';
@@ -44,7 +45,9 @@ export function TourneePlayer({ publicState, playerState, playerId, now, send }:
     <section className="player-game fade-in mdr-phone dt-phone">
       {pub.phase !== 'annonce' && (
         <div className="round-info">
-          <span aria-hidden="true">{pub.phase === 'couples' ? '💞' : pub.icon}</span>{' '}
+          <span aria-hidden="true">
+            <Objet e={pub.phase === 'couples' ? '💞' : pub.icon} />
+          </span>{' '}
           {pub.phase === 'couples' ? 'Avant de commencer' : pub.title}
           {pub.pending.length > 0 && (
             <>
@@ -86,7 +89,7 @@ function Etape({ pub, me, playerId, send }: { pub: TourneePublic; me: TourneePri
     return (
       <>
         <p className="mdr-phone-icon" aria-hidden="true">
-          {pub.icon}
+          <Objet e={pub.icon} />
         </p>
         <h2>{pub.title}</h2>
         <p>{pub.rule}</p>
