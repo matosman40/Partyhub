@@ -45,7 +45,6 @@ const SUGGESTED_MODELS: Record<string, string> = {
   openrouter: 'meta-llama/llama-3.3-70b-instruct:free',
   mistral: 'mistral-small-latest',
   cerebras: 'llama3.1-8b',
-  gemini: 'gemini-2.0-flash',
 };
 
 export type AiKeySource = 'admin' | 'env' | 'unreadable' | 'none';

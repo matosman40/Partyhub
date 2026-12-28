@@ -31,14 +31,17 @@ describe('Bruitages de partie', () => {
     const lobby = { status: 'waiting' as const, phase: null };
     const started = { status: 'in_game' as const, phase: 'ready' };
     expect(cueFor(lobby, started)).toBe('start');
-    expect(cueFor(started, { status: 'in_game', phase: 'play' })).toBe('click');
+    expect(cueFor(started, { status: 'in_game', phase: 'play' })).toBe('glisse');
     expect(cueFor({ status: 'in_game', phase: 'play' }, { status: 'ended', phase: 'final' })).toBe('final');
   });
 
-  it('fait sonner le bilan avec un bruit de jetons, et l’étape finale avec la fanfare', () => {
+  it('fait sonner le bilan avec un « tada », le vote avec un roulement, et l’étape finale avec la fanfare', () => {
     const play = { status: 'in_game' as const, phase: 'play' };
-    expect(cueFor(play, { status: 'in_game', phase: 'reveal' })).toBe('chip');
-    expect(cueFor(play, { status: 'in_game', phase: 'round-over' })).toBe('chip');
+    expect(cueFor(play, { status: 'in_game', phase: 'reveal' })).toBe('tada');
+    expect(cueFor(play, { status: 'in_game', phase: 'round-over' })).toBe('tada');
+    expect(cueFor(play, { status: 'in_game', phase: 'revele' })).toBe('tada');
+    expect(cueFor(play, { status: 'in_game', phase: 'vote' })).toBe('roulement');
+    expect(cueFor(play, { status: 'in_game', phase: 'boum' })).toBeNull();
     expect(cueFor(play, { status: 'in_game', phase: 'final' })).toBe('final');
   });
 

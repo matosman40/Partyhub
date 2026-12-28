@@ -32,6 +32,7 @@ import {
   useWakeLock,
   type PromoteurPub,
 } from '@partyhub/games/client';
+import { BandeauScores } from '../tv/BandeauScores.js';
 import { TvLobby, type HandoffCode } from './tv/TvLobby.js';
 import { CornerMenu, DrawerSection } from '../components/CornerMenu.js';
 import {
@@ -559,6 +560,10 @@ export function TvPage() {
                       flat
                     )}
                   </div>
+
+                  {lobby.status === 'in_game' && !active && (
+                    <BandeauScores gameId={lobby.game.id} publicState={game?.public} />
+                  )}
 
                   {lobby.status === 'ended' && <GameEndPanel lobby={lobby} />}
 

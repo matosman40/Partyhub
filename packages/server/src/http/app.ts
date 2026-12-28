@@ -382,6 +382,19 @@ export function createApp(deps: AppDeps): express.Express {
     res.type('jpeg').sendFile(file);
   });
 
+  /** Selfie d’un joueur : gardé en mémoire avec la salle, jamais écrit sur le disque. */
+  api.get('/rooms/:code/selfies/:player', (req, res) => {
+    const parsed = roomCodeSchema.safeParse(req.params.code);
+    const bytes = parsed.success ? manager.getByCode(parsed.data)?.selfieOf(String(req.params.player)) : null;
+    if (!bytes) {
+      res.status(404).json({ error: 'Pas de photo.' });
+      return;
+    }
+    res.setHeader('Cache-Control', 'private, max-age=3600');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.type('jpeg').send(bytes);
+  });
+
   api.post('/rooms/:code/photos', express.raw({ type: 'image/jpeg', limit: GAME_PHOTO_MAX_BYTES }), (req, res) => {
     const parsed = roomCodeSchema.safeParse(req.params.code);
     const room = parsed.success ? manager.getByCode(parsed.data) : undefined;

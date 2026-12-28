@@ -1,0 +1,423 @@
+/* Interface commune, TV et téléphone : dernière couche, chargée après les feuilles des jeux. */
+
+/* ==== Téléphone ==== */
+
+/* Lueur à la couleur du joueur : on reconnaît son téléphone d’un coup d’œil. */
+.seat-lueur {
+  position: fixed;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 60vh;
+  pointer-events: none;
+}
+
+@media (max-width: 760px) {
+  .seat-panel .seat-head {
+    flex-wrap: nowrap;
+    gap: 0.6rem;
+    max-width: calc(100% - 64px);
+    padding: 0.3rem 1rem 0.3rem 0.3rem;
+  }
+
+  .seat-panel .seat-head .name {
+    overflow: hidden;
+    min-width: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Réactions toujours sous le pouce, en bas ; le jeu occupe le reste, centré. */
+  .player:has(.stack > .player-game):not(:has(.control-dock, .rami-dock)) {
+    padding-bottom: 0;
+  }
+
+  .stack:has(> .player-game):not(:has(.control-dock, .rami-dock)) {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - 92px);
+  }
+
+  .stack:has(> .player-game):not(:has(.control-dock, .rami-dock)) > .emote-bar {
+    position: sticky;
+    z-index: 20;
+    bottom: 0;
+    margin: auto -16px 0;
+    padding: 0.5rem 0.7rem calc(0.5rem + env(safe-area-inset-bottom));
+    border-top: 2px solid rgba(236, 234, 227, 0.14);
+    background: #0c0a1f;
+  }
+
+  .stack:has(> .player-game):not(:has(.control-dock, .rami-dock)) > .emote-bar button {
+    border: 0;
+    background: rgba(236, 234, 227, 0.09);
+  }
+
+  .player-game:is(.tl-phone, .mdr-phone) {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .tl-phone .tl-compte {
+    font-size: 4.5rem;
+  }
+
+  .player-game .mdr-choices {
+    width: 100%;
+  }
+
+  /* Boutons de choix : relief franc, réponse immédiate au doigt. */
+  .player-game .mdr-choices button {
+    min-height: 64px;
+    border-radius: 18px;
+    box-shadow: 0 5px 0 rgba(0, 0, 0, 0.45);
+    font-size: 1.15rem;
+    transition: transform 0.06s;
+  }
+
+  .player-game .mdr-choices button:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+  }
+
+  .player-game .mdr-choices button.is-mine {
+    box-shadow:
+      0 0 0 4px #14122e,
+      0 0 0 8px #ffd23f;
+  }
+
+  /* Salon : une carte de jeu, un bouton qui se voit, le reste en retrait. */
+  .seat-panel .lobby-game {
+    justify-content: center;
+    padding-top: 0.6rem;
+  }
+
+  .seat-panel .lobby-game .big {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 1.8rem;
+    font-weight: 400;
+    line-height: 1.05;
+  }
+
+  .seat-panel .stack:has(> .lobby-game) > p.muted {
+    margin: 0;
+    text-align: center;
+  }
+
+  .seat-panel .stack:has(> .lobby-game) > .btn.big {
+    min-height: 78px;
+    border: 0;
+    border-radius: 22px;
+    box-shadow: 0 7px 0 #a87d10;
+    font-size: 1.45rem;
+    font-weight: 800;
+  }
+
+  .seat-panel .stack:has(> .lobby-game) > .btn.big.ready {
+    box-shadow: 0 7px 0 #4f7d1f;
+  }
+
+  .seat-panel .prep-card {
+    border-radius: 22px;
+  }
+}
+
+.countdown {
+  font-variant-numeric: tabular-nums;
+}
+
+.tl-phone .tl-carte-tete .countdown,
+.mdr-phone .round-info .countdown {
+  padding: 0.1rem 0.7rem;
+  border-radius: 999px;
+  background: #ffd23f;
+  color: #14122e;
+  font-size: 1.15rem;
+  text-shadow: none;
+}
+
+/* ---- Selfie ---- */
+.selfie {
+  display: grid;
+  justify-items: center;
+  gap: 0.7rem;
+  text-align: center;
+}
+
+.selfie p {
+  margin: 0;
+}
+
+.selfie-ouvrir {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.9rem 1.1rem;
+  border: 0;
+  border-radius: 22px;
+  background: #ff4f8b;
+  box-shadow: 0 6px 0 #a82456;
+  color: #14122e;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.selfie-ouvrir > span:first-child {
+  font-size: 2.6rem;
+  line-height: 1;
+}
+
+.selfie-ouvrir strong {
+  display: block;
+  font-size: 1.3rem;
+}
+
+.selfie.is-fait .selfie-ouvrir {
+  background: rgba(236, 234, 227, 0.12);
+  box-shadow: none;
+  color: inherit;
+}
+
+.selfie.is-ouvert {
+  padding: 1rem;
+  border-radius: 26px;
+  background: #0c0a1f;
+}
+
+.selfie-cadre {
+  overflow: hidden;
+  width: min(74vw, 320px);
+  aspect-ratio: 1;
+  border: 8px solid #ffd23f;
+  border-radius: 50%;
+  background: #14122e;
+}
+
+.selfie-cadre :is(video, img) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.selfie-cadre video {
+  transform: scaleX(-1);
+}
+
+.selfie-declencheur {
+  width: 84px;
+  height: 84px;
+  border: 8px solid #eceae3;
+  border-radius: 50%;
+  background: #ff4f8b;
+  cursor: pointer;
+}
+
+.avatar {
+  overflow: hidden;
+}
+
+.avatar > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ==== TV ==== */
+
+/* Les visages se lisent du fond du canapé. */
+html.is-tv .stage :is(.game-host, .lobby-heads) .avatar-lg {
+  width: clamp(104px, 21vh, 210px);
+  height: clamp(104px, 21vh, 210px);
+  font-size: clamp(2.6rem, 9vh, 5rem);
+}
+
+html.is-tv .stage .game-host .avatar-md {
+  width: clamp(50px, 9vh, 88px);
+  height: clamp(50px, 9vh, 88px);
+}
+
+/* Une photo est encadrée comme un portrait ; un personnage dessiné garde son rond. */
+.stage .avatar:has(> img) {
+  box-shadow:
+    0 0 0 4px #eceae3,
+    0 6px 0 4px rgba(0, 0, 0, 0.4);
+}
+
+.stage .sf-tete {
+  zoom: 1.12;
+}
+
+/* Salon : panneaux pleins sans filet, pour que le code et les têtes ressortent. */
+.stage .stage-join,
+.stage .stage-people {
+  border: 0;
+  border-radius: 28px;
+  background: rgba(12, 10, 31, 0.82);
+}
+
+.stage .stage-people {
+  align-content: center;
+}
+
+.stage .stage-qr {
+  border-radius: 22px;
+}
+
+html.is-tv .stage .lobby-heads.is-large {
+  gap: 0.7rem 1.4rem;
+}
+
+html.is-tv .stage .lobby-heads.is-large .lobby-head {
+  width: auto;
+  min-width: clamp(104px, 21vh, 210px);
+  animation: mdr-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+html.is-tv .stage .lobby-heads.is-large .lobby-head-name {
+  font-size: clamp(1.25rem, 3.6vh, 2.1rem);
+}
+
+/* Plus de cinq joueurs : les têtes rétrécissent pour rester toutes visibles. */
+html.is-tv .stage .lobby-heads.is-large:has(> :nth-child(5)) .avatar-lg {
+  width: clamp(76px, 14vh, 150px);
+  height: clamp(76px, 14vh, 150px);
+}
+
+html.is-tv .stage .lobby-heads.is-large:has(> :nth-child(5)) .lobby-head {
+  min-width: clamp(76px, 14vh, 150px);
+}
+
+.stage .stage-launch:not(:disabled) {
+  animation: tv-appel 1.8s ease-in-out infinite;
+}
+
+/* Une lueur, pas un déplacement : le bouton reste une cible fixe pour la télécommande et le doigt. */
+@keyframes tv-appel {
+  50% {
+    box-shadow:
+      0 6px 0 rgba(0, 0, 0, 0.35),
+      0 0 0 10px rgba(255, 210, 63, 0.28);
+  }
+}
+
+@media (min-width: 800px) and (max-height: 640px) {
+  html.is-tv .stage .lobby-heads.is-large .avatar-lg {
+    width: 92px;
+    height: 92px;
+  }
+
+  html.is-tv .stage .lobby-heads.is-large .lobby-head {
+    min-width: 104px;
+  }
+
+  html.is-tv .stage .lobby-heads.is-large .lobby-head-name {
+    font-size: 1.15rem;
+  }
+
+  .stage .stage-lobby .stage-logo {
+    height: 78px;
+  }
+
+  .stage .stage-start {
+    grid-auto-flow: column;
+    align-items: center;
+    gap: 1.2rem;
+  }
+}
+
+/* ---- Bandeau des scores ---- */
+.bandeau-scores {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  bottom: clamp(10px, 2.4vh, 28px);
+  left: 0;
+  display: flex;
+  justify-content: center;
+  gap: clamp(0.5rem, 1.2vw, 1.2rem);
+  margin: 0;
+  padding: 0 80px;
+  list-style: none;
+  pointer-events: none;
+}
+
+.bandeau-scores li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.25rem 1rem 0.25rem 0.25rem;
+  border-radius: 999px;
+  background: rgba(12, 10, 31, 0.86);
+  font-size: clamp(1rem, 2.6vh, 1.5rem);
+}
+
+.bandeau-scores span:not(.avatar, .avatar *) {
+  overflow: hidden;
+  max-width: 7em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bandeau-scores strong {
+  color: #ffd23f;
+  font-variant-numeric: tabular-nums;
+}
+
+.bandeau-scores .avatar-md {
+  width: clamp(38px, 7vh, 66px);
+  height: clamp(38px, 7vh, 66px);
+}
+
+.bandeau-scores .is-tete {
+  background: #ffd23f;
+  color: #14122e;
+}
+
+.bandeau-scores .is-tete strong {
+  color: #14122e;
+}
+
+/* Le jeu a reçu des cartes écrites pour cette partie. */
+.bandeau-scores li.is-ia {
+  padding: 0.25rem 1rem;
+  background: none;
+  font-size: clamp(0.95rem, 2.2vh, 1.2rem);
+  opacity: 0.85;
+}
+
+.bandeau-scores li.is-ia span:not(.avatar) {
+  max-width: none;
+}
+
+/* La Faucheuse à côté de son annonce, jamais au-dessus : tout tient à l’écran. */
+@media (min-width: 721px) {
+  .game-host .mdr-intro {
+    display: grid;
+    gap: 2rem;
+  }
+}
+
+/* À plus de quatre, les têtes et les points suffisent. */
+.bandeau-scores:has(> :nth-child(5):not(.is-ia)) li > span:not(.avatar) {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage .stage-launch,
+  html.is-tv .stage .lobby-heads.is-large .lobby-head {
+    animation: none !important;
+  }
+}
+
+/* TV peu haute : la cible et ses vacheries laissent la place au bandeau des scores. */
+@media (max-height: 640px) {
+  .game-host .zd-sujet .avatar-lg {
+    width: 64px;
+    height: 64px;
+  }
+}

@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { play } from '../../client/audio.js';
 import type { HostViewProps } from '../../client/types.js';
 import { useRemaining } from '../../client/hooks.js';
 import { Avatar, TimerBar, WaitingScreen } from '../../client/ui.js';
@@ -14,6 +16,16 @@ function titre(rank: number, last: number): string {
 export function DigniteHost({ publicState, now }: HostViewProps) {
   const pub = publicState as DignitePublic | undefined;
   const remaining = useRemaining(pub?.endsAt, now);
+  const revele = pub?.phase === 'revele';
+  const epreuve = pub?.epreuve;
+  const rien = pub?.gains.length === 0;
+  useEffect(() => {
+    if (!revele) return;
+    if (rien) play('trombone');
+    else if (epreuve === 'vanne' || epreuve === 'enchere') play('applaudir');
+    else if (epreuve === 'aveu') play('prout');
+    else play('tada');
+  }, [revele, epreuve, rien]);
   if (!pub) return null;
   if (pub.phase === 'ready') return <WaitingScreen title="Laissez votre honneur au vestiaire…" />;
   if (pub.phase === 'final') return <Final pub={pub} />;

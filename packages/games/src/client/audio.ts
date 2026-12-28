@@ -6,6 +6,7 @@
  */
 
 import type { SfxName } from '@partyhub/shared';
+import { synthetiser } from './sfx.js';
 
 export type Sfx = SfxName;
 
@@ -251,58 +252,8 @@ function scheduleSound(name: Sfx): boolean {
   const bus = sfxBus;
   const file = sfxUrls[name];
   if (file && playSfxFile(c, bus, file)) return true;
-  switch (name) {
-    case 'place':
-      tone(c, bus, 'sine', 620, t, 0.14, 0.35, 300);
-      break;
-    case 'explode':
-      burst(c, bus, t, 0.55, 0.9, 'lowpass', 1400, 120);
-      tone(c, bus, 'sine', 110, t, 0.45, 0.8, 38);
-      break;
-    case 'crate':
-      burst(c, bus, t, 0.14, 0.5, 'highpass', 2400, 600);
-      break;
-    case 'pickup':
-      [660, 880, 1320].forEach((f, i) => tone(c, bus, 'square', f, t + i * 0.055, 0.09, 0.18));
-      break;
-    case 'die':
-      tone(c, bus, 'sawtooth', 420, t, 0.7, 0.35, 70);
-      break;
-    case 'hit':
-      tone(c, bus, 'square', 330, t, 0.16, 0.22, 180);
-      break;
-    case 'start':
-      [60, 64, 67, 72].forEach((n, i) => tone(c, bus, 'triangle', midi(n), t + i * 0.1, 0.22, 0.35));
-      break;
-    case 'win':
-      [72, 76, 79, 84, 79, 84].forEach((n, i) => tone(c, bus, 'square', midi(n), t + i * 0.09, 0.2, 0.16));
-      break;
-    case 'final':
-      [60, 67, 72, 76, 79, 84].forEach((n, i) => tone(c, bus, 'triangle', midi(n), t + i * 0.13, 0.5, 0.3));
-      break;
-    case 'card':
-      // Carte posée sur la table : un claquement bref, plus une note grave.
-      burst(c, bus, t, 0.08, 0.4, 'highpass', 3000, 1200);
-      tone(c, bus, 'triangle', 520, t, 0.06, 0.14, 360);
-      break;
-    case 'draw':
-      // Pioche : un glissement de carte, plus discret.
-      burst(c, bus, t, 0.14, 0.28, 'bandpass', 1600, 900);
-      break;
-    case 'turn':
-      // Votre tour : deux notes montantes.
-      [76, 83].forEach((n, i) => tone(c, bus, 'triangle', midi(n), t + i * 0.085, 0.2, 0.28));
-      break;
-    case 'click':
-      tone(c, bus, 'square', 880, t, 0.04, 0.12);
-      break;
-    case 'chip':
-      // Jetons poussés sur le tapis : deux cliquetis rapprochés.
-      burst(c, bus, t, 0.035, 0.35, 'highpass', 5200, 3800);
-      burst(c, bus, t + 0.05, 0.035, 0.28, 'highpass', 4800, 3600);
-      tone(c, bus, 'sine', 2400, t, 0.03, 0.06);
-      break;
-  }
+  if (!noise) return false;
+  synthetiser(name, { c, bus, noise, random: Math.random }, t);
   return true;
 }
 
@@ -323,6 +274,26 @@ export function cueYieldsToGame(name: Sfx, msSinceGameSound: number): boolean {
 export function playCue(name: Sfx): void {
   if (cueYieldsToGame(name, performance.now() - gameSoundAt)) return;
   scheduleSound(name);
+}
+
+// Tension : la musique accélère quand le temps presse. Un jeu la règle, le lecteur de musique l’écoute.
+let tension = 0;
+const tensionListeners = new Set<(value: number) => void>();
+
+/** Tension du moment, de 0 (normal) à 2 (panique). */
+export function setMusicTension(value: 0 | 1 | 2): void {
+  if (value === tension) return;
+  tension = value;
+  for (const listener of tensionListeners) listener(value);
+}
+
+export function musicTension(): number {
+  return tension;
+}
+
+export function onMusicTension(listener: (value: number) => void): () => void {
+  tensionListeners.add(listener);
+  return () => void tensionListeners.delete(listener);
 }
 
 // ---------------------------------------------------------------------------

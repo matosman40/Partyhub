@@ -24,6 +24,7 @@ import {
   SENSOR_MAX_PER_SECOND,
   sensorSchema,
   reactionSchema,
+  selfieSchema,
   voicePlaySchema,
   PROFILE_SESSION_EXPIRED,
   type DeviceInfo,
@@ -627,6 +628,21 @@ export class RealtimeHub {
       if (!parsed.success) return invalid(ack);
       const done = current.room.grilleAction(current.playerId, parsed.data);
       ack(done.ok ? { ok: true } : done);
+    });
+
+    socket.on('player:selfie', (p, ack) => {
+      if (limited(ack)) return;
+      const current = this.playerRoomOf(socket);
+      if (!current) return invalid(ack, 'Vous n’êtes pas dans une salle.');
+      const parsed = selfieSchema.safeParse(p);
+      if (!parsed.success) return invalid(ack, 'Cette photo ne peut pas être utilisée.');
+      const { image } = parsed.data;
+      const bytes = image === null ? null : Buffer.from(image.slice(image.indexOf(',') + 1), 'base64');
+      // Un vrai JPEG commence toujours par ces trois octets.
+      if (bytes && !(bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)) {
+        return invalid(ack, 'Cette photo ne peut pas être utilisée.');
+      }
+      ack(current.room.setSelfie(current.playerId, bytes));
     });
 
     socket.on('player:reaction', (p, ack) => {

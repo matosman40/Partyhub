@@ -63,6 +63,26 @@ export function extractOpenAiText(data: unknown): string {
   return typeof content === 'string' ? content : '';
 }
 
+export function extractGeminiText(data: unknown): string {
+  const parts = (data as { candidates?: { content?: { parts?: unknown } }[] })?.candidates?.[0]?.content?.parts;
+  if (!Array.isArray(parts)) return '';
+  // Les étapes de réflexion du modèle sont marquées « thought » : elles ne font pas partie de la réponse.
+  return parts
+    .filter((p: { thought?: unknown; text?: unknown }) => p?.thought !== true && typeof p?.text === 'string')
+    .map((p: { text: string }) => p.text)
+    .join('');
+}
+
+/** Marge pour la réflexion du modèle, que Gemini compte dans la réponse : sans elle, le texte peut arriver vide. */
+const GEMINI_REFLEXION = 4096;
+/** Jeux d’humour noir entre adultes : seul le contenu nettement dangereux est bloqué par le service. */
+const GEMINI_FILTRES = [
+  'HARM_CATEGORY_HARASSMENT',
+  'HARM_CATEGORY_HATE_SPEECH',
+  'HARM_CATEGORY_SEXUALLY_EXPLICIT',
+  'HARM_CATEGORY_DANGEROUS_CONTENT',
+].map((category) => ({ category, threshold: 'BLOCK_ONLY_HIGH' }));
+
 /** Requête HTTP d’un fournisseur. Ne lit rien : c’est `attempt` qui envoie la requête et lit la réponse. */
 export function buildRequest(
   provider: AiProviderConfig,
@@ -84,6 +104,25 @@ export function buildRequest(
           temperature: 0.9,
           system: request.system,
           messages: [{ role: 'user', content: request.user }],
+        }),
+      },
+    };
+  }
+  if (provider.protocol === 'gemini') {
+    return {
+      url: provider.endpoint,
+      init: {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': provider.apiKey },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: request.system }] },
+          contents: [{ role: 'user', parts: [{ text: request.user }] }],
+          generationConfig: {
+            maxOutputTokens: request.maxTokens + GEMINI_REFLEXION,
+            // Le bouton « Tester » attend un mot, pas du JSON.
+            ...(provider.jsonMode && /json/i.test(request.system) ? { responseMimeType: 'application/json' } : {}),
+          },
+          safetySettings: GEMINI_FILTRES,
         }),
       },
     };
@@ -172,7 +211,13 @@ export function createAiClient(options: AiClientOptions): AiClient {
         throw new AiError(`Le fournisseur d’IA a répondu ${res.status}.`, retryable, res.status);
       }
       const data: unknown = await res.json();
-      const text = provider.protocol === 'anthropic' ? extractAnthropicText(data) : extractOpenAiText(data);
+      const extract =
+        provider.protocol === 'anthropic'
+          ? extractAnthropicText
+          : provider.protocol === 'gemini'
+            ? extractGeminiText
+            : extractOpenAiText;
+      const text = extract(data);
       if (text.trim() === '') throw new AiError('Réponse vide de l’IA.', true);
       return text;
     } catch (err) {

@@ -36,11 +36,14 @@ const EVENING_FIRST = 'derniere-tournee';
 const PARTY_PICKS = [
   'derniere-tournee',
   'zero-dignite',
+  'sur-le-front',
+  'patate-chaude',
   'mort-de-rire',
   'humour-noir',
   'karaoke',
   'plutot-qui',
   'bombes-party',
+  'ethylotest',
   'imposteur',
 ];
 

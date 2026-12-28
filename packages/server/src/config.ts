@@ -4,8 +4,8 @@ import { compileTrustProxy } from './trust-proxy.js';
 import { imagesFromEnv, type ImagesConfig } from './images/config.js';
 import { isValidRepo } from './sources/github.js';
 
-/** Protocole d’appel : Anthropic (Messages) ou compatible OpenAI (chat/completions). */
-export type AiProtocol = 'anthropic' | 'openai';
+/** Protocole d’appel : Anthropic (Messages), Gemini (generateContent) ou compatible OpenAI (chat/completions). */
+export type AiProtocol = 'anthropic' | 'openai' | 'gemini';
 
 export interface AiProviderConfig {
   /** Identifiant du fournisseur (anthropic, groq, …). Il sert aux journaux, jamais à l’authentification. */
@@ -188,12 +188,14 @@ export const PRESETS: ProviderPreset[] = [
   },
   {
     id: 'gemini',
-    protocol: 'openai',
+    // Interface d’origine, et non l’interface compatible OpenAI : les clés récentes (« AQ. ») y sont mal acceptées.
+    protocol: 'gemini',
     keyEnv: 'GEMINI_API_KEY',
-    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
-    path: '/chat/completions',
+    baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+    path: '/models/{model}:generateContent',
+    defaultModel: 'gemini-3.5-flash-lite',
     maxTokensField: 'max_tokens',
-    jsonMode: false,
+    jsonMode: true,
     free: true,
   },
   {
@@ -206,6 +208,13 @@ export const PRESETS: ProviderPreset[] = [
     free: false,
   },
 ];
+
+/** Adresse d’appel. Gemini met le modèle dans l’adresse ; une ancienne adresse « /openai » saisie à la main est corrigée. */
+function endpointOf(preset: ProviderPreset, baseUrl: string, model: string): string {
+  let root = baseUrl.replace(/\/+$/, '');
+  if (preset.protocol === 'gemini') root = root.replace(/\/openai$/, '');
+  return `${root}${preset.path.replace('{model}', encodeURIComponent(model.replace(/^models\//, '')))}`;
+}
 
 /**
  * Fournisseur construit à partir de sa clé et de réglages saisis dans l’administration. Même règles que l’environnement :
@@ -225,7 +234,7 @@ export function providerFromPreset(
     protocol: preset.protocol,
     apiKey: fields.apiKey,
     model,
-    endpoint: `${baseUrl.replace(/\/+$/, '')}${preset.path}`,
+    endpoint: endpointOf(preset, baseUrl, model),
     maxTokensField: preset.maxTokensField,
     jsonMode: preset.jsonMode,
     free: preset.free,
@@ -266,7 +275,7 @@ function providerFromEnv(preset: ProviderPreset, env: NodeJS.ProcessEnv): AiProv
     protocol: preset.protocol,
     apiKey,
     model,
-    endpoint: `${baseUrl.replace(/\/+$/, '')}${preset.path}`,
+    endpoint: endpointOf(preset, baseUrl, model),
     maxTokensField: preset.maxTokensField,
     jsonMode: preset.jsonMode,
     free: preset.free,

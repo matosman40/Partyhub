@@ -32,6 +32,9 @@ import { karaoke } from './karaoke/module.js';
 import { humourNoir } from './humour-noir/module.js';
 import { derniereTournee } from './derniere-tournee/module.js';
 import { zeroDignite } from './zero-dignite/module.js';
+import { surLeFront } from './sur-le-front/module.js';
+import { patateChaude } from './patate-chaude/module.js';
+import { ethylotest } from './ethylotest/module.js';
 import { mortDeRire } from './mort-de-rire/module.js';
 
 /**
@@ -42,6 +45,9 @@ import { mortDeRire } from './mort-de-rire/module.js';
 export const gameRegistry: GameModule[] = [
   derniereTournee,
   zeroDignite,
+  surLeFront,
+  patateChaude,
+  ethylotest,
   mortDeRire,
   humourNoir,
   karaoke,
@@ -88,6 +94,9 @@ export type { KaraokeSource } from './karaoke/source.js';
 export type { KaraokeHit, KaraokeLookup, KaraokeVideo, KaraokeVideos } from './karaoke/module.js';
 export { humourNoir } from './humour-noir/module.js';
 export { derniereTournee } from './derniere-tournee/module.js';
+export { surLeFront } from './sur-le-front/module.js';
+export { patateChaude } from './patate-chaude/module.js';
+export { ethylotest } from './ethylotest/module.js';
 export { zeroDignite } from './zero-dignite/module.js';
 export { mortDeRire } from './mort-de-rire/module.js';
 export { quizParty } from './quiz-party/module.js';

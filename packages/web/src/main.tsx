@@ -15,6 +15,8 @@ import './styles.css';
 import './styles/rami51.css';
 import './styles/tarot.css';
 import './styles/soiree.css';
+import './styles/telephone.css';
+import './styles/interface.css';
 import './styles/board.css';
 import './styles/quiz-phrases.css';
 import './styles/photo-mystere.css';

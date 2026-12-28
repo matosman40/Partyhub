@@ -211,7 +211,12 @@
     "id": "eco-001",
     "category": "Économie",
     "question": "Qu'est-ce que l'inflation ?",
-    "choices": ["La baisse générale des prix", "La hausse générale des prix", "La hausse des taux d'intérêt", "La baisse du chômage"],
+    "choices": [
+      "La baisse générale des prix",
+      "La hausse générale des prix",
+      "La hausse des taux d'intérêt",
+      "La baisse du chômage"
+    ],
     "answer": 1
   },
   {
@@ -248,7 +253,12 @@
     "id": "adu-004",
     "category": "Vie d'adulte",
     "question": "Depuis 2019, comment l'impôt sur le revenu est-il payé en France ?",
-    "choices": ["Prélevé à la source", "Payé en une fois en décembre", "Payé par chèque au centre des impôts", "Payé par carte à la mairie"],
+    "choices": [
+      "Prélevé à la source",
+      "Payé en une fois en décembre",
+      "Payé par chèque au centre des impôts",
+      "Payé par carte à la mairie"
+    ],
     "answer": 0
   },
   {

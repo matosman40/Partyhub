@@ -51,6 +51,13 @@ class Piste:
             t += self.swing * 0.35
         return t * self.beat
 
+    def pomper(self, creux: float = 0.55, duree: float = 0.22) -> None:
+        """Compression en rythme : tout s'écrase sur chaque temps, comme en club. À appeler avant la batterie."""
+        t = (np.arange(self.n) / SR) % self.beat
+        g = 1 - creux * np.exp(-t / (duree * 0.45))
+        self.l *= g
+        self.r *= g
+
     def add(self, sig: np.ndarray, t: float, gain: float = 1.0, pan: float = 0.0):
         start = int(self.at(t) * SR) % self.n
         idx = (start + np.arange(len(sig))) % self.n
@@ -155,6 +162,47 @@ def hat(open_=False):
     return highpass(highpass(rng.normal(0, 0.3, n), 0.95), 0.95) * env(n, 0.001, 0.07 if open_ else 0.016)
 
 
+def clarinette(m, d=0.4):
+    """Bois un peu canaille : harmoniques impaires, et la note attrapée par en dessous."""
+    n = int((d + 0.08) * SR)
+    t = np.arange(n) / SR
+    f = hz(m) * (1 - 0.045 * np.exp(-t / 0.03)) * (1 + 0.006 * np.sin(2 * np.pi * 5.5 * t) * np.minimum(1, t / 0.2))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    s = sum(a * np.sin(k * ph) for k, a in ((1, 1), (3, 0.42), (5, 0.2), (7, 0.09), (2, 0.08)))
+    e = np.ones(n)
+    a, r = int(0.018 * SR), int(0.06 * SR)
+    e[:a] = np.linspace(0, 1, a)
+    e[-r:] = np.linspace(1, 0, r)
+    return s * e * 0.6
+
+
+def cloche():
+    n = int(0.16 * SR)
+    return (osc(562, n, [(1, 1), (1.504, 0.8), (3.1, 0.2)])) * env(n, 0.001, 0.05)
+
+
+def montee(d):
+    """Souffle qui monte, juste avant que ça reparte."""
+    n = int(d * SR)
+    t = np.linspace(0, 1, n)
+    s = highpass(rng.normal(0, 0.35, n), 0.9) * t**2.2
+    ph = 2 * np.pi * np.cumsum(180 * 7 ** t) / SR
+    return s + 0.16 * np.sin(ph) * t**2
+
+
+def cymbale():
+    n = int(1.4 * SR)
+    return highpass(highpass(rng.normal(0, 0.3, n), 0.9), 0.9) * env(n, 0.002, 0.42)
+
+
+def fill(p, t, snare_, kick_):
+    """Roulement d'un temps ou deux, pour annoncer la suite."""
+    for i, d in enumerate((0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.625, 1.75, 1.875)):
+        p.add(snare_, t + d, 0.16 + i * 0.03, (-1) ** i * 0.3)
+    p.add(kick_, t, 0.6)
+    p.add(kick_, t + 1, 0.6)
+
+
 def melodie(p: Piste, inst, notes, t0=0.0, gain=0.3, pan=0.0, transpose=0):
     """`notes` : « nom:durée » séparés par des espaces ; « - » est un silence. Renvoie le temps de fin."""
     t = t0
@@ -183,65 +231,132 @@ def pompe(p: Piste, accords, t0, temps_par_accord, low=tuba, gain=(0.42, 0.13)):
 
 
 def accueil():
-    """Disco original, 118 à la noire : l'énergie d'une soirée qui commence."""
-    p = Piste(118, 64)
+    """Disco original, 122 à la noire : cocottes, cuivres et montées. On doit avoir envie d'entrer."""
+    p = Piste(122, 64)
     grille = [("A2", "C4 E4 G4 B4"), ("D2", "C4 F#4 A4 E5"), ("G2", "B3 D4 F#4 A4"), ("C3", "B3 E4 G4 D5")]
-    k, c, h, ho = kick(), clap(), hat(), hat(True)
+    k, c, h, ho, sn = kick(), clap(), hat(), hat(True), snare()
+    accroche = "E5:.5 G5:.25 A5:.5 -:.25 A5:.25 G5:.25 E5:.5 D5:.5 E5:1 D5:.25 E5:.25 G5:.5 E5:.5 D5:.25 B4:.5 A4:.75 -:1 "
     for bar in range(16):
         root, chord = grille[bar % 4]
         t = bar * 4
         notes = [midi(x) for x in chord.split()]
-        for b in range(4):
-            p.add(k, t + b, 0.75)
-            p.add(ho, t + b + 0.5, 0.28, 0.2)
-            for s in (0, 0.25, 0.75):
-                p.add(h, t + b + s, 0.2, -0.2)
-            if b % 2:
-                p.add(c, t + b, 0.4)
-            m = midi(root)
-            for j, o in enumerate((0, 12, 0, 12)):
-                p.add(bass(m + o, 0.11), t + b + j * 0.25, 0.32 if j % 2 == 0 else 0.22)
-        for s in (0.5, 1.25, 2.5, 3.25):
+        for s in (0.5, 1.25, 1.75, 2.5, 3.25, 3.75):
             for i, m in enumerate(notes):
-                p.add(rhodes(m, 0.18), t + s, 0.085, -0.5 + i / 3)
-        if bar % 8 >= 4:
-            motif = [0, 2, 3, 2, 1, 2, 3, 1]
-            for j, i in enumerate(motif):
-                p.add(pizz(notes[i] + 12), t + j * 0.5, 0.17, 0.45 * (-1) ** j)
+                p.add(rhodes(m, 0.14), t + s, 0.085, -0.5 + i / 3)
+        if bar % 4 == 3 or bar >= 8:
+            for s in (0, 0.75, 2.5):
+                for i, m in enumerate(notes[:3]):
+                    p.add(brass(m + 12, 0.13), t + s, 0.075, (-0.5, 0, 0.5)[i])
+    for t0 in (16, 48):
+        melodie(p, clarinette, accroche, t0, 0.17, 0.2)
+        melodie(p, clarinette, accroche, t0 + 8, 0.17, 0.2)
+    melodie(p, xylo, accroche, 48, 0.12, -0.5, 12)
+    melodie(p, xylo, accroche, 56, 0.12, -0.5, 12)
+    p.pomper(0.45)
+    for bar in range(16):
+        root = midi(grille[bar % 4][0])
+        t = bar * 4
+        vide = bar == 7
+        for b in range(4):
+            if not vide:
+                p.add(k, t + b, 0.8)
+                p.add(ho, t + b + 0.5, 0.3, 0.2)
+                for s in (0, 0.25, 0.75):
+                    p.add(h, t + b + s, 0.2, -0.2)
+                if b % 2:
+                    p.add(c, t + b, 0.42)
+            for j, o in enumerate((0, 12, 0, 12)):
+                p.add(bass(root + o, 0.11), t + b + j * 0.25, 0.34 if j % 2 == 0 else 0.24)
+        if bar % 4 == 3:
+            fill(p, t + 2, sn, k)
+    p.add(montee(4 * p.beat), 28, 0.4)
+    p.add(cymbale(), 32, 0.35)
+    p.add(cymbale(), 0, 0.3)
     return p
 
 
 def salon():
-    """Lounge original, 92 à la noire : on patiente en parlant, sans se faire couvrir."""
-    p = Piste(92, 64, swing=0.12)
+    """Bossa-funk original, 108 à la noire : on patiente en hochant la tête, et on s'entend encore parler."""
+    p = Piste(108, 64, swing=0.1)
     grille = [("D2", "F3 A3 C4 E4"), ("G2", "F3 A3 B3 E4"), ("C2", "E3 G3 B3 D4"), ("A2", "G3 C#4 E4 F4")]
-    k, s_, h = kick(), snare(True), hat()
-    penta = [midi(x) for x in ("D5", "E5", "G5", "A5", "C6", "A4")]
+    k, s_, h, cl, co = kick(), snare(True), hat(), clap(), cloche()
+    motifs = ["A4:.5 C5:.5 D5:.25 E5:.75 D5:.5 C5:.5 A4:1 ", "B4:.5 D5:.5 E5:.25 F5:.75 E5:.5 D5:.5 B4:1 ",
+              "G4:.5 B4:.5 D5:.25 E5:.75 G5:.5 E5:.5 D5:1 ", "C#5:.5 E5:.5 G5:.25 F5:.75 E5:.5 C#5:.5 A4:1 "]
     for bar in range(16):
         root, chord = grille[bar % 4]
         t = bar * 4
-        for m in chord.split():
-            p.add(rhodes(midi(m), 1.6), t, 0.12, rng.uniform(-0.4, 0.4))
-            p.add(rhodes(midi(m), 0.5), t + 2.5, 0.08, rng.uniform(-0.4, 0.4))
+        for s in (0, 1.5, 2.5, 3.5):
+            for i, m in enumerate(chord.split()):
+                p.add(rhodes(midi(m), 0.28), t + s, 0.085, -0.45 + i * 0.3)
         r = midi(root)
-        for b, o in ((0, 0), (1.5, 7), (2, 12), (3, 7)):
-            p.add(bass(r + o, 0.35), t + b, 0.34)
-        for b in (0, 2.5):
+        for b, o in ((0, 0), (0.75, 0), (1.5, 7), (2, 12), (2.75, 10), (3.5, 7)):
+            p.add(bass(r + o, 0.2), t + b, 0.34)
+        for b in (0, 1.5, 2, 3.5):
             p.add(k, t + b, 0.5)
         for b in (1, 3):
-            p.add(s_, t + b, 0.35)
+            p.add(cl if bar >= 8 else s_, t + b, 0.26)
         for b in range(8):
-            p.add(h, t + b * 0.5, 0.13, 0.25)
-        if bar % 4 != 3:
-            for b in (0.5, 1, 2, 3.5):
-                if rng.random() < 0.7:
-                    p.add(xylo(int(rng.choice(penta)), 0.5), t + b, 0.1, rng.uniform(-0.5, 0.5))
+            p.add(h, t + b * 0.5, 0.15 if b % 2 else 0.1, 0.25)
+        for b in (0, 0.75, 1.5, 2.5, 3):
+            if bar % 8 >= 4:
+                p.add(co, t + b, 0.05, -0.55)
+        if 4 <= bar < 8 or bar >= 12:
+            melodie(p, clarinette if bar >= 12 else xylo, motifs[bar % 4], t, 0.13 if bar >= 12 else 0.17, 0.3)
+    return p
+
+
+def folie():
+    """Electro-swing original, 128 à la noire : la musique des jeux trash. Contrebasse, clarinette et grosse caisse."""
+    p = Piste(128, 64, swing=0.16)
+    grille = ["A2/A4/C5/E5", "A2/A4/C5/E5", "D3/A4/D5/F5", "E3/G#4/B4/D5"]
+    theme = ("E5:.5 A5:.5 C6:.5 B5:.5 A5:.5 E5:.5 -:1 E5:.5 A5:.5 C6:.5 E6:.5 D6:.5 C6:.5 -:1 "
+             "D6:.5 C6:.5 A5:.5 F5:.5 D5:.5 F5:.5 A5:1 G#5:.5 B5:.5 E5:.5 D6:.5 C6:.5 B5:.5 A5:1 ")
+    reponse = ("A5:.5 A5:.5 -:.5 G#5:.5 A5:1 -:1 A5:.5 A5:.5 -:.5 C6:.5 A5:1 -:1 "
+               "F5:.5 A5:.5 D6:.5 C6:.5 A5:.5 F5:.5 D5:1 E5:.5 G#5:.5 B5:.5 G#5:.5 E5:1 -:1 ")
+    k, c, h, ho, sn, co = kick(), clap(), hat(), hat(True), snare(), cloche()
+    for i in range(4):
+        t = i * 16
+        melodie(p, clarinette, theme if i % 2 == 0 else reponse, t, 0.2 if i != 2 else 0.12, 0.15)
+        if i in (1, 3):
+            melodie(p, brass, reponse, t, 0.09, -0.4, -12)
+        if i == 3:
+            melodie(p, xylo, theme, t, 0.12, 0.55, 12)
+    for bar in range(16):
+        accord = [midi(x) for x in grille[bar % 4].split("/")]
+        t = bar * 4
+        for b in range(4):
+            for i, m in enumerate(accord[1:]):
+                p.add(piano(m - 12, 0.1), t + b + 0.5, 0.11, (-0.45, 0, 0.45)[i])
+    p.pomper(0.5)
+    marche = (0, 7, 12, 7)
+    for bar in range(16):
+        r = midi(grille[bar % 4].split("/")[0])
+        t = bar * 4
+        casse = bar in (8, 9)
+        for b in range(4):
+            p.add(pizz(r + marche[b], 0.4), t + b, 0.5)
+            p.add(bass(r + marche[b], 0.3), t + b, 0.26)
+            if casse:
+                p.add(co, t + b, 0.1, 0.3)
+                p.add(c, t + b + 0.5, 0.16)
+                continue
+            p.add(k, t + b, 0.82)
+            p.add(ho, t + b + 0.5, 0.26, 0.25)
+            p.add(h, t + b, 0.16, -0.25)
+            if b % 2:
+                p.add(c, t + b, 0.4)
+                p.add(sn, t + b, 0.16)
+        if bar in (3, 7, 11, 15):
+            fill(p, t + 2, sn, k)
+    p.add(montee(4 * p.beat), 36, 0.45)
+    p.add(cymbale(), 40, 0.4)
+    p.add(cymbale(), 0, 0.3)
     return p
 
 
 def partie():
     """Dans l'antre du roi de la montagne (Grieg) : ça commence à pas de loup, puis ça s'emballe."""
-    p = Piste(138, 64)
+    p = Piste(150, 64)
     a = ("A3:.5 B3:.5 C4:.5 D4:.5 E4:.5 C4:.5 E4:1 D#4:.5 B3:.5 D#4:1 D4:.5 Bb3:.5 D4:1 "
          "A3:.5 B3:.5 C4:.5 D4:.5 E4:.5 C4:.5 E4:.5 A4:.5 G4:.5 E4:.5 C4:.5 E4:.5 G4:2 ")
     k, c, h, s_ = kick(), clap(), hat(), snare()
@@ -272,7 +387,7 @@ def partie():
 
 def macabre():
     """La Marche funèbre de Chopin, en fanfare de squelettes : bien trop joyeuse pour l'occasion."""
-    p = Piste(116, 64, swing=0.14)
+    p = Piste(126, 64, swing=0.14)
     a = "Bb4:1 Bb4:.75 Bb4:.25 Bb4:1 Db5:.75 C5:.25 C5:.75 Bb4:.25 Bb4:.75 A4:.25 Bb4:2 "
     b = "Bb4:1 Bb4:.75 Bb4:.25 Bb4:1 Db5:.75 C5:.25 C5:.75 Bb4:.25 Bb4:.75 A4:.25 Bb4:1 F5:1 "
     c = "Db5:1 Db5:.75 Db5:.25 Db5:1 F5:.75 Eb5:.25 Eb5:.75 Db5:.25 Db5:.75 C5:.25 Db5:2 "
@@ -297,7 +412,7 @@ def macabre():
 
 def cartes():
     """The Entertainer (Joplin) : le piano du saloon, pour les jeux de cartes."""
-    p = Piste(96, 64)
+    p = Piste(104, 64)
     a = ("D4:.25 D#4:.25 E4:.25 C5:.5 E4:.25 C5:.5 E4:.25 C5:1.5 "
          "C5:.25 D5:.25 D#5:.25 E5:.25 C5:.25 D5:.25 E5:.5 B4:.25 D5:.5 C5:1.5 ")
     b = ("D4:.25 D#4:.25 E4:.25 C5:.5 E4:.25 C5:.5 E4:.25 C5:1.5 "
@@ -361,6 +476,6 @@ def ecrire(nom: str, p: Piste) -> None:
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    for nom, f in (("accueil", accueil), ("salon", salon), ("partie", partie), ("macabre", macabre),
+    for nom, f in (("accueil", accueil), ("salon", salon), ("partie", partie), ("macabre", macabre), ("folie", folie),
                    ("cartes", cartes), ("fin", fin)):
         ecrire(nom, f())

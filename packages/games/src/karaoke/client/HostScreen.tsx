@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { play } from '../../client/audio.js';
 import type { HostViewProps } from '../../client/types.js';
 import { useRemaining } from '../../client/hooks.js';
 import { MediaStage, type HostMedia } from '../../media-quiz/client/MediaStage.js';
@@ -9,6 +11,11 @@ function seconds(ms: number): number {
 /** Écran principal : le passage avec le son, la voix rejouée sans l’image, puis la note du public. */
 export function KaraokeHost({ publicState: pub, hostState, now, onAction }: HostViewProps) {
   const remaining = useRemaining(pub?.endsAt, now);
+  const bilan = pub?.phase === 'reveal';
+  const abandon = Boolean(pub?.abandoned);
+  useEffect(() => {
+    if (bilan) play(abandon ? 'trombone' : 'applaudir');
+  }, [bilan, abandon]);
   if (!pub) return null;
 
   if (pub.phase === 'ready') {

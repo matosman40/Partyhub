@@ -22,6 +22,15 @@ export const SFX_NAMES = [
   'draw',
   'turn',
   'chip',
+  'tic',
+  'boing',
+  'buzz',
+  'trombone',
+  'prout',
+  'applaudir',
+  'roulement',
+  'tada',
+  'glisse',
 ] as const;
 
 export type SfxName = (typeof SFX_NAMES)[number];
@@ -41,6 +50,15 @@ export const SFX_LABELS: Record<SfxName, string> = {
   draw: 'Pioche',
   turn: 'Votre tour',
   chip: 'Jetons poussés',
+  tic: 'Tic-tac',
+  boing: 'Ressort',
+  buzz: 'Mauvaise réponse',
+  trombone: 'Trombone vexé',
+  prout: 'Pet',
+  applaudir: 'Applaudissements',
+  roulement: 'Roulement de tambour',
+  tada: 'Révélation',
+  glisse: 'Changement d’étape',
 };
 
 /** Emplacements de musique de fond. */

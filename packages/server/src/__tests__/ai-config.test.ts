@@ -51,8 +51,20 @@ describe('configuration de l’IA', () => {
       'https://api.groq.com/openai/v1/chat/completions',
       'https://openrouter.ai/api/v1/chat/completions',
       'https://api.mistral.ai/v1/chat/completions',
-      'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+      'https://generativelanguage.googleapis.com/v1beta/models/m4:generateContent',
     ]);
+  });
+
+  it('Gemini : la clé seule suffit, et une ancienne adresse « /openai » reste acceptée', () => {
+    const seule = aiFromEnv({ GEMINI_API_KEY: 'cle-factice' })!.providers[0]!;
+    expect(seule.protocol).toBe('gemini');
+    expect(seule.endpoint).toContain(`/v1beta/models/${seule.model}:generateContent`);
+    const ancienne = aiFromEnv({
+      GEMINI_API_KEY: 'cle-factice',
+      AI_GEMINI_MODEL: 'models/m4',
+      AI_GEMINI_BASE_URL: 'https://proxy.example/v1beta/openai/',
+    })!.providers[0]!;
+    expect(ancienne.endpoint).toBe('https://proxy.example/v1beta/models/m4:generateContent');
   });
 
   it('le mode JSON et le paramètre de longueur suivent le fournisseur', () => {

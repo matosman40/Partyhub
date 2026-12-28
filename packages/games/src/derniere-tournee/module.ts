@@ -3,6 +3,14 @@ import type { GameContext, GameModule, PlayerRef } from '@partyhub/shared';
 import { freshDeck, markDrawn } from '../common/deck.js';
 import { addPoints, directory, everyConnectedDone, fail, ok, rankEntries, shuffle } from '../common/engine.js';
 import { PHOTO_MAX_CHARS, SON_MAX_CHARS } from './limits.js';
+import {
+  cartesRecues,
+  ecrireCartes,
+  nouveauTravailIa,
+  travailIa,
+  type CartesIa,
+  type RecettesIa,
+} from '../common/ia-cartes.js';
 import raw from './textes.fr.json' with { type: 'json' };
 
 /**
@@ -30,6 +38,55 @@ const DATA = z
     repliques: z.record(z.string(), texts),
   })
   .parse(raw);
+
+/** Écrites pour le niveau « trash » seulement : le niveau doux garde ses textes relus. */
+const RECETTES: RecettesIa = {
+  vote: {
+    quoi: 'Question commençant par « Qui de nous », qui désigne un joueur de la table.',
+    exemples: DATA.vote.trash,
+    combien: 8,
+    max: 110,
+    valide: (c) => c.startsWith('Qui de nous') && c.includes('?'),
+  },
+  jamais: {
+    quoi: 'Phrase commençant par « Je n’ai jamais », sur une chose honteuse que beaucoup ont faite.',
+    exemples: DATA.jamais.trash,
+    combien: 8,
+    max: 110,
+    valide: (c) => c.startsWith('Je n’ai jamais'),
+  },
+  couple: {
+    quoi: 'Question commençant par « Qui de vous deux », pour un couple.',
+    exemples: DATA.couple.trash,
+    combien: 5,
+    max: 110,
+    valide: (c) => c.startsWith('Qui de vous deux') && c.includes('?'),
+  },
+  photo: {
+    quoi: 'Titre d’une photo à prendre tout de suite avec son téléphone, dans le salon.',
+    exemples: DATA.photo.trash,
+    combien: 6,
+    max: 80,
+  },
+  legende: {
+    quoi: 'Légende drôle et méchante qui va avec n’importe quelle photo de soirée.',
+    exemples: DATA.legende.trash,
+    combien: 10,
+    max: 80,
+  },
+  son: {
+    quoi: 'Bruit ridicule à faire avec la bouche en quatre secondes.',
+    exemples: DATA.son.trash,
+    combien: 6,
+    max: 80,
+  },
+  gage: {
+    quoi: 'Gage ridicule à faire tout de suite dans un salon, à l’impératif, sans accessoire.',
+    exemples: DATA.gage.trash,
+    combien: 8,
+    max: 110,
+  },
+};
 
 export const tourneeSettingsSchema = z.object({
   manches: z.number().int().min(4).max(30).default(12),
@@ -131,6 +188,9 @@ export interface TourneeState {
   album: Array<{ url: string; auteur: string; titre: string }>;
   endsAt: number;
   dureeMs: number;
+  /** Cartes de l’IA : travail en cours, puis cartes reçues, tirées une fois sur deux. */
+  iaJob: string | null;
+  cartesIa: CartesIa;
 }
 
 const choixSchema = z.object({ choix: z.string().max(64) });
@@ -152,6 +212,8 @@ function arm(s: TourneeState, phase: Phase, ms: number, ctx: GameContext): Tourn
 
 /** Tire une carte de la pioche `name` ; la pioche se remplit de nouveau quand elle est vide. */
 function draw(s: TourneeState, name: string, ctx: GameContext): [string, TourneeState] {
+  const [nouvelle, ...reste] = s.cartesIa[name] ?? [];
+  if (nouvelle && ctx.random() < 0.5) return [nouvelle, { ...s, cartesIa: { ...s.cartesIa, [name]: reste } }];
   const source = DATA[name as 'vote'][s.settings.niveau];
   // Le niveau « trash » garde les meilleures cartes « soft » pour varier, sauf pour les votes déjà nombreux.
   const items = s.settings.niveau === 'trash' ? [...source, ...DATA[name as 'vote'].soft] : source;
@@ -561,6 +623,8 @@ export const derniereTournee: GameModule<TourneeState, TourneeSettings> = {
       album: [],
       endsAt: 0,
       dureeMs: 0,
+      iaJob: null,
+      cartesIa: {},
     };
   },
 
@@ -580,8 +644,13 @@ export const derniereTournee: GameModule<TourneeState, TourneeSettings> = {
   start(s, ctx) {
     if (s.phase !== 'ready') return fail('La partie a déjà commencé');
     if (ids(s).length < 2) return fail('On ne trinque pas tout seul');
-    return ok(arm({ ...s, line: pick(DATA.repliques.couples!, ctx.random) }, 'couples', COUPLES_MS, ctx));
+    const iaJob = s.settings.niveau === 'trash' ? nouveauTravailIa(ctx) : null;
+    return ok(arm({ ...s, iaJob, line: pick(DATA.repliques.couples!, ctx.random) }, 'couples', COUPLES_MS, ctx));
   },
+
+  pendingJob: (s) => travailIa(s.iaJob, s.phase),
+  runJob: (_job, ctx, signal) => ecrireCartes(RECETTES, ctx, signal),
+  completeJob: (s, jobId, outcome) => (jobId === s.iaJob ? { ...s, iaJob: null, cartesIa: cartesRecues(outcome) } : s),
 
   handleAction(s, p, type, payload, ctx) {
     const me = p.id;

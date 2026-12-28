@@ -5,7 +5,7 @@ import { playCue } from '@partyhub/games/client';
 /**
  * Bruitages de l’écran principal, sans rien demander aux jeux : le lancement de la partie, chaque bilan,
  * et la fin. Les jeux annoncent leur étape dans leur état public (`phase`) : un changement d’étape
- * fait un clic, un bilan (manche, pli, niveau révélé) un bruit de jetons, la fin une fanfare.
+ * tire le rideau, un vote un roulement de tambour, un bilan (manche, pli, niveau révélé) un « tada », la fin une fanfare.
  *
  * Le premier état reçu ne joue rien : une reprise d’écran (rechargement en pleine partie) ne doit pas
  * faire de bruit. Deux bruitages ne se suivent pas de moins d’une demi-seconde, et un même bruitage
@@ -14,6 +14,12 @@ import { playCue } from '@partyhub/games/client';
 
 /** Étapes qui révèlent un bilan : la manche, le pli, le niveau ou la donne sont terminés. */
 const REVEAL_PHASES: ReadonlySet<string> = new Set(['reveal', 'round-over', 'level-over', 'trick-over', 'hand-over']);
+/** Mêmes étapes, dans les jeux qui les nomment en français. */
+const REVEAL_PHASES_FR: ReadonlySet<string> = new Set(['revele', 'bilan', 'verdict']);
+/** Étapes où la table juge : le suspense monte. */
+const VOTE_PHASES: ReadonlySet<string> = new Set(['vote', 'rate']);
+/** Étapes dont le jeu fait lui-même le bruit. */
+const SELF_PHASES: ReadonlySet<string> = new Set(['boum']);
 /** Étape de fin de partie, dans les jeux qui la nomment ainsi. */
 const FINAL_PHASE = 'final';
 
@@ -39,8 +45,10 @@ export function cueFor(prev: CueState | null, next: CueState): SfxName | null {
   if (next.status === 'in_game' && prev.status !== 'in_game') return 'start';
   if (next.status !== 'in_game' || next.phase === null || prev.phase === next.phase) return null;
   if (next.phase === FINAL_PHASE) return 'final';
-  if (REVEAL_PHASES.has(next.phase)) return 'chip';
-  return 'click';
+  if (SELF_PHASES.has(next.phase)) return null;
+  if (REVEAL_PHASES.has(next.phase) || REVEAL_PHASES_FR.has(next.phase)) return 'tada';
+  if (VOTE_PHASES.has(next.phase)) return 'roulement';
+  return 'glisse';
 }
 
 export interface LastCue {

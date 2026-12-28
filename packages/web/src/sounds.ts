@@ -210,6 +210,17 @@ const QUIET_GAMES: ReadonlySet<string> = new Set([
 ]);
 const MACABRE_GAMES: ReadonlySet<string> = new Set(['mort-de-rire', 'humour-noir', 'loups-village', 'imposteur']);
 
+/** Jeux de fin de soirée : electro-swing. */
+const FOLIE_GAMES: ReadonlySet<string> = new Set([
+  'derniere-tournee',
+  'zero-dignite',
+  'sur-le-front',
+  'patate-chaude',
+  'ethylotest',
+  'plutot-qui',
+  'gags-en-rafale',
+]);
+
 /** Musique de l’écran principal selon la salle : le salon, la partie (choisie pour le jeu), ou les résultats. */
 export function musicForRoom(
   status: string | undefined,
@@ -220,6 +231,7 @@ export function musicForRoom(
   // Un jeu importé a ses propres sons ; un quiz vidéo a les siens.
   if (!gameId || QUIET_GAMES.has(gameId) || isImportedGame(gameId) || gameId.startsWith('media-'))
     return { slot: null };
+  if (FOLIE_GAMES.has(gameId)) return { slot: 'partie', file: '/sons/musique-folie.mp3' };
   if (MACABRE_GAMES.has(gameId)) return { slot: 'partie', file: '/sons/musique-macabre.mp3' };
   if (category === 'cartes') return { slot: 'partie', file: '/sons/musique-cartes.mp3' };
   if (category === 'solo') return { slot: 'partie', file: '/sons/musique-salon.mp3' };

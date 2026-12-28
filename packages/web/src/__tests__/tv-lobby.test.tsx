@@ -53,7 +53,7 @@ describe('TvLobby', () => {
     );
     expect(html).toContain('Lancer la partie');
     expect(html).toMatch(/<button[^>]*disabled[^>]*>Lancer la partie/);
-    expect(html).toContain('Il faut au moins 2 joueur(s) connecté(s)');
+    expect(html).toContain('il en faut 2');
     expect(html).toContain('Ana');
     expect(html).toContain('Lancer depuis mon téléphone');
     expect(html).not.toContain('stage-handoff-code');

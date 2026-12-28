@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { AiError, buildRequest, createAiClient, extractAnthropicText, extractOpenAiText } from '../ai/client.js';
+import {
+  AiError,
+  buildRequest,
+  createAiClient,
+  extractAnthropicText,
+  extractGeminiText,
+  extractOpenAiText,
+} from '../ai/client.js';
 import type { AiConfig, AiProviderConfig } from '../config.js';
 
 const KEY = 'sk-test-secret-key-123';
@@ -33,6 +40,34 @@ function openai(overrides: Partial<AiProviderConfig> = {}): AiProviderConfig {
     ...overrides,
   };
 }
+
+describe('Gemini', () => {
+  const gemini = (): AiProviderConfig =>
+    openai({ id: 'gemini', protocol: 'gemini', model: 'm', endpoint: 'https://g.example/models/m:generateContent' });
+
+  it('la clé passe dans l’en-tête, jamais dans l’adresse ni dans le corps', () => {
+    const { url, init } = buildRequest(gemini(), { system: 'Réponds en JSON.', user: 'Bonsoir', maxTokens: 100 });
+    expect((init.headers as Record<string, string>)['x-goog-api-key']).toBe(KEY);
+    expect(url + String(init.body)).not.toContain(KEY);
+    const body = JSON.parse(String(init.body));
+    expect(body.systemInstruction.parts[0].text).toBe('Réponds en JSON.');
+    expect(body.contents[0].parts[0].text).toBe('Bonsoir');
+    expect(body.generationConfig.responseMimeType).toBe('application/json');
+    expect(body.generationConfig.maxOutputTokens).toBeGreaterThan(100);
+  });
+
+  it('ne force pas le JSON quand un simple mot est attendu', () => {
+    const { init } = buildRequest(gemini(), { system: 'Un seul mot.', user: 'OK ?', maxTokens: 16 });
+    expect(JSON.parse(String(init.body)).generationConfig.responseMimeType).toBeUndefined();
+  });
+
+  it('lit la réponse sans les étapes de réflexion, et rend un texte vide si elle est bloquée', () => {
+    const parts = [{ text: 'je réfléchis', thought: true }, { text: '{"a"' }, { text: ':1}' }];
+    expect(extractGeminiText({ candidates: [{ content: { parts } }] })).toBe('{"a":1}');
+    expect(extractGeminiText({ promptFeedback: { blockReason: 'SAFETY' } })).toBe('');
+    expect(extractGeminiText(null)).toBe('');
+  });
+});
 
 function config(overrides: Partial<AiConfig> = {}): AiConfig {
   return { providers: [anthropic()], timeoutMs: 1000, maxCallsPerHour: 100, ...overrides };

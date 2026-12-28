@@ -4,6 +4,31 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.25.0] - 2026-12-28
+
+### Ajouté
+
+- Sur le front (nouveau jeu, 2 à 12 joueurs, adultes) : téléphone sur le front, les autres font deviner le mot. On penche le téléphone pour valider ou passer.
+- La Patate chaude (nouveau jeu, 3 à 12 joueurs, adultes) : un seul téléphone passe de main en main avant d’exploser. Le secouer raccourcit la mèche, et les autres peuvent souffler dessus.
+- L’Éthylotest de la honte (nouveau jeu, 2 à 10 joueurs) : quatre épreuves au téléphone, et une courbe qui suit la soirée. Un jeu, pas une mesure d’alcool.
+- Selfie : chacun prend sa photo dans le salon, elle remplace son avatar sur la TV dans tous les jeux. Elle reste en mémoire le temps de la salle, et se retire d’un appui.
+- Cartes inédites : avec une clé d’IA, six jeux de soirée reçoivent de nouvelles cartes à chaque partie (Zéro Dignité, Mort de rire, La Dernière Tournée, Sur le front, La Patate chaude, L’Éthylotest de la honte). Sans clé ou sans réponse, la partie se joue avec les cartes fournies. Aucun prénom n’est envoyé.
+- TV : bandeau des scores en direct pendant les jeux de soirée.
+- Neuf bruitages : tic-tac, ressort, trombone vexé, applaudissements, roulement de tambour, et quelques autres moins élégants.
+
+### Modifié
+
+- Bruitages refaits, dans un esprit de dessin animé, avec des variations à chaque fois. Les votes et les révélations ont leur propre son.
+- Musiques plus rythmées, et un electro-swing pour les jeux de fin de soirée. La musique accélère quand le temps presse.
+- Salon TV : têtes plus grandes, et tous les boutons tiennent à l’écran de l’appli Android TV.
+- Téléphone : jeu centré, réactions toujours en bas, gros boutons en relief, lueur à la couleur du joueur.
+- Le bouton « Ma photo » du salon laisse la place au selfie. La photo de profil se règle dans le profil.
+
+### Corrigé
+
+- Google Gemini : les nouvelles clés, qui commencent par « AQ. », passent par l’interface d’origine de Google. La clé seule suffit, sans choisir de modèle.
+- Zéro Dignité : l’annonce d’une épreuve tient en entier sur l’écran de l’appli Android TV.
+
 ## [0.24.0] - 2026-12-27
 
 ### Ajouté
