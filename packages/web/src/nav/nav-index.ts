@@ -109,6 +109,7 @@ const SUB_KEYWORDS: Record<string, readonly string[]> = {
     'mot de passe',
     'redémarrer',
   ],
+  'systeme/distance': ['distance', 'internet', 'cloudflare', 'tunnel', 'inviter', 'amis'],
   'systeme/maj': ['mise à jour', 'version', 'update'],
   'systeme/journal': ['journal', 'logs', 'erreurs', 'fichier'],
   'systeme/ia': [

@@ -12,6 +12,7 @@ import {
   deviceKindFromUserAgent,
   handoffClaimSchema,
   hostConnectSchema,
+  hostTunnelSchema,
   joinSchema,
   hostGameActionSchema,
   kickSchema,
@@ -34,8 +35,10 @@ import {
   type ChatMessage,
   type ClientToServerEvents,
   type ServerToClientEvents,
+  type TunnelView,
 } from '@partyhub/shared';
 import type { Logger } from '../logger.js';
+import type { TunnelService } from '../tunnel/service.js';
 import { sameSecret } from '../auth.js';
 import { clientIp } from './client-ip.js';
 import { JOIN_THROTTLE_DEFAULTS, JoinThrottle, type JoinThrottleOptions } from './join-throttle.js';
@@ -132,6 +135,20 @@ export class RealtimeHub {
     throttle: Partial<JoinThrottleOptions> = {},
   ) {
     this.joinThrottle = new JoinThrottle({ ...JOIN_THROTTLE_DEFAULTS, ...throttle });
+  }
+
+  private tunnel: TunnelService | null = null;
+
+  /** Invités à distance : absent dans les tests qui n’en ont pas besoin. */
+  setTunnel(tunnel: TunnelService): void {
+    this.tunnel = tunnel;
+  }
+
+  /** L’adresse publique s’ouvre ou se ferme : tous les écrans hôtes l’apprennent. */
+  onTunnelChanged(view: TunnelView): void {
+    if (!this.io || !this.manager) return;
+    for (const room of this.manager.all())
+      for (const sid of room.hostSockets) this.io.to(sid).emit('host:tunnel', view);
   }
 
   setCadence(cadence: () => number): void {
@@ -303,6 +320,20 @@ export class RealtimeHub {
       socket.data = { role: 'host', roomId: room.id };
       room.attachHost(socket.id, this.kindOf(socket), parsed.data.screen === true);
       ack({ ok: true });
+    });
+
+    socket.on('host:tunnel', async (p, ack) => {
+      if (limited(ack)) return;
+      const parsed = hostTunnelSchema.safeParse(p);
+      if (!parsed.success) return invalid(ack);
+      if (!this.hostRoomOf(socket)) return invalid(ack, 'Action réservée à l’hôte de la salle.');
+      const tunnel = this.tunnel;
+      if (!tunnel) return invalid(ack, 'Fonction indisponible sur ce serveur.');
+      if (parsed.data.on === true) {
+        const started = await tunnel.start();
+        if (!started.ok) return ack(started);
+      } else if (parsed.data.on === false) tunnel.stop();
+      ack({ ok: true, tunnel: tunnel.view() });
     });
 
     socket.on('host:handoff', (ack) => {

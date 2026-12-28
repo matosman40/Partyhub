@@ -22,6 +22,7 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage.js').then((m) => ({ d
 const AdminPage = lazy(() => import('./pages/AdminPage.js').then((m) => ({ default: m.AdminPage })));
 const StorePage = lazy(() => import('./pages/StorePage.js').then((m) => ({ default: m.StorePage })));
 const DeviceTestPage = lazy(() => import('./pages/DeviceTestPage.js').then((m) => ({ default: m.DeviceTestPage })));
+const InvitePage = lazy(() => import('./pages/InvitePage.js').then((m) => ({ default: m.InvitePage })));
 const CertificatePage = lazy(() => import('./pages/CertificatePage.js').then((m) => ({ default: m.CertificatePage })));
 
 function NotFound() {
@@ -85,6 +86,7 @@ function RoutedPages() {
             }
           />
           <Route path="/spectate/:code" element={<ObserverPage />} />
+          <Route path="/invite/:code" element={<InvitePage />} />
           <Route path="/profil" element={<ProfilePage />} />
           <Route path="/magasin" element={<StorePage />} />
           <Route path="/admin" element={<AdminPage />} />

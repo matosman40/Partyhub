@@ -8,6 +8,7 @@ import { viewsFor } from '../games.js';
 import { PlayerAvatar } from '../components/PlayerAvatar.js';
 import { DeviceIcons } from '../components/DeviceIcons.js';
 import { GameLogo } from '../components/GameLogo.js';
+import { useDistance } from '../distance.js';
 import { GameScene } from '../components/GameScene.js';
 import { StagePhoto } from '../components/StagePhoto.js';
 import { gameBackgroundUrl, menuImageUrl } from '../gameBackgrounds.js';
@@ -137,6 +138,7 @@ export function TvPage() {
   useGameCues(view?.lobby.status ?? null, phaseOf(view?.game?.public));
   // Une coupure est annoncée sur l’écran : sinon, il reste figé sans que personne ne sache pourquoi.
   const connection = useConnection(getSocket());
+  const distance = useDistance(getSocket(), view !== null && connection.connected);
 
   if (!hostToken) {
     return (
@@ -543,6 +545,7 @@ export function TvPage() {
                   handoff={handoff}
                   onHandoff={createHandoff}
                   onAddBot={addBot}
+                  distance={distance}
                 />
               ) : (
                 <>

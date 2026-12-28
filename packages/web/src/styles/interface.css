@@ -613,3 +613,21 @@ html.is-tv .stage .lobby-heads.is-large:has(> :nth-child(5)) .lobby-head {
 .btn:not(:disabled) {
   transition-property: transform;
 }
+
+/* Invitation à distance : une carte simple, lisible par quelqu’un qui découvre l’appli. */
+.invite {
+  gap: 0.9rem;
+  max-width: 28rem;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.invite .btn {
+  width: 100%;
+}
+
+.invite-icone {
+  margin: 0;
+  font-size: 5rem;
+  line-height: 1;
+}

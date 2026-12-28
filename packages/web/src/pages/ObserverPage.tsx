@@ -16,6 +16,9 @@ import { PlayerAvatar } from '../components/PlayerAvatar.js';
 import { DeviceIcons } from '../components/DeviceIcons.js';
 import { PlayerSeat } from '../seat/PlayerSeat.js';
 import { getDevice } from '../device/device.js';
+import { estADistance } from '../distance.js';
+import { musicForRoom, useMusicSlot } from '../sounds.js';
+import { phaseOf, useGameCues } from '../tv/gameCues.js';
 import { useDevice } from '../device/useDevice.js';
 
 /**
@@ -68,6 +71,12 @@ export function ObserverPage() {
       socket.disconnect();
     };
   }, [socket, code]);
+
+  // Un invité à distance n’entend pas la TV : son écran joue la musique et les bruitages.
+  const seul = estADistance();
+  const music = musicForRoom(view?.lobby.status, view?.lobby.game.id, view?.lobby.game.category);
+  useMusicSlot(seul && view && !view.lobby.paused ? music.slot : null, music.file);
+  useGameCues(seul ? (view?.lobby.status ?? null) : null, seul ? phaseOf(view?.game?.public) : null);
 
   if (closed) {
     return (

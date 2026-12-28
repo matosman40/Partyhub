@@ -8,6 +8,7 @@ import { Boundary } from '../../components/Boundary.js';
 import { supportsWebGL } from '../../three/prefs.js';
 import { TestModeBadge } from '../../components/TestModeBadge.js';
 import { lienCertificat, usesLocalCertificate } from '../../certificate/local.js';
+import { jouableADistance, type Distance } from '../../distance.js';
 import type { LobbyEmote } from '../../components/useLobbyMoods.js';
 
 /** Le plateau 3D charge Three.js : il n’est chargé que sur le salon de test. */
@@ -17,6 +18,13 @@ const GrilleBoard3D = lazy(() => import('../../three/GrilleBoard3D.js'));
 export interface HandoffCode {
   code: string;
   expiresAt: number;
+}
+
+/** Ce que l’on attend avant de montrer l’invitation. */
+function messageAttente({ view, error }: Distance): string {
+  if (error) return error;
+  if (view?.state === 'error') return view.error ?? 'La connexion à Cloudflare a échoué.';
+  return 'Ouverture de l’adresse internet : comptez jusqu’à une minute.';
 }
 
 /** Le QR code du certificat laisse la place à celui du jeu après ce délai. */
@@ -35,6 +43,7 @@ export function TvLobby({
   handoff,
   onHandoff,
   onAddBot,
+  distance,
 }: {
   lobby: HostRoomView['lobby'];
   joinUrl: string;
@@ -45,6 +54,8 @@ export function TvLobby({
   onHandoff: () => void;
   /** Ajoute un robot (utile pour essayer seul ou compléter une salle). Absent : pas de bouton. */
   onAddBot?: () => void;
+  /** Invités à distance. Absent : pas de bouton. */
+  distance?: Distance;
 }) {
   const certificate = usesLocalCertificate(new URL(joinUrl))
     ? `${new URL(joinUrl).origin}${lienCertificat(new URL(joinUrl).pathname)}`
@@ -57,6 +68,12 @@ export function TvLobby({
     return () => window.clearTimeout(id);
   }, [montreCertificat]);
   const qrCertificat = montreCertificat ? certificate : null;
+  // Invitation à distance : son QR code remplace celui du salon tant qu’on le demande.
+  const [montreInvitation, setMontreInvitation] = useState(false);
+  const tunnel = distance?.view?.available ? distance.view : null;
+  const invitation =
+    montreInvitation && tunnel?.state === 'on' && tunnel.url ? `${tunnel.url}/invite/${lobby.code}` : null;
+  const attente = montreInvitation && !invitation;
   const connected = lobby.players.filter((p) => p.connected).length;
   const apparences = useMemo(() => apparencesGrille(lobby.players), [lobby.players]);
   // Sans WebGL, ou si le plateau 3D échoue : le plateau 2D prend le relais (comme le Promoteur).
@@ -112,13 +129,31 @@ export function TvLobby({
       <div className="stage-lobby-main">
         <div className="stage-join">
           <div className="stage-qr">
-            <Qr value={qrCertificat ?? joinUrl} size={240} />
+            <Qr value={qrCertificat ?? invitation ?? joinUrl} size={240} />
           </div>
           <div className="stage-code">
             {qrCertificat ? (
               <>
                 <p className="stage-label">Certificat, une seule fois par téléphone</p>
                 <p className="stage-hint">Il sert au micro et à la caméra. La page ramène ensuite au jeu.</p>
+              </>
+            ) : invitation ? (
+              <>
+                <p className="stage-label">Invités à distance</p>
+                <p className="stage-hint">
+                  Scannez, puis touchez « Envoyer le lien à un ami ». Il ouvre le lien sur son téléphone pour jouer, et
+                  sur un ordinateur pour voir l’écran.
+                </p>
+                {!jouableADistance(lobby.game.id) && (
+                  <p className="stage-hint">Ce jeu se joue dans la même pièce : choisissez-en un autre pour eux.</p>
+                )}
+              </>
+            ) : attente ? (
+              <>
+                <p className="stage-label">Invités à distance</p>
+                <p className="stage-hint" role="status">
+                  {messageAttente(distance!)}
+                </p>
               </>
             ) : (
               <>
@@ -176,9 +211,41 @@ export function TvLobby({
             Lancer depuis mon téléphone (je suis l’hôte)
           </button>
         )}
+        {tunnel && (
+          <button
+            type="button"
+            className="link-btn"
+            onClick={() => {
+              setMontreCertificat(false);
+              setMontreInvitation((on) => !on);
+              if (!montreInvitation && tunnel.state !== 'on') distance?.set(true);
+            }}
+          >
+            {montreInvitation ? 'Revenir au code du jeu' : 'Inviter à distance'}
+          </button>
+        )}
+        {montreInvitation && tunnel?.state === 'on' && (
+          <button
+            type="button"
+            className="link-btn"
+            onClick={() => {
+              distance?.set(false);
+              setMontreInvitation(false);
+            }}
+          >
+            Fermer l’accès à distance
+          </button>
+        )}
         {/* Tout en bas : à la télécommande, la première sélection doit rester « Lancer la partie ». */}
         {certificate && (
-          <button type="button" className="link-btn" onClick={() => setMontreCertificat((on) => !on)}>
+          <button
+            type="button"
+            className="link-btn"
+            onClick={() => {
+              setMontreInvitation(false);
+              setMontreCertificat((on) => !on);
+            }}
+          >
             {qrCertificat ? 'Revenir au code du jeu' : 'Micro bloqué ? Certificat'}
           </button>
         )}

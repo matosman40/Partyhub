@@ -1,0 +1,213 @@
+import { spawn, type ChildProcess } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import type { Server } from 'node:http';
+import type { TunnelView } from '@partyhub/shared';
+import type { Logger } from '../logger.js';
+import { DNS_WAIT_MS, waitForDns } from './dns.js';
+import { openGateway } from './gateway.js';
+
+/**
+ * Tunnel temporaire de Cloudflare : une adresse publique, tirée au hasard, sans compte ni nom de domaine. Il ne
+ * s’ouvre que si l’administrateur l’a autorisé et que l’écran d’une salle le demande. Il se ferme sur demande, au bout
+ * de huit heures, ou quand plus aucune salle n’est ouverte.
+ */
+export const TUNNEL_MAX_MS = 8 * 3_600_000;
+export const TUNNEL_IDLE_MS = 30 * 60_000;
+const START_TIMEOUT_MS = 45_000 + DNS_WAIT_MS;
+const KEY = 'tunnel_allowed';
+
+/** Adresse publique dans une ligne de cloudflared. L’adresse de son propre service, citée dans ses erreurs, est ignorée. */
+export function tunnelUrlIn(line: string): string | null {
+  const found = /https:\/\/([a-z0-9]+(?:-[a-z0-9]+)+)\.trycloudflare\.com/.exec(line);
+  return found ? found[0] : null;
+}
+
+export interface TunnelOptions {
+  main: Server;
+  kv: { getKv(key: string): string | undefined; setKv(key: string, value: string): void };
+  logger: Logger;
+  roomCount: () => number;
+  onChange?: (view: TunnelView) => void;
+  /** Programme et arguments placés avant ceux du tunnel (remplacés dans les tests). */
+  command?: readonly string[];
+  now?: () => number;
+  /** Attend que l’adresse soit joignable (remplacé dans les tests). */
+  reachable?: (url: string, signal: AbortSignal) => Promise<void>;
+}
+
+function findBinary(): string | null {
+  const wanted = process.env.CLOUDFLARED_BIN?.trim();
+  if (wanted) return existsSync(wanted) ? wanted : null;
+  const dirs = (process.env.PATH ?? '').split(path.delimiter).filter(Boolean);
+  return dirs.map((dir) => path.join(dir, 'cloudflared')).find((file) => existsSync(file)) ?? null;
+}
+
+export class TunnelService {
+  private state: TunnelView['state'] = 'off';
+  private url: string | null = null;
+  private error: string | null = null;
+  private child: ChildProcess | null = null;
+  private gateway: { port: number; close: () => void } | null = null;
+  private startedAt = 0;
+  private lastRoomAt = 0;
+  private waiting: AbortController | null = null;
+  private timer: NodeJS.Timeout | undefined;
+  private watch: NodeJS.Timeout | undefined;
+  private readonly command: readonly string[] | null;
+  private readonly now: () => number;
+
+  constructor(private readonly options: TunnelOptions) {
+    const binary = findBinary();
+    this.command = options.command ?? (binary ? [binary] : null);
+    this.now = options.now ?? (() => Date.now());
+  }
+
+  get allowed(): boolean {
+    return this.options.kv.getKv(KEY) === '1';
+  }
+
+  view(): TunnelView {
+    return {
+      available: this.command !== null,
+      allowed: this.allowed,
+      state: this.state,
+      url: this.state === 'on' ? this.url : null,
+      error: this.error,
+    };
+  }
+
+  setAllowed(on: boolean): void {
+    this.options.kv.setKv(KEY, on ? '1' : '0');
+    this.options.logger.info({ event: 'tunnel.allowed', on }, 'Invités à distance : autorisation modifiée');
+    if (!on) this.stop();
+    this.changed();
+  }
+
+  async start(): Promise<{ ok: true } | { ok: false; error: string }> {
+    if (!this.command) return { ok: false, error: 'Cette installation ne contient pas l’outil de Cloudflare.' };
+    if (!this.allowed) return { ok: false, error: 'À autoriser d’abord dans Administration → Système.' };
+    if (this.state === 'on' || this.state === 'starting') return { ok: true };
+    this.state = 'starting';
+    this.url = null;
+    this.error = null;
+    this.startedAt = this.lastRoomAt = this.now();
+    this.changed();
+    try {
+      const gateway = await openGateway(this.options.main);
+      // Arrêt demandé pendant l’ouverture.
+      if (this.view().state !== 'starting') {
+        gateway.close();
+        return { ok: true };
+      }
+      this.gateway = gateway;
+      this.launch(gateway.port);
+    } catch (err) {
+      this.fail('L’entrée des invités n’a pas pu s’ouvrir.', (err as Error).message);
+      return { ok: false, error: this.error ?? 'Le tunnel n’a pas démarré.' };
+    }
+    return { ok: true };
+  }
+
+  private launch(port: number): void {
+    const [program, ...before] = this.command!;
+    const child = spawn(program!, [...before, 'tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${port}`], {
+      stdio: ['ignore', 'ignore', 'pipe'],
+      // Ni clés ni mots de passe : l’outil ne reçoit que de quoi démarrer. Son dossier vide évite un ancien réglage.
+      env: {
+        PATH: process.env.PATH,
+        HOME: tmpdir(),
+        ...(process.env.CLOUDFLARED_CA ? { SSL_CERT_FILE: process.env.CLOUDFLARED_CA } : {}),
+      },
+    });
+    this.child = child;
+    let last = '';
+    let rest = '';
+    let registered = false;
+    const line = (text: string) => {
+      const url = tunnelUrlIn(text);
+      if (url) this.url = url;
+      if (/registered tunnel connection/i.test(text)) registered = true;
+      if (/\b(ERR|error)\b/.test(text)) last = text.slice(0, 300);
+      if (this.url && registered && this.state === 'starting') {
+        if (this.waiting) return;
+        const waiting = (this.waiting = new AbortController());
+        void (this.options.reachable ?? waitForDns)(this.url, waiting.signal)
+          .catch(() => undefined)
+          .then(() => {
+            // Fermé, ou relancé, pendant l’attente.
+            if (waiting.signal.aborted || this.child !== child) return;
+            clearTimeout(this.timer);
+            this.state = 'on';
+            this.options.logger.info({ event: 'tunnel.on' }, 'Invités à distance : adresse ouverte');
+            this.changed();
+          });
+      }
+    };
+    child.stderr!.setEncoding('utf8');
+    child.stderr!.on('data', (chunk: string) => {
+      if (this.child !== child) return;
+      const lines = (rest + chunk).split('\n');
+      rest = lines.pop()!.slice(-2000);
+      lines.forEach(line);
+    });
+    child.once('error', (err) => {
+      if (this.child === child) this.fail('L’outil de Cloudflare n’a pas démarré.', err.message);
+    });
+    child.once('exit', (code) => {
+      if (this.child === child) this.fail('La connexion à Cloudflare s’est arrêtée. Relancez-la.', `${code} ${last}`);
+    });
+    this.timer = setTimeout(
+      () => this.fail('Cloudflare ne répond pas. Vérifiez la connexion internet du serveur.', last),
+      START_TIMEOUT_MS,
+    );
+    this.timer.unref();
+    this.watch = setInterval(() => this.check(), 60_000);
+    this.watch.unref();
+  }
+
+  /** Ferme une adresse oubliée. */
+  check(): void {
+    if (this.state !== 'on') return;
+    const now = this.now();
+    if (this.options.roomCount() > 0) this.lastRoomAt = now;
+    if (now - this.startedAt >= TUNNEL_MAX_MS || now - this.lastRoomAt >= TUNNEL_IDLE_MS) {
+      this.options.logger.info({ event: 'tunnel.idle' }, 'Invités à distance : adresse fermée automatiquement');
+      this.stop();
+    }
+  }
+
+  stop(): void {
+    const was = this.state;
+    this.release();
+    this.state = 'off';
+    this.error = null;
+    if (was !== 'off') this.changed();
+  }
+
+  private fail(message: string, detail: string): void {
+    this.options.logger.warn({ event: 'tunnel.failed', detail }, message);
+    this.release();
+    this.state = 'error';
+    this.error = message;
+    this.changed();
+  }
+
+  private release(): void {
+    clearTimeout(this.timer);
+    clearInterval(this.watch);
+    this.waiting?.abort();
+    this.waiting = null;
+    const child = this.child;
+    this.child = null;
+    if (child && child.exitCode === null) child.kill('SIGTERM');
+    this.gateway?.close();
+    this.gateway = null;
+    this.url = null;
+  }
+
+  private changed(): void {
+    this.options.onChange?.(this.view());
+  }
+}

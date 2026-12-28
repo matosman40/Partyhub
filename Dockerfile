@@ -1,5 +1,8 @@
 # syntax=docker/dockerfile:1
 
+# Outil officiel de Cloudflare, pour les invités à distance (éteint par défaut).
+FROM cloudflare/cloudflared:2026.8.1 AS cloudflared
+
 # ---------------------------------------------------------------------------
 # Étape 1 : installation et compilation (outils natifs pour better-sqlite3)
 # ---------------------------------------------------------------------------
@@ -35,8 +38,13 @@ ENV NODE_ENV=production \
     PORT=8282 \
     HOST=0.0.0.0 \
     DATA_DIR=/data \
-    LOG_LEVEL=info
+    LOG_LEVEL=info \
+    CLOUDFLARED_CA=/etc/ssl/certs/cloudflared-ca.crt
 WORKDIR /app
+
+COPY --from=cloudflared /usr/local/bin/cloudflared /usr/local/bin/cloudflared
+# L’image de base n’a pas d’autorités de certification ; l’outil en a besoin pour joindre Cloudflare.
+COPY --from=cloudflared /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/cloudflared-ca.crt
 
 COPY --from=prod --chown=root:root /app/package.json ./
 COPY --from=prod /app/node_modules ./node_modules

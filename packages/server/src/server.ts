@@ -46,7 +46,8 @@ import { PortraitGuard, portraitFromEnv, type PortraitSettings } from './images/
 import { GamePhotoStore } from './game-photos/store.js';
 import { DbBackupScheduler } from './db/backup.js';
 import { UpdateService, readAppVersion } from './update/service.js';
-import { compileTrustProxy } from './trust-proxy.js';
+import { compileTrustProxy, trustWithGateway } from './trust-proxy.js';
+import { TunnelService } from './tunnel/service.js';
 import type { JoinThrottleOptions } from './realtime/join-throttle.js';
 
 export interface PartyServer {
@@ -67,6 +68,9 @@ export interface ServerOptions {
   /** Période du nettoyage des salles (0 = désactivé, utile aux tests). */
   sweepEveryMs?: number;
   /** Réglages du ralentissement des codes inconnus (valeurs par défaut sinon). */
+  /** Remplace cloudflared dans les tests. */
+  tunnelCommand?: readonly string[];
+  tunnelReachable?: (url: string, signal: AbortSignal) => Promise<void>;
   joinThrottle?: Partial<JoinThrottleOptions>;
   /** Mise à jour depuis l’administration : essais seulement (faux GitHub, version simulée). */
   update?: { fetch?: typeof fetch; repo?: string; version?: string };
@@ -179,7 +183,7 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
     code: codeGames,
   });
   const characterPacks = new CharacterPackService(store.db);
-  const hub = new RealtimeHub(compileTrustProxy(config.trustProxy ?? 'loopback'), opts.joinThrottle);
+  const hub = new RealtimeHub(compileTrustProxy(trustWithGateway(config.trustProxy)), opts.joinThrottle);
   hub.setCadence(() => appliedCadence(store.getTestMode()));
   // Les fournisseurs viennent de l’environnement et de l’administration (clés saisies dans l’interface).
   const aiRuntime = new AiRuntime(store, config.ai, config.dataDir, logger);
@@ -268,6 +272,8 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
   });
   const app = createApp({
     config,
+    // Créé plus bas, après le serveur HTTP qu’il prolonge : lu au moment de la requête.
+    tunnel: () => tunnel,
     logger,
     serverSettings,
     onRestart: opts.onRestart,
@@ -311,6 +317,16 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
     pingTimeout: 20_000,
   });
   hub.attach(io, manager, logger, profiles);
+  const tunnel: TunnelService = new TunnelService({
+    main: httpServer,
+    kv: store,
+    logger,
+    roomCount: () => manager.all().length,
+    onChange: (view) => hub.onTunnelChanged(view),
+    command: opts.tunnelCommand,
+    reachable: opts.tunnelReachable,
+  });
+  hub.setTunnel(tunnel);
 
   // Sources à mise à jour automatique : vérification une fois par jour, sans bloquer le démarrage.
   const sourcesTimer = packageSources.schedule();
@@ -346,6 +362,7 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
     },
     async close() {
       if (sweeper) clearInterval(sweeper);
+      tunnel.stop();
       stopDropWatch();
       stopUpdateHeartbeat();
       dbBackups?.stop();

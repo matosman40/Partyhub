@@ -61,6 +61,7 @@ export const chatSchema = z.object({
 
 /** Réactions autorisées : petit jeu fermé pour éviter les abus. */
 export const REACTION_EMOJIS = ['👏', '😂', '🔥', '😱', '🎉', '👀', '💀', '❤️'] as const;
+export const hostTunnelSchema = z.object({ on: z.boolean().optional() });
 export const reactionSchema = z.object({
   emoji: z.enum(REACTION_EMOJIS),
 });
