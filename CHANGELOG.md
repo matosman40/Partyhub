@@ -11,6 +11,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 - N’importe quoi, de 3 à 10 joueurs : une image, un bruit ou un film oublié venus d’internet, et chacun invente la légende, l’explication ou le résumé. Marche sans clé pour les images et les sons.
 - GIF : un bouton sur le téléphone envoie une réaction animée sur la TV, dans tous les jeux (clé Klipy gratuite).
 - Un présentateur qui parle au départ, à certains votes et à la fin, dans tous les jeux (clé ElevenLabs gratuite). Chaque phrase n’est créée qu’une fois.
+- Glaçon, un cube de glace éméché, remplace les emojis de réaction : treize poses, chacune avec son animation sur la TV.
 - Bruits de bouche : le vrai bruit passe à la solution (avec ou sans clé Freesound).
 - Administration : une rubrique « Clés gratuites pour les jeux », avec un bouton « Tester » qui dit en clair ce qui ne va pas. Ces clés servent sans redémarrer.
 - Installateur Windows (MSI) : serveur, HTTPS et raccourci sur le Bureau, sans Docker. Guide : docs/WINDOWS.md.

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ANNONCES, isMuted, Objet, type MomentAnnonce } from '@partyhub/games/client';
+import { ANNONCES, isMuted, type MomentAnnonce } from '@partyhub/games/client';
 import { GIF_THEMES, type GifEvent } from '@partyhub/shared';
 import type { AppSocket } from '../realtime.js';
+import { Glacon } from './Glacon.js';
 
 export interface MediasDispo {
   gif: boolean;
@@ -55,7 +56,7 @@ export function BoutonGif({ onPick }: { onPick: (theme: string) => Promise<strin
               }}
             >
               <span aria-hidden="true">
-                <Objet e={t.e} />
+                <Glacon e={t.e} />
               </span>{' '}
               {t.label}
             </button>

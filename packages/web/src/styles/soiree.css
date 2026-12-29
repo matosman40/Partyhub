@@ -1963,3 +1963,106 @@ body:has(.control-dock) .music-toggle {
     animation: none;
   }
 }
+
+/* ---- Glaçon, la mascotte des réactions ---- */
+
+.glacon {
+  display: block;
+  width: 1.9em;
+  height: 1.9em;
+  object-fit: contain;
+}
+
+/* Bouton étroit : on recadre sur le visage, le reste déborde sans gêner. */
+.emote-bar button {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.emote-bar .glacon {
+  width: 118%;
+  max-width: none;
+  height: auto;
+  margin: 0 -9%;
+}
+
+.emote-bar button > span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+}
+
+.gif-themes .btn {
+  justify-content: flex-start;
+}
+
+.gif-themes .glacon {
+  width: 2.6rem;
+  height: 2.6rem;
+}
+
+.float-emoji .glacon {
+  width: clamp(6rem, 11vw, 11rem);
+  height: auto;
+  transform-origin: 50% 90%;
+  animation: glacon-rebond 0.7s ease-in-out infinite alternate;
+}
+
+.float-emoji :is(.is-mdr, .is-bravo) {
+  animation: glacon-secoue 0.16s linear infinite alternate;
+}
+
+.float-emoji .is-danse {
+  animation: glacon-danse 0.45s ease-in-out infinite alternate;
+}
+
+.float-emoji .is-choque {
+  animation: glacon-choc 0.5s ease-out infinite alternate;
+}
+
+.float-emoji .is-mort {
+  animation-duration: 1.3s;
+}
+
+@keyframes glacon-rebond {
+  from {
+    transform: scale(1.06, 0.94);
+  }
+  to {
+    transform: scale(0.96, 1.05);
+  }
+}
+
+@keyframes glacon-secoue {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(4deg) translateY(-3%);
+  }
+}
+
+@keyframes glacon-danse {
+  from {
+    transform: rotate(-13deg) translateX(-6%);
+  }
+  to {
+    transform: rotate(13deg) translateX(6%);
+  }
+}
+
+@keyframes glacon-choc {
+  from {
+    transform: scale(0.9);
+  }
+  to {
+    transform: scale(1.12, 1.18);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float-emoji .glacon {
+    animation: none;
+  }
+}
