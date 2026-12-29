@@ -4,6 +4,14 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.45.1] - 2026-12-29
+
+### Corrigé
+
+- Administration : les clés des jeux (YouTube, Klipy, Freesound, TMDB, ElevenLabs) ont leur propre entrée, « Système » puis « Clés gratuites pour les jeux », avec un lien depuis la page de l’IA.
+- La case d’une clé se vide après l’enregistrement : « Tester la clé » est utilisable tout de suite.
+- Un onglet resté ouvert pendant une mise à jour propose de recharger la page, hors des parties.
+
 ## [0.45.0] - 2026-12-29
 
 ### Ajouté

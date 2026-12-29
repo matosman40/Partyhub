@@ -135,7 +135,7 @@ def main() -> None:
                                           ignore_https_errors=True)
             phone = context.new_page()
             phone.goto(url)
-            phone.locator("form.create-profile input").fill(name)
+            phone.locator("form.create-profile input[autocomplete=nickname]").fill(name)
             phone.locator("form.create-profile button[type=submit]").click()
             phone.get_by_role("button", name="Entrer dans la salle").click(timeout=15000)
             phone.wait_for_timeout(1000)

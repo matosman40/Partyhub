@@ -10,7 +10,7 @@ with sync_playwright() as p:
     for nom in ('Zoé', 'Karim'):
         f = ctx(viewport=dict(width=390, height=760), is_mobile=True, has_touch=True).new_page()
         f.goto(B + '/join')
-        f.locator('form.create-profile input').fill(nom)
+        f.locator('form.create-profile input[autocomplete=nickname]').fill(nom)
         f.locator('form.create-profile button[type=submit]').click()
         f.wait_for_timeout(500)
         tels.append(f)
