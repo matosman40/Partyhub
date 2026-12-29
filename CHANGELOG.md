@@ -4,6 +4,16 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.42.0] - 2026-12-29
+
+### Ajouté
+
+- Les sons impossibles, de 3 à 12 joueurs : son au ralenti, deux sons mélangés, l’intrus, et les bruits enregistrés par les joueurs. Dix secondes pour répondre. Une vingtaine de sons sans clé, plus de quatre-vingts avec Freesound.
+- Le cinéma interactif, de 2 à 12 joueurs : quatre histoires narrées dont on vote chaque scène. La majorité décide, le hasard tranche, les morts votent encore.
+- Le réalisateur fou, de 3 à 12 joueurs : un film connu, des missions secrètes, et des bandes-annonces montées avec les idées de tous.
+- La boîte à outils : dés de 4 à 100 faces, minuteur, scores (même pour ceux qui n’ont pas de téléphone), buzzers et tirage au sort, pour accompagner un vrai jeu de société.
+- Un narrateur pour ces jeux : voix ElevenLabs avec une clé, voix de la TV sinon, et le texte toujours affiché. Les voix déjà créées sont gardées, et le nombre de nouvelles est limité par jour.
+
 ## [0.41.0] - 2026-12-29
 
 ### Ajouté

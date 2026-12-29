@@ -39,6 +39,10 @@ import { caveOdile } from './cave-odile/module.js';
 import { doublage } from './doublage/module.js';
 import { fauxSousTitres } from './faux-sous-titres/module.js';
 import { voMassacree } from './vo-massacree/module.js';
+import { sonsImpossibles } from './sons-impossibles/module.js';
+import { cinemaInteractif } from './cinema-interactif/module.js';
+import { realisateurFou } from './realisateur-fou/module.js';
+import { outils } from './outils/module.js';
 import { nimporteQuoi } from './nimporte-quoi/module.js';
 import { telephoneDessine } from './telephone-dessine/module.js';
 import { dessinateurBourre } from './dessinateur-bourre/module.js';
@@ -67,6 +71,10 @@ export const gameRegistry: GameModule[] = [
   fauxSousTitres,
   voMassacree,
   nimporteQuoi,
+  outils,
+  realisateurFou,
+  cinemaInteractif,
+  sonsImpossibles,
   telephoneDessine,
   dessinateurBourre,
   bruitages,
@@ -129,10 +137,15 @@ export { ethylotest } from './ethylotest/module.js';
 export { caveOdile } from './cave-odile/module.js';
 export { doublage } from './doublage/module.js';
 export { fauxSousTitres } from './faux-sous-titres/module.js';
+export { sonsImpossibles } from './sons-impossibles/module.js';
+export { cinemaInteractif } from './cinema-interactif/module.js';
+export { realisateurFou } from './realisateur-fou/module.js';
+export { outils } from './outils/module.js';
 export { nimporteQuoi } from './nimporte-quoi/module.js';
 export { adresseMedia, setMediasWeb } from './web/medias.js';
-export type { FilmWeb, ImageWeb, MediasWeb, SonWeb } from './web/medias.js';
+export type { FilmWeb, ImageWeb, MediasWeb, SonWeb, VedetteWeb } from './web/medias.js';
 export { ANNONCES, VRAIS_BRUITS, type MomentAnnonce } from './web/annonces.js';
+export { FAMILLES, TOUS_LES_BRUITS } from './web/sons.js';
 export { voMassacree } from './vo-massacree/module.js';
 export { telephoneDessine } from './telephone-dessine/module.js';
 export { dessinateurBourre } from './dessinateur-bourre/module.js';

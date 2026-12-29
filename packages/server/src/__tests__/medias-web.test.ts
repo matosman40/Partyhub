@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { VRAIS_BRUITS } from '@partyhub/games';
+import { FAMILLES, TOUS_LES_BRUITS } from '@partyhub/games';
 import { adresseSon, IMAGES_LIBRES, SONS_LIBRES } from '../medias-libres.js';
 import { createMediasWeb, fichierKlipy } from '../medias-web.js';
 
@@ -91,7 +91,8 @@ describe('Contenus d’internet pour les jeux', () => {
     expect((await web.vraiBruit('Un coq'))!.type).toBe('audio/mpeg');
     expect(await web.vraiBruit('Une baleine')).toBeNull();
     expect(await web.vraiBruit('constructor')).toBeNull();
-    for (const { bruit } of SONS_LIBRES) if (bruit) expect(VRAIS_BRUITS, bruit).toHaveProperty([bruit]);
+    for (const { bruit } of SONS_LIBRES) if (bruit) expect(TOUS_LES_BRUITS, bruit).toHaveProperty([bruit]);
+    for (const noms of Object.values(FAMILLES)) for (const n of noms) expect(TOUS_LES_BRUITS, n).toHaveProperty([n]);
     expect(adresseSon('Toilet-flush.ogg')).toMatch(/transcoded\/.\/..\/Toilet-flush\.ogg\/Toilet-flush\.ogg\.mp3$/);
   });
   it('n’accepte ni page web ni fichier vide à la place d’une image', async () => {
@@ -146,6 +147,42 @@ describe('Contenus d’internet pour les jeux', () => {
     cles.ELEVENLABS_API_KEY = '';
     expect((await web.dire('Bonsoir'))!.data.length).toBe(900);
     expect(await web.dire('Autre chose')).toBeNull();
+  });
+  it('fait dire un texte neuf dans la limite du jour, puis le sert comme un fichier', async () => {
+    const { web, appels } = bench(
+      { ELEVENLABS_API_KEY: 'x' },
+      { 'api.elevenlabs.io': (url) => (url.pathname === '/v1/voices' ? json({ voices: [] }) : fichier('audio/mpeg')) },
+    );
+    const texte = (i: number) => `${i} `.padEnd(500, 'mot ');
+    const id = (await web.voix(texte(0)))!;
+    expect((await web.contenu(id))!.type).toBe('audio/mpeg');
+    const suite = [];
+    for (let i = 1; i < 14; i++) suite.push(await web.voix(texte(i)));
+    expect(suite.filter(Boolean).length).toBeLessThan(11);
+    // Un texte déjà dit reste gratuit, même budget épuisé.
+    expect(await web.voix(texte(0))).toBe(id);
+    expect(appels.filter((u) => u.includes('text-to-speech')).length).toBeLessThan(12);
+    expect(await bench({}, {}).web.voix('Bonsoir')).toBeNull();
+  });
+  it('ne garde que des vedettes aux films vraiment vus', async () => {
+    const films = [1, 2].map((i) => ({ title: `Film ${i}`, vote_count: 9000 }));
+    const { web } = bench(
+      { TMDB_API_KEY: 'x' },
+      {
+        'api.themoviedb.org': () =>
+          json({
+            results: [
+              { name: 'Connue', gender: 1, profile_path: '/a.jpg', known_for: films },
+              { name: 'Inconnu', known_for: [{ title: 'Rien', vote_count: 3 }] },
+              { name: 'Interdit', adult: true, known_for: films },
+            ],
+          }),
+      },
+    );
+    const v = await web.vedettes(9);
+    expect(new Set(v.map((x) => x.nom))).toEqual(new Set(['Connue']));
+    expect(v[0]).toMatchObject({ femme: true, films: ['Film 1', 'Film 2'] });
+    expect(await bench({}, {}).web.vedettes(3)).toEqual([]);
   });
   it('explique en clair pourquoi une clé ne marche pas, sans la répéter', async () => {
     const essai = (reponse: () => Response) =>

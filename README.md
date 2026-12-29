@@ -44,6 +44,10 @@ Les nouveaux jeux arrivent donc sans la mettre à jour. Le détail est dans [and
 | 🎬 **Doublage sauvage**                                                                                                                    | 1 à 12  | Doublez un film, un dessin animé ou une vieille pub : solo, duo, trio ou quatuor          |
 | 📼 **VO massacrée**                                                                                                                        | 1 à 8   | Écrivez de faux sous-titres, que l’autre équipe devra doubler                             |
 | 🌐 **N’importe quoi**                                                                                                                      | 3 à 10  | Une image, un bruit ou un film venus d’internet : inventez la suite                       |
+| 👂 **Les sons impossibles**                                                                                                                | 3 à 12  | Reconnaissez un son ralenti, mélangé, ou fait par un joueur, en dix secondes              |
+| 🎟️ **Le cinéma interactif**                                                                                                                | 2 à 12  | Votez chaque scène d’un film catastrophe, et tâchez d’y survivre                          |
+| 🎥 **Le réalisateur fou**                                                                                                                  | 3 à 12  | Massacrez un film culte et regardez vos bandes-annonces                                   |
+| 🧰 **La boîte à outils**                                                                                                                   | 1 à 12  | Dés, minuteur, scores, buzzers et tirages pour vos vrais jeux de société                  |
 | 💬 **Faux sous-titres**                                                                                                                    | 3 à 8   | Chacun traduit le même extrait, à sa façon                                                |
 | 📊 **Le grand sondage**                                                                                                                    | 3 à 12  | Retrouvez les réponses les plus citées. Trois erreurs, et l’autre équipe vole la cagnotte |
 | 🤯 **Le cerveau collectif**                                                                                                                | 3 à 8   | Une énigme, et chacun n’a qu’un morceau de la réponse                                     |
@@ -69,9 +73,9 @@ Elles se saisissent et **se testent** dans l’administration, **Système → R�
 | [YouTube Data API](https://console.cloud.google.com/) | Les chansons entières du Karaoké                                          |
 | [Gemini](https://aistudio.google.com/)                | Des cartes et des questions inédites (rubrique Intelligence artificielle) |
 | [Klipy](https://klipy.com/)                           | Des GIF à envoyer sur la TV, dans tous les jeux                           |
-| [ElevenLabs](https://elevenlabs.io/)                  | Un présentateur qui parle au départ, aux votes et à la fin                |
-| [Freesound](https://freesound.org/apiv2/apply)        | Les vrais bruits, dans Bruits de bouche et N’importe quoi                 |
-| [TMDB](https://www.themoviedb.org/settings/api)       | Les films que personne n’a vus, dans N’importe quoi                       |
+| [ElevenLabs](https://elevenlabs.io/)                  | Un présentateur dans tous les jeux, et le narrateur du Cinéma interactif  |
+| [Freesound](https://freesound.org/apiv2/apply)        | Les vrais bruits, et plus de quatre-vingts sons à deviner                 |
+| [TMDB](https://www.themoviedb.org/settings/api)       | Les films de N’importe quoi et du Réalisateur fou                         |
 
 <div align="center">
 
