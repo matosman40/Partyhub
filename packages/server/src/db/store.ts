@@ -441,6 +441,42 @@ export const MIGRATIONS: Migration[] = [
       }
     },
   },
+  {
+    version: 16,
+    description: 'Profils : code secret, son personnel, historique des parties et album de la soirée',
+    up(db) {
+      const columns = (db.prepare('PRAGMA table_info(profiles)').all() as { name: string }[]).map((c) => c.name);
+      if (!columns.includes('code_hash')) db.exec("ALTER TABLE profiles ADD COLUMN code_hash TEXT NOT NULL DEFAULT ''");
+      if (!columns.includes('buzzer')) db.exec("ALTER TABLE profiles ADD COLUMN buzzer TEXT NOT NULL DEFAULT ''");
+      if (!columns.includes('album')) db.exec('ALTER TABLE profiles ADD COLUMN album INTEGER NOT NULL DEFAULT 0');
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS parties (
+          id TEXT PRIMARY KEY,
+          game_id TEXT NOT NULL,
+          jeu TEXT NOT NULL,
+          fin INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS partie_joueurs (
+          partie_id TEXT NOT NULL REFERENCES parties(id) ON DELETE CASCADE,
+          profile_id TEXT,
+          name TEXT NOT NULL,
+          rank INTEGER NOT NULL,
+          points INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS partie_joueurs_profil ON partie_joueurs (profile_id);
+        CREATE INDEX IF NOT EXISTS partie_joueurs_partie ON partie_joueurs (partie_id);
+        CREATE TABLE IF NOT EXISTS album (
+          id TEXT PRIMARY KEY,
+          partie_id TEXT NOT NULL,
+          profile_id TEXT NOT NULL,
+          mime TEXT NOT NULL,
+          octets INTEGER NOT NULL,
+          cree INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS album_partie ON album (partie_id);
+      `);
+    },
+  },
 ];
 
 /** Entrée d’une banque BOUM ! telle qu’elle est stockée. */

@@ -126,7 +126,22 @@ export function switchDeviceProfile(token: string): void {
   saveProfileToken(token);
 }
 
-/** Retire un profil de cet appareil. Si c’était le profil actif, le premier restant devient actif. */
+/** Le navigateur n’est plus rattaché à ce profil : sinon, le serveur le proposerait à nouveau. */
+function oublierAppareil(): void {
+  try {
+    void fetch('/api/profiles/appareil', { method: 'DELETE' }).catch(() => undefined);
+  } catch {
+    /* sans réseau (tests) */
+  }
+}
+
+/** Retire un profil de cet appareil, à la demande du joueur. */
+export function dropDeviceProfile(token: string): void {
+  oublierAppareil();
+  forgetDeviceProfile(token);
+}
+
+/** Retire un profil de la liste de l’appareil. Si c’était le profil actif, le premier restant devient actif. */
 export function forgetDeviceProfile(token: string): void {
   const list = readDeviceProfiles();
   const remaining = list.filter((p) => p.token !== token);

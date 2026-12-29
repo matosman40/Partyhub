@@ -30,6 +30,7 @@ import { UpdatePanel } from '../admin/UpdatePanel.js';
 import { BackButton } from '../components/BackButton.js';
 import { LogsAdmin } from '../admin/LogsAdmin.js';
 import { AiSettingsAdmin } from '../admin/AiSettingsAdmin.js';
+import { AlbumAdmin } from '../admin/AlbumAdmin.js';
 import { TunnelAdmin } from '../admin/TunnelAdmin.js';
 import { ServerSettings } from '../admin/ServerSettings.js';
 import { Breadcrumb, type Crumb } from '../components/Breadcrumb.js';
@@ -768,6 +769,11 @@ export function AdminPage() {
               <section hidden={activeSub !== 'reglages'} className="card">
                 <h2>Réglages généraux</h2>
                 <SettingsForm settings={overview.settings} onSaved={load} />
+              </section>
+
+              <section hidden={activeSub !== 'reglages'} className="card stack">
+                <h2>Album de la soirée</h2>
+                <AlbumAdmin />
               </section>
 
               <section hidden={activeSub !== 'reglages'} className="card">

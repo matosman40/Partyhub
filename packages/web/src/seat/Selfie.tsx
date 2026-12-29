@@ -48,12 +48,16 @@ export function Selfie({
   seatId,
   actuel,
   onSend,
+  onGarder,
 }: {
   seatId: string;
   /** Vrai quand la salle montre déjà un selfie de ce joueur. */
   actuel: boolean;
   onSend: (image: string | null) => Promise<string | null>;
+  /** Garde la photo dans le profil, montrée aux prochaines soirées. Absent : pas de profil. */
+  onGarder?: (image: string) => Promise<string | null>;
 }) {
+  const [conserver, setConserver] = useState(false);
   const [etape, setEtape] = useState<Etape>('repos');
   const [image, setImage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -111,6 +115,10 @@ export function Selfie({
     setError(refus);
     if (refus) return;
     garder(seatId, photo);
+    if (photo && conserver && onGarder) {
+      const echec = await onGarder(photo);
+      if (echec) setError(echec);
+    }
     setImage(null);
     setEtape('repos');
   }
@@ -167,7 +175,17 @@ export function Selfie({
         </>
       ) : (
         <>
-          <p>Elle s’affichera sur la TV, et disparaîtra avec la salle.</p>
+          <p>
+            {conserver
+              ? 'Elle s’affichera sur la TV, ce soir et aux prochaines soirées.'
+              : 'Elle s’affichera sur la TV, et disparaîtra avec la salle.'}
+          </p>
+          {onGarder && (
+            <label className="check">
+              <input type="checkbox" checked={conserver} onChange={(e) => setConserver(e.target.checked)} />
+              <span>Garder pour les prochaines soirées</span>
+            </label>
+          )}
           <div className="tl-deux">
             <button type="button" className="tl-gros is-non" disabled={busy} onClick={() => void ouvrir()}>
               Refaire

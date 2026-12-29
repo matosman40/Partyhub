@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
+import { SonPersoContext } from '../../client/avatar-context.js';
 import { play } from '../../client/audio.js';
 import { useRemaining } from '../../client/hooks.js';
 import { Objet } from '../../client/Objet.js';
@@ -19,9 +20,15 @@ export function OutilsHost({ publicState, now }: HostViewProps) {
       return () => window.clearTimeout(id);
     }
   }, [sonne]);
+  const sonPerso = useContext(SonPersoContext);
+  const premier = pub?.buzz[0]?.nom;
   useEffect(() => {
-    if (buzz === 1) play('buzz');
-    else if (buzz) play('tic');
+    if (premier && !sonPerso(premier)) play('buzz');
+    // Seul le changement de premier compte, pas celui de la fonction.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [premier]);
+  useEffect(() => {
+    if (buzz && buzz > 1) play('tic');
   }, [buzz]);
   const groupe = (pub?.tirage?.groupes.length ?? 0) > 1 || pub?.tirage?.quoi === 'ordre';
   useEffect(() => {

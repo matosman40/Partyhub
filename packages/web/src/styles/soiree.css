@@ -3153,3 +3153,108 @@ html.is-tv :is(.btn, .stage-launch, .link-btn):focus-visible {
 .stage-code .stage-url {
   overflow-wrap: anywhere;
 }
+
+/* Profil : choix du son de buzzer. */
+.buzzer-choix {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.buzzer-choix [aria-pressed='true'] {
+  border-color: #ffd23f;
+  background: #ffd23f;
+  color: #14122e;
+}
+
+.profil-code {
+  width: 100%;
+}
+
+.profil-code summary {
+  min-height: 2.75rem;
+  align-content: center;
+  cursor: pointer;
+}
+
+/* Profil : historique, album et installation. */
+.historique {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historique > li {
+  padding: 0.7rem 0.9rem;
+  border-radius: 12px;
+  background: rgba(12, 10, 31, 0.5);
+}
+
+.historique p {
+  margin: 0;
+}
+
+.historique-tete {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.8rem;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.souvenirs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.souvenirs li {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: center;
+}
+
+.souvenirs img {
+  display: block;
+  width: 7rem;
+  height: 7rem;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.souvenirs audio {
+  width: min(15rem, 70vw);
+}
+
+.accord-album {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.accord-album strong {
+  display: block;
+}
+
+.installer {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: center;
+}
+
+.installer ol {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding-left: 1.4rem;
+  text-align: left;
+}
+
+.installer svg {
+  display: inline;
+  vertical-align: -0.25em;
+}

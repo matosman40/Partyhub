@@ -69,10 +69,17 @@ export interface RoomPlayer {
   profileId: string | null;
   avatar: AvatarInfo;
   /** Selfie pris pour la salle, gardé en mémoire seulement. `cachee` : image d’avant, rendue quand il est retiré. */
+  /** Son personnel du profil, ou vide. */
+  buzzer?: string;
   selfie?: { bytes: Buffer; version: number; cachee: string | null };
 }
 
 export interface RoomEnv {
+  /** Album de la soirée. Absent : rien n’est gardé. */
+  album?: {
+    readonly on: boolean;
+    capter(e: { partieId: string; profileId: string | null; payload: unknown }): number;
+  };
   now: () => number;
   random: () => number;
   logger: Logger;
@@ -104,6 +111,7 @@ export interface JoinProfile {
   id: string;
   displayName: string;
   avatar: AvatarInfo;
+  buzzer?: string;
 }
 
 export interface RoomOptions {
@@ -143,6 +151,8 @@ export class Room {
   readonly practice: boolean;
   lastActivity: number;
   status: RoomStatus = 'waiting';
+  /** Identifiant de la partie en cours, ou de la dernière : il relie l’historique et l’album. */
+  partieId = randomUUID();
   /** Joueurs entrés pendant une partie qui ne peut pas les accueillir : ils jouent dès la suivante. */
   private readonly arrivants = new Set<string>();
   readonly players = new Map<string, RoomPlayer>();
@@ -264,15 +274,16 @@ export class Room {
    * Met à jour l’avatar des joueurs liés à ce profil (photo ajoutée, retirée ou non partagée).
    * La salle est prévenue seulement si quelque chose a changé.
    */
-  refreshAvatar(profileId: string, avatar: AvatarInfo): void {
+  refreshProfile(profileId: string, avatar: AvatarInfo, buzzer: string): void {
     let changed = false;
     for (const p of this.players.values()) {
       if (p.profileId !== profileId) continue;
       // Le selfie de la salle reste devant : l’image du profil reviendra quand il sera retiré.
       const next = p.selfie ? { ...avatar, imageUrl: p.avatar.imageUrl } : avatar;
       if (p.selfie) p.selfie.cachee = avatar.imageUrl;
-      if (JSON.stringify(p.avatar) === JSON.stringify(next)) continue;
+      if (JSON.stringify(p.avatar) === JSON.stringify(next) && p.buzzer === buzzer) continue;
       p.avatar = next;
+      p.buzzer = buzzer;
       changed = true;
     }
     if (changed) this.hooks.onChange(this);
@@ -389,6 +400,7 @@ export class Room {
       devices: this.devicesOf(p),
       position: this.positions.get(p.id) ?? null,
       team: this.teamOf(p.id),
+      ...(p.buzzer ? { buzzer: p.buzzer } : {}),
       ...(this.arrivants.has(p.id) ? { attend: true } : {}),
     }));
     const game: GameInfo = { ...gameInfo(this.module), notice: this.env.notice(this.module.manifest.id) };
@@ -399,6 +411,7 @@ export class Room {
       screenConnected: this.screens.size > 0,
       game,
       gameSettings: this.settings,
+      ...(this.env.album?.on && !this.practice ? { album: true } : {}),
       practice: this.practice,
       maxPlayers: this.effectiveMaxPlayers,
       players,
@@ -540,6 +553,7 @@ export class Room {
       bot: false,
       profileId: profile?.id ?? null,
       avatar: profile?.avatar ?? guestAvatar(finalName),
+      buzzer: profile?.buzzer ?? '',
     };
     this.players.set(player.id, player);
     if (this.grille) this.grille = ajouterPersonnage(this.grille, player.id);
@@ -825,6 +839,7 @@ export class Room {
     if (!result.ok) return { ok: false, error: result.error };
     this.state = result.state;
     this.status = 'in_game';
+    this.partieId = randomUUID();
     this.hooks.onGameStarted(this);
     this.afterMutation();
     return { ok: true };
@@ -956,6 +971,7 @@ export class Room {
 
     const res = this.apply(p, type, payload);
     if (!res.ok) return res;
+    if (!this.practice) this.env.album?.capter({ partieId: this.partieId, profileId: p.profileId, payload });
     return { ok: true, duplicate: false };
   }
 

@@ -15,6 +15,9 @@ export interface AvatarData {
  */
 export const AvatarsContext = createContext<Record<string, AvatarData>>({});
 
+/** Joue le son personnel d’un joueur, d’après son pseudo. Renvoie faux s’il n’en a pas. Fourni par l’écran TV. */
+export const SonPersoContext = createContext<(name: string) => boolean>(() => false);
+
 /**
  * Humeur du personnage de chaque joueur, indexée par pseudo. Le jeu la fournit selon ce qui
  * se passe (bonne réponse, réponse donnée, classement) ; absent, le personnage est au repos.

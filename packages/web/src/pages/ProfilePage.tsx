@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Breadcrumb } from '../components/Breadcrumb.js';
 import { defaultCharacterFor, type ProfileView } from '@partyhub/shared';
@@ -7,8 +7,8 @@ import { PlayerAvatar } from '../components/PlayerAvatar.js';
 import {
   activeDeviceProfile,
   authHeaders,
+  dropDeviceProfile,
   forgetDeviceProfile,
-  readProfileToken,
   rememberDeviceProfile,
   renameDeviceProfile,
   replaceActiveToken,
@@ -22,6 +22,9 @@ import { CharacterEditor } from '../profile/CharacterEditor.js';
 import { DeviceChooser } from '../device/DeviceChooser.js';
 import { setProfileSoundVolume, useMusicSlot } from '../sounds.js';
 import { ProposeBoumCard } from '../profile/ProposeBoumCard.js';
+import { InstallerAppli } from '../components/InstallerAppli.js';
+import { HistoriqueSection } from '../profile/HistoriqueSection.js';
+import { reconnaitreAppareil } from '../profile/ProfileGate.js';
 import { VoicesSection } from '../profile/VoicesSection.js';
 
 /**
@@ -36,18 +39,28 @@ interface Session {
 export function ProfilePage() {
   useMusicSlot('menus');
   const [session, setSession] = useState<Session | null>(null);
-  const [checking, setChecking] = useState(readProfileToken() !== null);
+  const [checking, setChecking] = useState(true);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   // Le profil actif peut changer depuis le sélecteur : la page suit.
   const active = useActiveProfile();
+  const reconnu = useRef(false);
 
   useEffect(() => {
     if (!active) {
       setSession(null);
-      setChecking(false);
+      // À l’ouverture seulement : la page a pu perdre sa mémoire, le serveur reconnaît encore l’appareil.
+      if (reconnu.current) {
+        setChecking(false);
+        return;
+      }
+      reconnu.current = true;
+      void reconnaitreAppareil().then((oui) => {
+        if (!oui) setChecking(false);
+      });
       return;
     }
+    reconnu.current = true;
     let alive = true;
     api<Session>('/api/profiles/me', { headers: authHeaders() })
       .then((r) => {
@@ -178,7 +191,7 @@ export function ProfilePage() {
                 return;
               void api('/api/profiles/logout', { method: 'POST', headers: authHeaders() }).catch(() => undefined);
               const current = activeDeviceProfile();
-              if (current) forgetDeviceProfile(current.token);
+              if (current) dropDeviceProfile(current.token);
               setSession(null);
             }}
           >
@@ -193,9 +206,14 @@ export function ProfilePage() {
         </p>
       )}
 
+      <InstallerAppli />
+
       <nav className="profile-nav" aria-label="Rubriques du profil">
         <a className="chip" href="#stats">
           Statistiques
+        </a>
+        <a className="chip" href="#historique">
+          Mes parties
         </a>
         <a className="chip" href="#personnage">
           Personnage
@@ -211,8 +229,11 @@ export function ProfilePage() {
             Mot de passe
           </a>
         )}
+        <a className="chip" href="#code">
+          Code secret
+        </a>
         <a className="chip" href="#voix">
-          Voix
+          Voix et buzzer
         </a>
         <a className="chip" href="#boum">
           BOUM !
@@ -265,6 +286,8 @@ export function ProfilePage() {
         <p className="muted small">Les parties d’entraînement avec des robots ne comptent pas.</p>
       </section>
 
+      <HistoriqueSection album={profile.album} onAlbum={() => void reload()} />
+
       <AvatarSection
         profile={profile}
         busy={busy}
@@ -301,6 +324,28 @@ export function ProfilePage() {
                 renameDeviceProfile(profile.id, displayName);
                 void reload();
                 return 'Pseudo enregistré.';
+              },
+            )
+          }
+        />
+      </section>
+
+      <section id="code" className="card stack" aria-labelledby="code-title">
+        <h2 id="code-title">Code secret</h2>
+        <p className="muted small">
+          {profile.hasCode
+            ? 'Ce profil a un code. Sur un autre téléphone, touchez « Déjà venu ? » et entrez votre nom et ce code.'
+            : 'Ce téléphone vous reconnaît déjà. Avec un code, vous retrouvez aussi votre profil sur un autre.'}
+        </p>
+        <CodeForm
+          hasCode={profile.hasCode}
+          busy={busy}
+          onSave={(code) =>
+            run(
+              () => api('/api/profiles/me', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ code }) }),
+              () => {
+                void reload();
+                return code ? 'Code enregistré. Retenez-le bien.' : 'Code retiré.';
               },
             )
           }
@@ -363,7 +408,19 @@ export function ProfilePage() {
       )}
 
       <div id="voix">
-        <VoicesSection />
+        <VoicesSection
+          buzzer={profile.buzzer}
+          onBuzzer={(buzzer) =>
+            run(
+              () =>
+                api('/api/profiles/me', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ buzzer }) }),
+              () => {
+                void reload();
+                return 'Votre son est enregistré.';
+              },
+            )
+          }
+        />
       </div>
 
       <section id="boum" className="card stack" aria-labelledby="boum-title">
@@ -392,7 +449,7 @@ export function ProfilePage() {
             // Un échec laisse le profil en place : le message d’erreur est déjà affiché.
             if (!deleted) return;
             const removed = activeDeviceProfile();
-            if (removed) forgetDeviceProfile(removed.token);
+            if (removed) dropDeviceProfile(removed.token);
             // S’il reste un autre profil sur l’appareil, la page le charge toute seule (effet ci-dessus).
             setSession(null);
             setMessage({ ok: true, text: 'Profil supprimé.' });
@@ -704,6 +761,39 @@ function PasswordForm({ busy, onSave }: { busy: boolean; onSave: (current: strin
       <button type="submit" className="btn small" disabled={busy || !current || next.length < 8}>
         Changer le mot de passe
       </button>
+    </form>
+  );
+}
+
+function CodeForm({ hasCode, busy, onSave }: { hasCode: boolean; busy: boolean; onSave: (code: string) => unknown }) {
+  const [code, setCode] = useState('');
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void onSave(code);
+        setCode('');
+      }}
+    >
+      <label className="field">
+        <span>{hasCode ? 'Nouveau code' : 'Code'}, 4 à 6 chiffres</span>
+        <input
+          value={code}
+          inputMode="numeric"
+          autoComplete="off"
+          maxLength={6}
+          onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+        />
+      </label>
+      <button type="submit" className="btn small" disabled={busy || code.length < 4}>
+        Enregistrer le code
+      </button>
+      {hasCode && (
+        <button type="button" className="link-btn" disabled={busy} onClick={() => void onSave('')}>
+          Retirer le code
+        </button>
+      )}
     </form>
   );
 }

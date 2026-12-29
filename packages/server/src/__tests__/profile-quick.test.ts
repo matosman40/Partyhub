@@ -124,3 +124,56 @@ describe('Profil nom seul', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('Retrouver son profil', () => {
+  const creer = async (displayName: string, code?: string) => {
+    const res = await json('/api/profiles/register', { method: 'POST', body: JSON.stringify({ displayName, code }) });
+    return { res, ...((await res.json()) as { token: string; profile: { id: string; hasCode: boolean } }) };
+  };
+  const retrouver = (displayName: string, code: string) =>
+    json('/api/profiles/retrouver', { method: 'POST', body: JSON.stringify({ displayName, code }) });
+
+  it('par le cookie de l’appareil, quand la page a perdu son jeton', async () => {
+    const { res, profile } = await creer('Cookie');
+    const pose = res.headers.get('set-cookie')!;
+    expect(pose).toMatch(/HttpOnly/i);
+    expect(pose).toMatch(/SameSite=Strict/i);
+    const cookie = pose.split(';')[0]!;
+    const vu = await (await json('/api/profiles/appareil', { method: 'POST', headers: { cookie } })).json();
+    expect(vu.profile.id).toBe(profile.id);
+    expect((await json('/api/profiles/me', { headers: bearer(vu.token) })).status).toBe(200);
+    // Un autre appareil n’a pas ce cookie, et retirer le profil l’efface.
+    expect(await (await json('/api/profiles/appareil', { method: 'POST' })).json()).toEqual({ profile: null });
+    const efface = await json('/api/profiles/appareil', { method: 'DELETE', headers: { cookie } });
+    expect(efface.headers.get('set-cookie')).toMatch(/ph_profil=;/);
+  });
+
+  it('par le nom et le code, même quand deux joueurs portent le même nom', async () => {
+    const a = await creer('Alex', '1234');
+    const b = await creer('alex', '98765');
+    await creer('Alex');
+    expect(a.profile.hasCode).toBe(true);
+    expect((await (await retrouver('ALEX', '98765')).json()).profile.id).toBe(b.profile.id);
+    expect((await (await retrouver('Alex', '1234')).json()).profile.id).toBe(a.profile.id);
+    expect((await retrouver('Alex', '0000')).status).toBe(401);
+    expect((await retrouver('Alex', '12')).status).toBe(400);
+  });
+
+  it('compte les essais : un code court ne se devine pas', async () => {
+    await creer('Cible', '4321');
+    const statuts = [];
+    for (let i = 0; i < 8; i++) statuts.push((await retrouver('Cible', `10${i}0`)).status);
+    expect(statuts.at(-1)).toBe(429);
+    expect((await retrouver('Cible', '4321')).status).toBe(429);
+  });
+
+  it('garde un son de buzzer, et refuse la voix d’un autre', async () => {
+    const { token } = await creer('Buzz');
+    const mettre = (buzzer: string) =>
+      json('/api/profiles/me', { method: 'PUT', headers: bearer(token), body: JSON.stringify({ buzzer }) });
+    expect((await (await mettre('sfx:prout')).json()).profile.buzzer).toBe('sfx:prout');
+    expect((await mettre('sfx:inconnu')).status).toBe(400);
+    expect((await mettre(`voix:${randomUUID()}`)).status).toBe(404);
+    expect((await (await mettre('')).json()).profile.buzzer).toBe('');
+  });
+});

@@ -4,6 +4,17 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.44.0] - 2026-12-29
+
+### Ajouté
+
+- Profils : le téléphone est reconnu tout seul, même quand le navigateur a vidé la mémoire de la page. Un code secret de 4 à 6 chiffres retrouve le profil sur un autre téléphone. Une session dure 400 jours.
+- La photo du salon peut être gardée pour les prochaines soirées, si le joueur coche la case.
+- Un son de buzzer personnel, bruitage ou voix enregistrée : la TV le joue au premier appui dans la boîte à outils, et quand son joueur gagne une partie.
+- Mes parties : jeu, date, joueurs, rang et points de chaque partie terminée.
+- Album de la soirée, fermé au départ (Administration → Réglages) : photos et sons des parties, seulement ceux des joueurs qui l’acceptent, visibles par les joueurs de la même partie. Effacé au bout de 30 jours, ou à tout moment par son auteur.
+- Un bouton « Mettre PartyHub sur mon écran d’accueil » : installation directe sur Android, mode d’emploi sur iPhone.
+
 ## [0.43.0] - 2026-12-29
 
 ### Ajouté

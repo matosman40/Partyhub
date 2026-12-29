@@ -56,6 +56,8 @@ export interface PublicPlayer {
   devices: DeviceKind[];
   /** Équipe du joueur (indice dans `series.teams`), ou null quand il n’y a pas d’équipes. */
   team: number | null;
+  /** Son personnel, joué par la TV quand il buzze le premier ou qu’il gagne. */
+  buzzer?: string;
   /** Arrivé en cours de partie : il jouera dès la suivante. */
   attend?: boolean;
 }
@@ -206,6 +208,8 @@ export interface LobbyView {
   screenConnected: boolean;
   game: GameInfo;
   gameSettings: Record<string, unknown>;
+  /** Vrai quand l’album de la soirée est ouvert : chaque joueur peut accepter d’y figurer. */
+  album?: boolean;
   practice: boolean;
   maxPlayers: number;
   players: PublicPlayer[];
@@ -302,11 +306,28 @@ export interface ProfileStats {
 /** Message renvoyé quand le jeton de profil n’est plus valable : le téléphone retire alors ce profil. */
 export const PROFILE_SESSION_EXPIRED = 'Votre session de profil a expiré. Choisissez un profil sur cet appareil.';
 
+/** Une partie terminée, dans l’historique d’un profil. */
+export interface PartieJouee {
+  id: string;
+  gameId: string;
+  jeu: string;
+  /** Fin de la partie, en millisecondes. */
+  fin: number;
+  joueurs: Array<{ name: string; rank: number; points: number; moi: boolean }>;
+  souvenirs: Array<{ id: string; genre: 'image' | 'son'; auteur: string; moi: boolean }>;
+}
+
 export interface ProfileView {
   /** Vrai si la photo est visible des autres joueurs pendant les parties. */
   avatarShared: boolean;
   /** Faux pour un profil « nom seul » : pas de mot de passe, donc pas de changement de mot de passe. */
   hasPassword: boolean;
+  /** Vrai si un code secret permet de retrouver ce profil sur un autre appareil. */
+  hasCode: boolean;
+  /** Accord du joueur pour garder ses photos et ses sons dans l’album de la soirée. */
+  album: boolean;
+  /** Son personnel : `sfx:nom`, `voix:id`, ou vide. */
+  buzzer: string;
   id: string;
   username: string;
   displayName: string;

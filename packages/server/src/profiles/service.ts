@@ -19,7 +19,8 @@ import { hashPassword, verifyPassword } from '../auth.js';
 import type { Store } from '../db/store.js';
 import { purgeGameData } from './game-data.js';
 
-const SESSION_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+/** Plus d’un an : un invité qui ne vient qu’au réveillon retrouve son profil l’année suivante. */
+export const SESSION_TTL_MS = 400 * 24 * 60 * 60 * 1000;
 
 /** Erreur métier : le message est destiné à l’utilisateur, le statut à la réponse HTTP. */
 export class ProfileError extends Error {
@@ -44,6 +45,9 @@ interface ProfileRow {
   avatar_character: string | null;
   sound_music_volume: number;
   sound_sfx_volume: number;
+  code_hash: string;
+  album: number;
+  buzzer: string;
   created_at: string;
 }
 
@@ -52,6 +56,7 @@ export interface PlayerProfile {
   id: string;
   displayName: string;
   avatar: AvatarInfo;
+  buzzer: string;
 }
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
@@ -132,7 +137,7 @@ export class ProfileService {
    * Crée un profil. Sans identifiant ni mot de passe : profil « nom seul » (identifiant généré,
    * pas de mot de passe). Avec les deux : ancien compte, identifiant unique et mot de passe.
    */
-  async register(input: { displayName: string; username?: string; password?: string }) {
+  async register(input: { displayName: string; username?: string; password?: string; code?: string }) {
     const id = randomUUID();
     const withPassword = input.password !== undefined;
     const username = withPassword ? input.username! : `p${randomBytes(6).toString('hex')}`;
@@ -155,7 +160,27 @@ export class ProfileService {
         avatar.emoji,
         new Date(this.now()).toISOString(),
       );
+    if (input.code) await this.setCode(id, input.code);
     return { token: this.createSession(id), profile: this.view(id)! };
+  }
+
+  /** Pose le code secret du profil, ou le retire (chaîne vide). */
+  async setCode(profileId: string, code: string): Promise<void> {
+    const hash = code ? await hashPassword(code) : '';
+    this.db.prepare('UPDATE profiles SET code_hash = ? WHERE id = ?').run(hash, profileId);
+  }
+
+  /** Retrouve un profil par son nom et son code. Deux joueurs peuvent porter le même nom : le code les départage. */
+  async find(displayName: string, code: string) {
+    const nom = displayName.trim().toLocaleLowerCase('fr');
+    const rows = (
+      this.db.prepare("SELECT * FROM profiles WHERE code_hash != ''").all() as unknown as ProfileRow[]
+    ).filter((r) => r.display_name.trim().toLocaleLowerCase('fr') === nom);
+    for (const row of rows) {
+      if (await verifyPassword(code, row.code_hash))
+        return { token: this.createSession(row.id), profile: this.view(row.id)! };
+    }
+    throw new ProfileError(401, 'Aucun profil avec ce nom et ce code.');
   }
 
   async login(username: string, password: string) {
@@ -197,7 +222,7 @@ export class ProfileService {
   playerProfile(profileId: string): PlayerProfile | undefined {
     const row = this.rowById(profileId);
     if (!row) return undefined;
-    return { id: row.id, displayName: row.display_name, avatar: this.roomAvatarOf(row) };
+    return { id: row.id, displayName: row.display_name, avatar: this.roomAvatarOf(row), buzzer: row.buzzer };
   }
 
   view(profileId: string): ProfileView | undefined {
@@ -211,6 +236,9 @@ export class ProfileService {
       avatarShared: row.avatar_shared === 1,
       soundVolume: { music: row.sound_music_volume, sfx: row.sound_sfx_volume },
       hasPassword: row.password_hash !== '',
+      hasCode: row.code_hash !== '',
+      album: row.album === 1,
+      buzzer: row.buzzer,
       createdAt: row.created_at,
       stats: this.stats(profileId),
     };
@@ -228,8 +256,19 @@ export class ProfileService {
       avatarCharacter?: CharacterSpec | null;
       /** Volumes de la musique et des bruitages, de 0 à 100. */
       soundVolume?: { music: number; sfx: number };
+      buzzer?: string;
+      album?: boolean;
     },
   ): ProfileView {
+    if (patch.album !== undefined) {
+      this.db.prepare('UPDATE profiles SET album = ? WHERE id = ?').run(patch.album ? 1 : 0, profileId);
+    }
+    if (patch.buzzer !== undefined) {
+      if (patch.buzzer.startsWith('voix:') && !this.ownedVoice(profileId, patch.buzzer.slice(5))) {
+        throw new ProfileError(404, 'Cette voix n’existe plus.');
+      }
+      this.db.prepare('UPDATE profiles SET buzzer = ? WHERE id = ?').run(patch.buzzer, profileId);
+    }
     if (patch.soundVolume !== undefined) {
       this.db
         .prepare('UPDATE profiles SET sound_music_volume = ?, sound_sfx_volume = ? WHERE id = ?')
@@ -336,6 +375,7 @@ export class ProfileService {
   deleteVoice(profileId: string, voiceId: string): void {
     const result = this.db.prepare('DELETE FROM voice_clips WHERE id = ? AND profile_id = ?').run(voiceId, profileId);
     if (result.changes === 0) throw new ProfileError(404, 'Cette voix n’existe plus.');
+    this.db.prepare("UPDATE profiles SET buzzer = '' WHERE id = ? AND buzzer = ?").run(profileId, `voix:${voiceId}`);
   }
 
   /** La voix si elle appartient à ce profil (la salle ne joue que les voix de son joueur). */

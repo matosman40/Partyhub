@@ -7,7 +7,7 @@ import { ProfileService } from '../profiles/service.js';
 
 /**
  * Session d'un profil « nom seul » : son jeton est le seul moyen de le retrouver sur l'appareil.
- * La session se prolonge à chaque usage, au-delà de la durée de base de 90 jours.
+ * La session se prolonge à chaque usage, au-delà de la durée de base de 400 jours.
  */
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -31,16 +31,16 @@ describe('Session glissante des profils', () => {
     const service = new ProfileService(store, () => now);
     const { token } = await service.register({ displayName: 'Léa' });
 
-    // 80 jours plus tard : toujours valable, et prolongé de 90 jours (il reste moins de 45 jours).
-    now += 80 * DAY;
+    // 300 jours plus tard : toujours valable, et prolongé de 400 jours (il reste moins de 200 jours).
+    now += 300 * DAY;
     expect(service.authenticate(token)).toBeDefined();
 
-    // 150 jours après la création : sans prolongation, la session serait morte à 90 jours.
-    now += 70 * DAY;
+    // 600 jours après la création : sans prolongation, la session serait morte à 400 jours.
+    now += 300 * DAY;
     expect(service.authenticate(token)).toBeDefined();
 
-    // Une absence de plus de 90 jours : la session expire.
-    now += 100 * DAY;
+    // Une absence de plus de 400 jours : la session expire.
+    now += 401 * DAY;
     expect(service.authenticate(token)).toBeUndefined();
   });
 

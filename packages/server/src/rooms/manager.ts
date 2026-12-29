@@ -67,8 +67,8 @@ export class RoomManager {
   }
 
   /** Répercute un changement de profil (photo, consentement) dans toutes les salles où il joue. */
-  refreshAvatar(profileId: string, avatar: AvatarInfo): void {
-    for (const room of this.all()) room.refreshAvatar(profileId, avatar);
+  refreshProfile(profileId: string, avatar: AvatarInfo, buzzer: string): void {
+    for (const room of this.all()) room.refreshProfile(profileId, avatar, buzzer);
   }
 
   /** Ferme une salle : elle disparaît du registre et ses clients sont prévenus. */

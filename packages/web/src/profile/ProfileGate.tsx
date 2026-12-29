@@ -37,12 +37,27 @@ type Status = 'checking' | 'ready' | 'create' | 'offline';
  * Vérifie le profil actif auprès du serveur. Un jeton refusé (session perdue) retire le profil de
  * l’appareil, et on essaie le suivant. Sans profil valable, il faut créer le sien.
  */
+/** Le stockage de la page a pu être vidé (Safari le fait) : le serveur, lui, reconnaît encore l’appareil. */
+export async function reconnaitreAppareil(): Promise<boolean> {
+  try {
+    const res = await api<{ token?: string; profile: ProfileView | null }>('/api/profiles/appareil', {
+      method: 'POST',
+      body: '{}',
+    });
+    if (!res.token || !res.profile) return false;
+    rememberDeviceProfile({ token: res.token, id: res.profile.id, name: res.profile.displayName });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function resolveProfile(): Promise<'ready' | 'create' | 'offline'> {
   for (let attempt = 0; attempt < 20; attempt++) {
     let token = readProfileToken();
     if (!token) {
       const first = readDeviceProfiles()[0];
-      if (!first) return 'create';
+      if (!first) return (await reconnaitreAppareil()) ? 'ready' : 'create';
       switchDeviceProfile(first.token);
       token = first.token;
     }

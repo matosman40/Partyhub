@@ -9,7 +9,7 @@ import {
   type SensorSample,
 } from '@partyhub/shared';
 import { createSocket, type AppSocket } from '../realtime.js';
-import { newId } from '../api.js';
+import { api, newId } from '../api.js';
 import { viewsFor } from '../games.js';
 import {
   AvatarsContext,
@@ -45,6 +45,8 @@ import { phaseOf, useGameCues } from '../tv/gameCues.js';
 import { CertificatNotice } from '../components/CertificatNotice.js';
 import { MesHandicaps, SuiteSoiree } from '../components/Soiree.js';
 import { PreparerTelephone } from './PreparerTelephone.js';
+import { InstallerAppli } from '../components/InstallerAppli.js';
+import { AccordAlbum } from '../profile/HistoriqueSection.js';
 import { Selfie, selfieGarde } from './Selfie.js';
 import { musicForLobby, useMusicSlot, usePackageSounds } from '../sounds.js';
 
@@ -369,6 +371,20 @@ export function PlayerSeat({
     });
   }
 
+  /** Photo gardée dans le profil, avec l’accord du joueur : elle revient d’elle-même aux prochaines soirées. */
+  async function garderPhoto(image: string): Promise<string | null> {
+    try {
+      await api('/api/profiles/me', {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${profileToken}` },
+        body: JSON.stringify({ avatarImage: image, avatarShared: true }),
+      });
+      return null;
+    } catch (err) {
+      return `Photo affichée, mais pas gardée : ${(err as Error).message}`;
+    }
+  }
+
   // Nouvelle salle de la soirée : le selfie gardé sur ce téléphone revient tout seul, une fois par salle.
   const selfieEnvoye = useRef<string | null>(null);
   const maPlace = view?.you.id ?? null;
@@ -644,8 +660,15 @@ export function PlayerSeat({
             </button>
             {!compact && <PreparerTelephone />}
             {!compact && lobby.game.id !== PLATEAU_TEST_ID && (
-              <Selfie seatId={seatId} actuel={aSelfie} onSend={sendSelfie} />
+              <Selfie
+                seatId={seatId}
+                actuel={aSelfie}
+                onSend={sendSelfie}
+                onGarder={profileToken ? garderPhoto : undefined}
+              />
             )}
+            {lobby.album && profileToken && <AccordAlbum token={profileToken} />}
+            <InstallerAppli />
             {isHost && lobby.game.id !== PLATEAU_TEST_ID ? (
               <div className="stack host-start">
                 <p className="muted small">Vous êtes l’hôte de la salle.</p>

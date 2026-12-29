@@ -9,6 +9,7 @@ import { viewsFor } from '../games.js';
 import { PlayerAvatar } from '../components/PlayerAvatar.js';
 import { DeviceIcons } from '../components/DeviceIcons.js';
 import { GameLogo } from '../components/GameLogo.js';
+import { jouerSonPerso, useSonDuGagnant } from '../sonPerso.js';
 import { Qr } from '../components/Qr.js';
 import { useDistance } from '../distance.js';
 import { GameScene } from '../components/GameScene.js';
@@ -31,6 +32,7 @@ import { read3DPreference, supportsWebGL, write3DPreference } from '../three/pre
 import {
   DecorObjets,
   AvatarsContext,
+  SonPersoContext,
   MicroContext,
   BotsContext,
   MoodsContext,
@@ -144,6 +146,7 @@ export function TvPage() {
   useGameCues(view?.lobby.status ?? null, phaseOf(view?.game?.public));
   // Une coupure est annoncée sur l’écran : sinon, il reste figé sans que personne ne sache pourquoi.
   const connection = useConnection(getSocket());
+  useSonDuGagnant(view?.lobby ?? null);
   const distance = useDistance(getSocket(), view !== null && connection.connected);
 
   if (!hostToken) {
@@ -188,6 +191,7 @@ export function TvPage() {
   const socket = getSocket();
   // Avatars de la salle par pseudo : les jeux affichent photo ou emoji sans rien transmettre de plus.
   const avatars = Object.fromEntries(lobby.players.map((p) => [p.name, p.avatar]));
+  const sonPerso = (name: string) => jouerSonPerso(lobby.players.find((p) => p.name === name)?.buzzer);
   const bots = new Set(lobby.players.filter((p) => p.bot).map((p) => p.id));
   // Équipe d’un joueur (nom, icône, couleur) : null sans équipes.
   const teamNameOf = (index: number | null) => (index === null ? null : (lobby.series?.teams?.[index] ?? null));
@@ -526,146 +530,148 @@ export function TvPage() {
   );
 
   return (
-    <AvatarsContext.Provider value={avatars}>
-      <MoodsContext.Provider value={arrivals}>
-        <PauseContext.Provider value={lobby.paused}>
-          <BotsContext.Provider value={bots}>
-            <main
-              className={`stage ${inLobby ? 'is-lobby' : 'is-game'}${lobby.status === 'ended' && hasEndResults(lobby) ? ' has-results' : ''}`}
-              style={skyStyle}
-            >
-              {/* Un fond peint se suffit : ni scène dessinée ni objets flottants par-dessus. */}
-              {!fondPeint && (
-                <GameScene
-                  gameId={lobby.game.id}
-                  name={lobby.game.name}
-                  className={`stage-scene${inLobby ? '' : ' is-quiet'}`}
+    <SonPersoContext.Provider value={sonPerso}>
+      <AvatarsContext.Provider value={avatars}>
+        <MoodsContext.Provider value={arrivals}>
+          <PauseContext.Provider value={lobby.paused}>
+            <BotsContext.Provider value={bots}>
+              <main
+                className={`stage ${inLobby ? 'is-lobby' : 'is-game'}${lobby.status === 'ended' && hasEndResults(lobby) ? ' has-results' : ''}`}
+                style={skyStyle}
+              >
+                {/* Un fond peint se suffit : ni scène dessinée ni objets flottants par-dessus. */}
+                {!fondPeint && (
+                  <GameScene
+                    gameId={lobby.game.id}
+                    name={lobby.game.name}
+                    className={`stage-scene${inLobby ? '' : ' is-quiet'}`}
+                  />
+                )}
+                {!fondPeint && <DecorObjets gameId={lobby.game.id} discret={!inLobby} />}
+                {photo && <StagePhoto key={photo.url} url={photo.url} variant={photo.variant} />}
+                <ReactionLayer socket={socket} />
+                <GifLayer socket={socket} />
+                <Presentateur actif={medias.voix} statut={lobby.status} phase={phaseOf(game?.public)} />
+                <VoiceLayer socket={socket} />
+
+                {error && (
+                  <p className="stage-toast" role="alert" onClick={() => setError(null)}>
+                    {error}
+                  </p>
+                )}
+                {connection.lost && !connection.connected && (
+                  <p className="stage-toast" role="status">
+                    Connexion au serveur perdue. Reconnexion en cours…
+                  </p>
+                )}
+
+                <Minuit
+                  evening={Boolean(lobby.evening)}
+                  onLastMinute={() => {
+                    if (lobby.status === 'in_game' && !lobby.paused) setPause(true);
+                  }}
                 />
-              )}
-              {!fondPeint && <DecorObjets gameId={lobby.game.id} discret={!inLobby} />}
-              {photo && <StagePhoto key={photo.url} url={photo.url} variant={photo.variant} />}
-              <ReactionLayer socket={socket} />
-              <GifLayer socket={socket} />
-              <Presentateur actif={medias.voix} statut={lobby.status} phase={phaseOf(game?.public)} />
-              <VoiceLayer socket={socket} />
-
-              {error && (
-                <p className="stage-toast" role="alert" onClick={() => setError(null)}>
-                  {error}
-                </p>
-              )}
-              {connection.lost && !connection.connected && (
-                <p className="stage-toast" role="status">
-                  Connexion au serveur perdue. Reconnexion en cours…
-                </p>
-              )}
-
-              <Minuit
-                evening={Boolean(lobby.evening)}
-                onLastMinute={() => {
-                  if (lobby.status === 'in_game' && !lobby.paused) setPause(true);
-                }}
-              />
-              {pill && <p className="champ-pill">{pill}</p>}
-              {lobby.status === 'ended' && <AnnonceHandicap handicaps={lobby.evening?.handicaps} />}
-              {inLobby && <ListeHandicaps handicaps={lobby.evening?.handicaps} />}
-              {inLobby ? (
-                <TvLobby
-                  lobby={lobby}
-                  joinUrl={joinUrl}
-                  canStart={canStart}
-                  emotes={emotes}
-                  onStart={() => emitAck('host:start')}
-                  handoff={handoff}
-                  onHandoff={createHandoff}
-                  onAddBot={addBot}
-                  distance={distance}
-                />
-              ) : (
-                <>
-                  <div className={`stage-mini${active ? ' is-visible' : ''}`} aria-hidden={!active}>
-                    <GameLogo gameId={lobby.game.id} name={lobby.game.name} className="stage-mini-logo" />
-                    <span>Salle {lobby.code}</span>
-                  </div>
-
-                  <div className="stage-game">
-                    {use3d && game?.public ? (
-                      <Boundary fallback={flat} onError={() => setBoard3dFailed(true)}>
-                        <Suspense fallback={flat}>
-                          <PromoteurStage pub={game.public as PromoteurPub} now={view.now} flat={flat} />
-                        </Suspense>
-                      </Boundary>
-                    ) : (
-                      flat
-                    )}
-                  </div>
-
-                  {lobby.status === 'in_game' && !active && (
-                    <BandeauScores gameId={lobby.game.id} publicState={game?.public} />
-                  )}
-
-                  {lobby.status === 'ended' && <GameEndPanel lobby={lobby} />}
-
-                  {lobby.paused && lobby.status === 'in_game' && (
-                    <div className="stage-pause" role="status">
-                      <p className="stage-pause-title">Partie en pause</p>
-                      <p className="muted">Les décomptes et les actions sont suspendus.</p>
-                      <button type="button" className="btn primary" onClick={() => setPause(false)}>
-                        Reprendre la partie
-                      </button>
+                {pill && <p className="champ-pill">{pill}</p>}
+                {lobby.status === 'ended' && <AnnonceHandicap handicaps={lobby.evening?.handicaps} />}
+                {inLobby && <ListeHandicaps handicaps={lobby.evening?.handicaps} />}
+                {inLobby ? (
+                  <TvLobby
+                    lobby={lobby}
+                    joinUrl={joinUrl}
+                    canStart={canStart}
+                    emotes={emotes}
+                    onStart={() => emitAck('host:start')}
+                    handoff={handoff}
+                    onHandoff={createHandoff}
+                    onAddBot={addBot}
+                    distance={distance}
+                  />
+                ) : (
+                  <>
+                    <div className={`stage-mini${active ? ' is-visible' : ''}`} aria-hidden={!active}>
+                      <GameLogo gameId={lobby.game.id} name={lobby.game.name} className="stage-mini-logo" />
+                      <span>Salle {lobby.code}</span>
                     </div>
-                  )}
 
-                  <div
-                    className={`stage-bar${active || (lobby.status === 'ended' && lobby.evening) ? ' is-visible' : ''}`}
-                    onFocus={() => setBarFocused(true)}
-                    onBlur={() => setBarFocused(false)}
-                  >
-                    {lobby.status === 'in_game' && (
-                      <>
-                        <button type="button" className="btn primary" onClick={() => emitAck('host:next')}>
-                          Étape suivante
-                        </button>
-                        <button type="button" className="btn ghost" onClick={() => setPause(!lobby.paused)}>
-                          {lobby.paused ? 'Reprendre la partie' : 'Mettre en pause'}
-                        </button>
-                        <button type="button" className="btn ghost" onClick={() => emitAck('host:end')}>
-                          Arrêter la partie
-                        </button>
-                      </>
-                    )}
-                    {lobby.status === 'ended' && lobby.evening && (
-                      <SuiteSoiree
-                        evening={lobby.evening}
-                        onPick={changeGame}
-                        onReplay={() => emitAck('host:replay')}
-                        onEnd={() => setEvening(false)}
-                        onHandicaps={setHandicaps}
-                      />
-                    )}
-                    {lobby.status === 'ended' && !lobby.evening && (
-                      <>
-                        <button type="button" className="btn primary" onClick={() => emitAck('host:replay')}>
-                          {replayLabel(lobby)}
-                        </button>
-                        <button type="button" className="btn ghost" onClick={backToCatalog}>
-                          Retour au catalogue
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </>
-              )}
+                    <div className="stage-game">
+                      {use3d && game?.public ? (
+                        <Boundary fallback={flat} onError={() => setBoard3dFailed(true)}>
+                          <Suspense fallback={flat}>
+                            <PromoteurStage pub={game.public as PromoteurPub} now={view.now} flat={flat} />
+                          </Suspense>
+                        </Boundary>
+                      ) : (
+                        flat
+                      )}
+                    </div>
 
-              <CornerMenu open={menuOpen} visible={active} onOpen={() => setMenuOpen(true)} onClose={closeMenu}>
-                {menu}
-              </CornerMenu>
+                    {lobby.status === 'in_game' && !active && (
+                      <BandeauScores gameId={lobby.game.id} publicState={game?.public} />
+                    )}
 
-              {noticeOpen && <NoticeDialog game={lobby.game} onClose={() => setNoticeOpen(false)} />}
-            </main>
-          </BotsContext.Provider>
-        </PauseContext.Provider>
-      </MoodsContext.Provider>
-    </AvatarsContext.Provider>
+                    {lobby.status === 'ended' && <GameEndPanel lobby={lobby} />}
+
+                    {lobby.paused && lobby.status === 'in_game' && (
+                      <div className="stage-pause" role="status">
+                        <p className="stage-pause-title">Partie en pause</p>
+                        <p className="muted">Les décomptes et les actions sont suspendus.</p>
+                        <button type="button" className="btn primary" onClick={() => setPause(false)}>
+                          Reprendre la partie
+                        </button>
+                      </div>
+                    )}
+
+                    <div
+                      className={`stage-bar${active || (lobby.status === 'ended' && lobby.evening) ? ' is-visible' : ''}`}
+                      onFocus={() => setBarFocused(true)}
+                      onBlur={() => setBarFocused(false)}
+                    >
+                      {lobby.status === 'in_game' && (
+                        <>
+                          <button type="button" className="btn primary" onClick={() => emitAck('host:next')}>
+                            Étape suivante
+                          </button>
+                          <button type="button" className="btn ghost" onClick={() => setPause(!lobby.paused)}>
+                            {lobby.paused ? 'Reprendre la partie' : 'Mettre en pause'}
+                          </button>
+                          <button type="button" className="btn ghost" onClick={() => emitAck('host:end')}>
+                            Arrêter la partie
+                          </button>
+                        </>
+                      )}
+                      {lobby.status === 'ended' && lobby.evening && (
+                        <SuiteSoiree
+                          evening={lobby.evening}
+                          onPick={changeGame}
+                          onReplay={() => emitAck('host:replay')}
+                          onEnd={() => setEvening(false)}
+                          onHandicaps={setHandicaps}
+                        />
+                      )}
+                      {lobby.status === 'ended' && !lobby.evening && (
+                        <>
+                          <button type="button" className="btn primary" onClick={() => emitAck('host:replay')}>
+                            {replayLabel(lobby)}
+                          </button>
+                          <button type="button" className="btn ghost" onClick={backToCatalog}>
+                            Retour au catalogue
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </>
+                )}
+
+                <CornerMenu open={menuOpen} visible={active} onOpen={() => setMenuOpen(true)} onClose={closeMenu}>
+                  {menu}
+                </CornerMenu>
+
+                {noticeOpen && <NoticeDialog game={lobby.game} onClose={() => setNoticeOpen(false)} />}
+              </main>
+            </BotsContext.Provider>
+          </PauseContext.Provider>
+        </MoodsContext.Provider>
+      </AvatarsContext.Provider>
+    </SonPersoContext.Provider>
   );
 }
