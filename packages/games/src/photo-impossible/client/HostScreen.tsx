@@ -3,6 +3,7 @@ import { play } from '../../client/audio.js';
 import { Cadran } from '../../client/Cadran.js';
 import { useRemaining } from '../../client/hooks.js';
 import { EnCours } from '../../client/soiree.js';
+import { Personnage } from '../../client/Objet.js';
 import type { HostViewProps } from '../../client/types.js';
 import { Avatar, FinalHost, WaitingScreen } from '../../client/ui.js';
 import type { PhotoPublic } from '../module.js';
@@ -21,8 +22,10 @@ export function PhotoHost({ publicState, hostState, now }: HostViewProps) {
   if (!pub) return null;
   if (pub.phase === 'final') return <FinalHost ranking={pub.ranking} />;
   if (pub.phase === 'ready') return <WaitingScreen title="On nettoie les objectifs…" />;
+  const seul = phase === 'choix' || phase === 'photo';
   return (
-    <section className={`game-host tl db mj is-${pub.phase}`}>
+    <section className={`game-host tl db mj is-${pub.phase} ${seul ? 'a-animateur is-annonce a-perso' : ''}`}>
+      {seul && <Personnage nom="photographe" />}
       <p className="tl-etape">
         📸 Scène {pub.tour} / {pub.tours} · Maître du jeu : {pub.maitre}
       </p>

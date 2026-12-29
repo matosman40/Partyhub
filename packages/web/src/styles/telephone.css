@@ -3042,3 +3042,59 @@
 .mj-question + .fst-panneau {
   min-height: 34vh;
 }
+
+/* Le présentateur : au bord du plateau, jamais sur les réponses. */
+.animateur {
+  height: auto;
+  pointer-events: none;
+  animation: db-monte 0.4s ease both;
+}
+
+.a-animateur {
+  position: relative;
+}
+
+.a-animateur > .animateur {
+  position: absolute;
+  right: 1%;
+  bottom: 0;
+  width: auto;
+  height: 31vh;
+}
+
+.a-animateur > .animateur.is-savante {
+  height: 42vh;
+}
+
+.a-animateur.is-annonce > .animateur {
+  height: 52vh;
+}
+
+/* Avec un personnage, les textes laissent le bord droit libre. */
+.a-perso > :is(.fst-panneau, .db-pied, .huge-word, .muted, .timer-bar) {
+  max-width: 60%;
+}
+
+.a-animateur.is-annonce.a-perso > .animateur {
+  height: 48vh;
+}
+
+/* Deux lignes de handicap doivent tenir au-dessus de « Classement final ». */
+.handicap-annonce {
+  top: 9%;
+  width: min(58%, 66rem);
+  padding: 0.45em 0.9em 0.45em 5.6em;
+  line-height: 1.15;
+}
+
+.handicap-annonce strong {
+  font-size: 1.25em;
+  line-height: 1.1;
+}
+
+.handicap-annonce .animateur {
+  position: absolute;
+  bottom: -1.2em;
+  left: 0.3em;
+  width: 5em;
+}

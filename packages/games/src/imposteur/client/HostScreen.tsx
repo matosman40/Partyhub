@@ -1,3 +1,4 @@
+import { Personnage } from '../../client/Objet.js';
 import type { HostViewProps } from '../../client/types.js';
 import { useRemaining } from '../../client/hooks.js';
 import { Avatar, FinalHost, Ranking, TimerBar, WaitingScreen } from '../../client/ui.js';
@@ -76,7 +77,8 @@ export function ImposteurHost({ publicState: pub, hostState: host, now }: HostVi
 
   if (pub.phase === 'guess') {
     return (
-      <section className="game-host fade-in" key={`g-${pub.round}`}>
+      <section className="game-host fade-in a-animateur is-annonce a-perso" key={`g-${pub.round}`}>
+        <Personnage nom="detective" />
         <div className="round-info">
           Manche {pub.round + 1} / {pub.total}
         </div>

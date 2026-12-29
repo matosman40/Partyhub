@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { play } from '../../client/audio.js';
 import { useRemaining } from '../../client/hooks.js';
+import { Animateur, type Humeur } from '../../client/Objet.js';
 import { EnCours, Equipes, EQUIPES } from '../../client/soiree.js';
 import type { HostViewProps } from '../../client/types.js';
 import { FinalHost, WaitingScreen } from '../../client/ui.js';
@@ -25,8 +26,17 @@ export function SondageHost({ publicState, now }: HostViewProps) {
   if (pub.phase === 'final') return <FinalHost ranking={pub.ranking} />;
   if (pub.phase === 'ready' || !pub.question) return <WaitingScreen title="On dépouille les sondages…" />;
   const equipe = pub.main !== null ? EQUIPES[pub.main]! : null;
+  const humeur: Humeur =
+    pub.phase === 'vol'
+      ? 'gene'
+      : pub.phase !== 'bilan'
+        ? 'neutre'
+        : pub.tableau.some((r) => r.par)
+          ? 'victoire'
+          : 'defaite';
   return (
-    <section className={`game-host tl db mj is-${pub.phase}`}>
+    <section className={`game-host tl db mj a-animateur is-${pub.phase}`}>
+      <Animateur humeur={humeur} />
       <p className="tl-etape">
         📊 Question {pub.numero} / {pub.total} ·{' '}
         {pub.reel ? 'Vrai sondage, une centaine de personnes' : 'Classement maison'}

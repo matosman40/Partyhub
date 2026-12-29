@@ -1,3 +1,4 @@
+import { Animateur } from '@partyhub/games/client';
 import { useEffect, useState } from 'react';
 import type { EveningHandicaps, EveningView } from '@partyhub/shared';
 
@@ -58,6 +59,7 @@ export function AnnonceHandicap({ handicaps }: { handicaps: EveningHandicaps | u
   if (!dernier) return null;
   return (
     <div key={dernier.texte} className="handicap-annonce" role="status">
+      <Animateur humeur="amoche" />
       <p>Handicap pour {dernier.name}, jusqu’à la fin de la soirée</p>
       <strong>{dernier.texte}</strong>
     </div>

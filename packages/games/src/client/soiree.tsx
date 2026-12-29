@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { PlayerViewProps } from './types.js';
+import { Objet } from './Objet.js';
 import { TimerBar } from './ui.js';
 
 /** Briques d’écran des petits jeux de soirée. */
@@ -38,7 +39,7 @@ export function Patience({ icone, titre, texte }: { icone: string; titre: string
   return (
     <section className="player-game fade-in tl-phone">
       <p className="tl-icone" aria-hidden="true">
-        {icone}
+        <Objet e={icone} />
       </p>
       <h2>{titre}</h2>
       <p>{texte}</p>
@@ -84,7 +85,7 @@ export function Equipes({
       {equipes.map((e, i) => (
         <p key={i} className={`mj-equipe is-${i} ${active === i ? 'is-active' : ''}`}>
           <strong>
-            {EQUIPES[i]} : {e.points}
+            <Objet e={i === 0 ? 'buzzer-rose' : 'buzzer-bleu'} /> {EQUIPES[i]} : {e.points}
           </strong>
           <span>{e.noms.join(', ')}</span>
         </p>

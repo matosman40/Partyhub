@@ -10,7 +10,17 @@ import {
   defaultCharacterFor,
   type CharacterSpec,
 } from '@partyhub/shared';
-import { Character, DecorObjets, Objet, Podium } from '@partyhub/games/client';
+import {
+  Animateur,
+  Character,
+  DECORS,
+  DecorObjets,
+  Objet,
+  Podium,
+  PERSONNAGES,
+  Personnage,
+  Savante,
+} from '@partyhub/games/client';
 import { decorEtapeUrl, fondIllustre, gameBackgroundUrl } from '../gameBackgrounds.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -142,26 +152,25 @@ describe('Objets illustrés et podium', () => {
   });
 
   it('le décor de chaque jeu ne montre que des images fournies', () => {
-    for (const id of [
-      'zero-dignite',
-      'mort-de-rire',
-      'derniere-tournee',
-      'sur-le-front',
-      'patate-chaude',
-      'ethylotest',
-      'cave-odile',
-      'karaoke',
-      'humour-noir',
-      'plutot-qui',
-      'bombes-party',
-      'boum',
-      'imposteur',
-      'quiz-party',
-      'inconnu',
-    ]) {
+    for (const id of [...Object.keys(DECORS), 'inconnu']) {
       const srcs = [...renderToStaticMarkup(<DecorObjets gameId={id} />).matchAll(/src="([^"]*)"/g)].map((m) => m[1]!);
       expect(srcs.length, id).toBe(6);
       for (const src of srcs) expect(src !== '' && existsSync(join(__dirname, '../../public', src)), id).toBe(true);
+    }
+  });
+
+  it('le présentateur a un dessin pour chaque humeur', () => {
+    for (const humeur of ['neutre', 'victoire', 'defaite', 'gene', 'amoche'] as const) {
+      const src = /src="([^"]*)"/.exec(renderToStaticMarkup(<Animateur humeur={humeur} />))![1]!;
+      expect(existsSync(join(__dirname, '../../public', src)), humeur).toBe(true);
+    }
+    for (const nom of PERSONNAGES) {
+      const src = /src="([^"]*)"/.exec(renderToStaticMarkup(<Personnage nom={nom} />))![1]!;
+      expect(existsSync(join(__dirname, '../../public', src)), src).toBe(true);
+    }
+    for (const contente of [true, false]) {
+      const src = /src="([^"]*)"/.exec(renderToStaticMarkup(<Savante contente={contente} />))![1]!;
+      expect(existsSync(join(__dirname, '../../public', src)), src).toBe(true);
     }
   });
 

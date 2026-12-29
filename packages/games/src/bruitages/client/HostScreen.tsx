@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { play } from '../../client/audio.js';
 import { useRemaining } from '../../client/hooks.js';
 import { EnCours } from '../../client/soiree.js';
+import { Personnage } from '../../client/Objet.js';
 import type { HostViewProps } from '../../client/types.js';
 import { Avatar, FinalHost, WaitingScreen } from '../../client/ui.js';
 import type { BruitagesPublic } from '../module.js';
@@ -19,8 +20,10 @@ export function BruitagesHost({ publicState, hostState, now }: HostViewProps) {
   if (pub.phase === 'final') return <FinalHost ranking={pub.ranking} />;
   if (pub.phase === 'ready') return <WaitingScreen title="On s’éclaircit la gorge…" />;
   const m = pub.mystere;
+  const seul = phase === 'studio' || phase === 'entracte';
   return (
-    <section className={`game-host tl db mj is-${pub.phase}`}>
+    <section className={`game-host tl db mj is-${pub.phase} ${seul ? 'a-animateur is-annonce a-perso' : ''}`}>
+      {seul && <Personnage nom="bruiteur" />}
       {son?.son && phase !== 'solution' && <audio key={son.cle} autoPlay loop={phase === 'devine'} src={son.son} />}
       <p className="tl-etape">
         📢{' '}
