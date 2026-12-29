@@ -83,7 +83,7 @@ jobs:
           if ($r.ExitCode -ne 0) { Get-Content installation.log -Tail 60; throw "msiexec : $($r.ExitCode)" }
           $dossier = "$env:ProgramFiles\PartyHub"
           Get-ChildItem $dossier | Select-Object -ExpandProperty Name
-          if (-not (Test-Path "$dossier\app\packages\server\dist\index.js")) { throw 'Le serveur manque dans l’installateur' }
+          if (-not (Test-Path "$dossier\app\packages\server\dist\index.js")) { throw 'Le serveur manque dans le MSI' }
           if (-not (Get-NetFirewallRule -DisplayName PartyHub)) { throw 'Règle de pare-feu absente' }
           if (-not (Test-Path "$env:PUBLIC\Desktop\PartyHub.lnk")) { throw 'Raccourci absent du Bureau' }
           $env:PARTYHUB_ESSAI = '1'; $env:PARTYHUB_DOSSIER = "$env:RUNNER_TEMP\donnees"
