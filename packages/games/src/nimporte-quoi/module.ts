@@ -278,8 +278,8 @@ export const nimporteQuoi: GameModule<NimporteQuoiState, NimporteQuoiSettings> =
     };
   },
 
+  accueille: (s) => s.phase !== 'final',
   onPlayerJoin(s, p: PlayerRef) {
-    if (s.phase !== 'ready') return s;
     return { ...s, players: { ...s.players, [p.id]: p.name }, points: { ...s.points, [p.id]: s.points[p.id] ?? 0 } };
   },
   onPlayerLeave(s, p: PlayerRef) {

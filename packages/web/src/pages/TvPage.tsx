@@ -9,6 +9,7 @@ import { viewsFor } from '../games.js';
 import { PlayerAvatar } from '../components/PlayerAvatar.js';
 import { DeviceIcons } from '../components/DeviceIcons.js';
 import { GameLogo } from '../components/GameLogo.js';
+import { Qr } from '../components/Qr.js';
 import { useDistance } from '../distance.js';
 import { GameScene } from '../components/GameScene.js';
 import { StagePhoto } from '../components/StagePhoto.js';
@@ -180,8 +181,10 @@ export function TvPage() {
   const views = viewsFor(lobby.game);
   const inLobby = lobby.status === 'waiting' || lobby.status === 'full';
   const canStart = lobby.players.filter((p) => p.connected).length >= lobby.game.minPlayers;
-  const joinUrl = `${window.location.origin}/j/${lobby.code}`;
-  const spectateUrl = `${window.location.origin}/spectate/${lobby.code}`;
+  // Avec Cloudflare ouvert, tout le monde passe par son adresse : pas de certificat à installer.
+  const origine = distance.acces.voie === 'public' ? distance.acces.origine : window.location.origin;
+  const joinUrl = `${origine}/j/${lobby.code}`;
+  const spectateUrl = `${origine}/spectate/${lobby.code}`;
   const socket = getSocket();
   // Avatars de la salle par pseudo : les jeux affichent photo ou emoji sans rien transmettre de plus.
   const avatars = Object.fromEntries(lobby.players.map((p) => [p.name, p.avatar]));
@@ -357,6 +360,14 @@ export function TvPage() {
         <p className="corner-line">
           Code <strong>{lobby.code}</strong>
         </p>
+        {!inLobby && distance.acces.voie !== 'attente' && (
+          <>
+            <p className="corner-line">Scannez pour entrer dans la partie, ou seulement regarder :</p>
+            <div className="menu-qr">
+              <Qr value={`${origine}/invite/${lobby.code}`} size={180} />
+            </div>
+          </>
+        )}
         <p className="corner-line muted small">Joueurs : {joinUrl}</p>
         <p className="corner-line muted small">Spectateurs : {spectateUrl}</p>
       </DrawerSection>

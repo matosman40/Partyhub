@@ -474,6 +474,8 @@ export function PlayerSeat({
   const inLobby = lobby.status === 'waiting' || lobby.status === 'full';
   const views = viewsFor(lobby.game);
   const readyNow = readyPending ?? you.ready;
+  // Entré pendant une partie qui ne prend plus personne.
+  const attend = !inLobby && lobby.players.some((p) => p.id === you.id && p.attend);
 
   const avatars = Object.fromEntries(lobby.players.map((p) => [p.name, p.avatar]));
   const drawer = (
@@ -789,23 +791,31 @@ export function PlayerSeat({
                   Partie en pause : les actions reprendront à la reprise.
                 </p>
               )}
-              {lobby.status === 'ended' && <MyResult lobby={lobby} playerId={you.id} />}
-              <GameViewBoundary gameId={lobby.game.id} publicState={game.public}>
-                <Suspense fallback={<p className="muted">Chargement du jeu…</p>}>
-                  <MicroContext.Provider value={micro}>
-                    <SensorSenderContext.Provider value={sendSensor}>
-                      <views.Player
-                        publicState={game.public}
-                        playerState={game.player}
-                        playerId={you.id}
-                        now={view.now}
-                        send={send}
-                        connected={connected}
-                      />
-                    </SensorSenderContext.Provider>
-                  </MicroContext.Provider>
-                </Suspense>
-              </GameViewBoundary>
+              {lobby.status === 'ended' && !attend && <MyResult lobby={lobby} playerId={you.id} />}
+              {attend ? (
+                <section className="player-game tl-phone" role="status">
+                  <h2>Vous êtes dans la salle</h2>
+                  <p>Cette partie est déjà lancée : vous jouerez dès la prochaine, sans rien toucher.</p>
+                  <p className="muted">En attendant, regardez la TV et envoyez des réactions.</p>
+                </section>
+              ) : (
+                <GameViewBoundary gameId={lobby.game.id} publicState={game.public}>
+                  <Suspense fallback={<p className="muted">Chargement du jeu…</p>}>
+                    <MicroContext.Provider value={micro}>
+                      <SensorSenderContext.Provider value={sendSensor}>
+                        <views.Player
+                          publicState={game.public}
+                          playerState={game.player}
+                          playerId={you.id}
+                          now={view.now}
+                          send={send}
+                          connected={connected}
+                        />
+                      </SensorSenderContext.Provider>
+                    </MicroContext.Provider>
+                  </Suspense>
+                </GameViewBoundary>
+              )}
               <PendingNotice gameId={lobby.game.id} publicState={game.public} />
               <EmoteBar onPick={sendReaction} />
               {medias.gif && <BoutonGif onPick={sendGif} />}

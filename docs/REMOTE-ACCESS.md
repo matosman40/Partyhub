@@ -10,13 +10,17 @@ accès permanent.
 
 ## Inviter à distance (intégré)
 
-1. Une seule fois : menu → Administration → Système → Invités à distance → « Autoriser ».
-2. Dans le salon de la TV : « Inviter à distance ». Un QR code apparaît au bout de quelques secondes.
-3. Scannez-le, puis touchez « Envoyer le lien à un ami ». Il l'ouvre sur son téléphone pour jouer, et sur un ordinateur
-   pour voir l'écran.
+1. Une seule fois : menu → Administration → Système → Invités à distance → « Passer par Cloudflare pour toutes les
+   salles ».
+2. Créez une salle : son QR code passe par Cloudflare. Micro et caméra marchent sans certificat, à la maison comme
+   ailleurs. La première salle de la soirée demande une à deux minutes, les suivantes sont immédiates.
+3. Pour des amis absents : « Envoyer le lien à des amis absents », dans le salon de la TV.
+
+Si Cloudflare ou internet est en panne, la salle revient à l'adresse de la maison et l'écrit. On peut aussi la choisir :
+« Utiliser l'adresse de la maison ».
 
 L'adresse est temporaire (`https://….trycloudflare.com`) et passe par Cloudflare : ni compte, ni nom de domaine, ni port
-à ouvrir. Elle change à chaque ouverture, sans garantie de disponibilité. Elle se ferme sur demande, après 30 minutes
+à ouvrir. Elle change à chaque ouverture, sans garantie de disponibilité. Elle se ferme après 30 minutes
 sans salle, ou au bout de 8 heures.
 
 Les invités arrivent par une entrée séparée du serveur : l'administration, le magasin et la création de salles leur sont

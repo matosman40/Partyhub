@@ -16,16 +16,31 @@ const SUR_PLACE: ReadonlySet<string> = new Set([
 ]);
 export const jouableADistance = (gameId: string): boolean => !SUR_PLACE.has(gameId);
 
+/**
+ * Par où les téléphones rejoignent la salle.
+ * - public : par Cloudflare, donc micro et caméra sans certificat, même à la maison ;
+ * - attente : l’adresse s’ouvre ;
+ * - local : pas d’accès Cloudflare, il est en panne, ou l’hôte préfère l’adresse de la maison.
+ */
+export type Acces = { voie: 'public'; origine: string } | { voie: 'attente' } | { voie: 'local' };
+export function accesDe(view: TunnelView | null, prefereLocal: boolean): Acces {
+  if (!view?.available || !view.allowed || prefereLocal || view.state === 'error') return { voie: 'local' };
+  return view.state === 'on' && view.url ? { voie: 'public', origine: view.url } : { voie: 'attente' };
+}
+
 export interface Distance {
+  acces: Acces;
+  /** Revenir à l’adresse de la maison, ou reprendre celle de Cloudflare. */
+  preferer: (local: boolean) => void;
   view: TunnelView | null;
   error: string | null;
-  set: (on: boolean) => void;
 }
 
 /** Invités à distance, vus et commandés depuis l’écran de la salle. */
 export function useDistance(socket: AppSocket, connected: boolean): Distance {
   const [view, setView] = useState<TunnelView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [prefereLocal, setPrefereLocal] = useState(false);
 
   const ask = useCallback(
     (p: { on?: boolean }) => {
@@ -47,5 +62,21 @@ export function useDistance(socket: AppSocket, connected: boolean): Distance {
     if (connected) ask({});
   }, [connected, ask]);
 
-  return { view, error, set: (on) => ask({ on }) };
+  // Autorisé par l’administrateur : l’adresse s’ouvre dès qu’une salle est créée, sans rien demander. Après une panne,
+  // on n’insiste pas tout seul.
+  const ouvrir = Boolean(view?.available && view.allowed && view.state === 'off' && !prefereLocal);
+  useEffect(() => {
+    if (connected && ouvrir) ask({ on: true });
+  }, [connected, ouvrir, ask]);
+
+  return {
+    view,
+    error,
+    acces: accesDe(view, prefereLocal || error !== null),
+    preferer: (local) => {
+      setError(null);
+      setPrefereLocal(local);
+      if (!local && view?.state !== 'on') ask({ on: true });
+    },
+  };
 }

@@ -181,6 +181,7 @@ export const outils: GameModule<OutilsState, Record<string, never>> = {
       points: { ...s.points, [p.id]: s.points[p.id] ?? 0 },
     };
   },
+  accueille: () => true,
   onPlayerLeave(s, p) {
     if (s.phase !== 'ready') return s;
     const [players, lignes, points] = [{ ...s.players }, { ...s.lignes }, { ...s.points }];

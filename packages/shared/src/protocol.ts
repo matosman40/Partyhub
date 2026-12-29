@@ -56,6 +56,8 @@ export interface PublicPlayer {
   devices: DeviceKind[];
   /** Équipe du joueur (indice dans `series.teams`), ou null quand il n’y a pas d’équipes. */
   team: number | null;
+  /** Arrivé en cours de partie : il jouera dès la suivante. */
+  attend?: boolean;
 }
 
 /** Réglages du championnat du salon : nombre de manches (1 = partie unique) et d’équipes (0 = sans équipes). */

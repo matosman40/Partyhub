@@ -39,6 +39,13 @@ export function communs<S extends EtatSoiree>() {
   };
 }
 
+/** Pour les jeux qui accueillent du monde en pleine partie : le nouveau part de zéro. */
+export const entrer = <S extends EtatSoiree>(s: S, p: PlayerRef): S => ({
+  ...s,
+  players: { ...s.players, [p.id]: p.name },
+  points: { ...s.points, [p.id]: s.points[p.id] ?? 0 },
+});
+
 export const nom = (s: EtatSoiree, id: string): string => s.players[id] ?? '?';
 
 export const rang = (s: EtatSoiree, id: string): number | null =>

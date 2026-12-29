@@ -4,7 +4,7 @@ import { BRUIT_MAX_CHARS, BRUIT_MS } from '../bruitages/module.js';
 import { BRUITS } from '../bruitages/textes.js';
 import { freshDeck, markDrawn } from '../common/deck.js';
 import { addPoints, directory, everyConnectedDone, fail, ok, rankEntries, shuffle } from '../common/engine.js';
-import { communs, nom, passer, rang, SUITE, type EtatSoiree } from '../common/soiree.js';
+import { communs, entrer, nom, passer, rang, SUITE, type EtatSoiree } from '../common/soiree.js';
 import { emojiSon } from '../web/emojis-sons.js';
 import { mediasWeb, sansErreur } from '../web/medias.js';
 import { familleDe, TOUS_LES_BRUITS } from '../web/sons.js';
@@ -336,6 +336,8 @@ export const sonsImpossibles: GameModule<SonsImpossiblesState, SonsImpossiblesSe
     dureeMs: 0,
   }),
   ...communs<SonsImpossiblesState>(),
+  onPlayerJoin: entrer,
+  accueille: (s) => s.phase !== 'studio' && s.phase !== 'final',
 
   start(s, ctx) {
     if (s.phase !== 'ready') return fail('La partie a déjà commencé');

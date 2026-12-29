@@ -143,6 +143,8 @@ export class Room {
   readonly practice: boolean;
   lastActivity: number;
   status: RoomStatus = 'waiting';
+  /** Joueurs entrés pendant une partie qui ne peut pas les accueillir : ils jouent dès la suivante. */
+  private readonly arrivants = new Set<string>();
   readonly players = new Map<string, RoomPlayer>();
   /** Place de chaque personnage dans le salon (perdue avec la salle, jamais enregistrée). */
   private readonly positions = new Map<string, LobbyPosition>();
@@ -214,7 +216,11 @@ export class Room {
       random: () => this.env.random(),
       schedule: (key, ms) => this.schedule(key, ms),
       cancel: (key) => this.cancelTimer(key),
-      connectedPlayerIds: () => [...this.players.values()].filter((p) => p.bot || p.sockets.size > 0).map((p) => p.id),
+      // Un arrivant qui attend la prochaine partie ne doit bloquer aucune manche.
+      connectedPlayerIds: () =>
+        [...this.players.values()]
+          .filter((p) => (p.bot || p.sockets.size > 0) && !this.arrivants.has(p.id))
+          .map((p) => p.id),
       ...(env.ai ? { ai: env.ai } : {}),
       ...(env.gameData ? { profileData: env.gameData(module.manifest.id) } : {}),
       ...(env.images?.available() ? { images: env.images } : {}),
@@ -383,6 +389,7 @@ export class Room {
       devices: this.devicesOf(p),
       position: this.positions.get(p.id) ?? null,
       team: this.teamOf(p.id),
+      ...(this.arrivants.has(p.id) ? { attend: true } : {}),
     }));
     const game: GameInfo = { ...gameInfo(this.module), notice: this.env.notice(this.module.manifest.id) };
     return {
@@ -456,7 +463,7 @@ export class Room {
         ? null
         : {
             public: this.module.getPublicState(this.state),
-            player: this.module.getPlayerState(this.state, p.id),
+            player: this.arrivants.has(p.id) ? null : this.module.getPlayerState(this.state, p.id),
           },
     };
   }
@@ -465,7 +472,9 @@ export class Room {
   // Joueurs et sockets
   // ---------------------------------------------------------------------------
 
+  /** Tous les joueurs de la salle, pour une nouvelle partie : ceux qui attendaient y entrent. */
   private playerRefs(): PlayerRef[] {
+    this.arrivants.clear();
     return [...this.players.values()].map((p) => ({ id: p.id, name: p.name, profileId: p.profileId }));
   }
 
@@ -513,10 +522,6 @@ export class Room {
       if (existing) return this.attach(existing, socketId);
     }
 
-    if (!this.inLobby) {
-      return { ok: false, error: 'La partie a déjà commencé : impossible de rejoindre pour le moment.' };
-    }
-
     const finalName = profile ? profile.displayName : name;
     if (this.nameTaken(finalName)) {
       return { ok: false, error: 'Ce pseudo est déjà pris dans cette salle.' };
@@ -538,11 +543,10 @@ export class Room {
     };
     this.players.set(player.id, player);
     if (this.grille) this.grille = ajouterPersonnage(this.grille, player.id);
-    this.state = this.module.onPlayerJoin(
-      this.state,
-      { id: player.id, name: player.name, profileId: player.profileId },
-      this.ctx,
-    );
+    const ref = { id: player.id, name: player.name, profileId: player.profileId };
+    if (this.inLobby || (this.status === 'in_game' && this.module.accueille?.(this.state) === true)) {
+      this.state = this.module.onPlayerJoin(this.state, ref, this.ctx);
+    } else this.arrivants.add(player.id);
     this.refreshStatus();
     this.touch();
     this.hooks.onChange(this);
@@ -665,7 +669,9 @@ export class Room {
     this.players.delete(p.id);
     this.positions.delete(p.id);
     if (this.grille) this.grille = retirerPersonnage(this.grille, p.id);
-    this.state = this.module.onPlayerLeave(this.state, { id: p.id, name: p.name }, this.ctx);
+    // Le jeu n’a jamais connu un arrivant en attente.
+    if (!this.arrivants.delete(p.id))
+      this.state = this.module.onPlayerLeave(this.state, { id: p.id, name: p.name }, this.ctx);
     this.refreshStatus();
   }
 
@@ -720,7 +726,8 @@ export class Room {
   leave(playerId: string): Outcome {
     const p = this.players.get(playerId);
     if (!p) return { ok: false, error: 'Joueur inconnu.' };
-    if (!this.inLobby) return { ok: false, error: 'Impossible de quitter pendant la partie.' };
+    if (!this.inLobby && !this.arrivants.has(playerId))
+      return { ok: false, error: 'Impossible de quitter pendant la partie.' };
     this.dropPlayer(p);
     this.touch();
     this.hooks.onChange(this);
@@ -730,7 +737,8 @@ export class Room {
   kick(playerId: string): Result<{ sockets: string[] }> {
     const p = this.players.get(playerId);
     if (!p) return { ok: false, error: 'Joueur inconnu.' };
-    if (!this.inLobby) return { ok: false, error: 'Retrait impossible pendant la partie.' };
+    if (!this.inLobby && !this.arrivants.has(playerId))
+      return { ok: false, error: 'Retrait impossible pendant la partie.' };
     const sockets = [...p.sockets];
     this.dropPlayer(p);
     this.touch();
@@ -766,7 +774,8 @@ export class Room {
   removeBot(playerId: string): Outcome {
     const p = this.players.get(playerId);
     if (!p || !p.bot) return { ok: false, error: 'Robot introuvable.' };
-    if (!this.inLobby) return { ok: false, error: 'Retrait impossible pendant la partie.' };
+    if (!this.inLobby && !this.arrivants.has(playerId))
+      return { ok: false, error: 'Retrait impossible pendant la partie.' };
     this.dropPlayer(p);
     this.touch();
     this.hooks.onChange(this);
@@ -953,6 +962,7 @@ export class Room {
   /** Applique une action validée par le schéma du jeu (commun aux joueurs et aux robots). */
   private apply(p: RoomPlayer, type: string, payload: unknown): Outcome {
     if (this.paused) return { ok: false, error: PAUSED_ERROR };
+    if (this.arrivants.has(p.id)) return { ok: false, error: 'Vous jouerez dès la prochaine partie.' };
     if (!Object.hasOwn(this.module.actions, type)) {
       return { ok: false, error: 'Action inconnue.' };
     }

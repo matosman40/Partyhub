@@ -22,6 +22,8 @@ const KEY = 'tunnel_allowed';
 const KEY_FIXE = 'tunnel_fixe';
 const KEY_CLE = 'tunnel_fixe_cle';
 const ANNONCE_MS = 10_000;
+/** Cloudflare peut mettre une minute à faire connaître la nouvelle adresse à son programme. */
+export const PROPAGATION_MS = 90_000;
 /** Seules les adresses gratuites de Cloudflare sont acceptées : la clé ne part jamais ailleurs. */
 export const ADRESSE_FIXE = /^https:\/\/[a-z0-9-]+\.(?:pages|[a-z0-9-]+\.workers)\.dev$/;
 
@@ -42,6 +44,8 @@ export interface TunnelOptions {
   now?: () => number;
   /** Attend que l’adresse soit joignable (remplacé dans les tests). */
   reachable?: (url: string, signal: AbortSignal) => Promise<void>;
+  /** Délai laissé à l’adresse fixe pour mener à ce serveur (raccourci dans les tests). */
+  propagationMs?: number;
   /** Appel du Worker de l’adresse fixe (remplacé dans les tests). */
   fetch?: typeof fetch;
 }
@@ -147,6 +151,33 @@ export class TunnelService {
     if (erreur) this.options.logger.warn({ event: 'tunnel.fixed-failed' }, erreur);
   }
 
+  /**
+   * Un QR code affiché trop tôt mènerait à « La fête n’est pas ouverte ». On n’annonce l’adresse fixe que lorsqu’elle
+   * mène vraiment ici ; si elle tarde trop, l’adresse temporaire la remplace pour cette fois.
+   */
+  private async attendreFixe(signal: AbortSignal): Promise<void> {
+    const fixe = this.fixe;
+    if (!fixe || this.fixeErreur) return;
+    const limite = Date.now() + (this.options.propagationMs ?? PROPAGATION_MS);
+    while (!signal.aborted) {
+      try {
+        const res = await (this.options.fetch ?? fetch)(`${fixe}/api/health`, {
+          redirect: 'error',
+          signal: AbortSignal.timeout(ANNONCE_MS),
+        });
+        if (res.ok && ((await res.json()) as { ok?: unknown }).ok === true) return;
+      } catch {
+        // Pas encore : on réessaie.
+      }
+      if (Date.now() >= limite) {
+        this.fixeErreur = 'L’adresse fixe a trop tardé : l’adresse temporaire la remplace pour cette fois.';
+        this.options.logger.warn({ event: 'tunnel.fixed-slow' }, this.fixeErreur);
+        return;
+      }
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+  }
+
   setAllowed(on: boolean): void {
     this.options.kv.setKv(KEY, on ? '1' : '0');
     this.options.logger.info({ event: 'tunnel.allowed', on }, 'Invités à distance : autorisation modifiée');
@@ -205,6 +236,7 @@ export class TunnelService {
         void (this.options.reachable ?? waitForDns)(this.url, waiting.signal)
           .catch(() => undefined)
           .then(() => (waiting.signal.aborted || this.child !== child ? undefined : this.annoncer(this.url!)))
+          .then(() => (clearTimeout(this.timer), this.attendreFixe(waiting.signal)))
           .then(() => {
             // Fermé, ou relancé, pendant l’attente.
             if (waiting.signal.aborted || this.child !== child) return;

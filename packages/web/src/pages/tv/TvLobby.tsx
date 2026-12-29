@@ -21,12 +21,6 @@ export interface HandoffCode {
 }
 
 /** Ce que l’on attend avant de montrer l’invitation. */
-function messageAttente({ view, error }: Distance): string {
-  if (error) return error;
-  if (view?.state === 'error') return view.error ?? 'La connexion à Cloudflare a échoué.';
-  return 'Ouverture de l’adresse internet : comptez jusqu’à une minute.';
-}
-
 /** Le QR code du certificat laisse la place à celui du jeu après ce délai. */
 const CERTIFICAT_MS = 90_000;
 
@@ -57,9 +51,13 @@ export function TvLobby({
   /** Invités à distance. Absent : pas de bouton. */
   distance?: Distance;
 }) {
-  const certificate = usesLocalCertificate(new URL(joinUrl))
-    ? `${new URL(joinUrl).origin}${lienCertificat(new URL(joinUrl).pathname)}`
-    : null;
+  const acces = distance?.acces ?? { voie: 'local' as const };
+  const enAttente = acces.voie === 'attente';
+  // Par Cloudflare, aucun certificat à installer : on ne le propose qu’avec l’adresse de la maison.
+  const certificate =
+    acces.voie === 'local' && usesLocalCertificate(new URL(joinUrl))
+      ? `${new URL(joinUrl).origin}${lienCertificat(new URL(joinUrl).pathname)}`
+      : null;
   // Un seul QR code à la fois : avec deux à l’écran, l’appareil photo ouvrait souvent le mauvais.
   const [montreCertificat, setMontreCertificat] = useState(false);
   useEffect(() => {
@@ -68,12 +66,10 @@ export function TvLobby({
     return () => window.clearTimeout(id);
   }, [montreCertificat]);
   const qrCertificat = montreCertificat ? certificate : null;
-  // Invitation à distance : son QR code remplace celui du salon tant qu’on le demande.
   const [montreInvitation, setMontreInvitation] = useState(false);
-  const tunnel = distance?.view?.available ? distance.view : null;
-  const invitation =
-    montreInvitation && tunnel?.state === 'on' && tunnel.url ? `${tunnel.url}/invite/${lobby.code}` : null;
-  const attente = montreInvitation && !invitation;
+  const tunnel = distance?.view?.available && distance.view.allowed ? distance.view : null;
+  // Le QR code des amis absents ouvre une page qui sert aussi à transmettre le lien.
+  const invitation = montreInvitation && acces.voie === 'public' ? `${acces.origine}/invite/${lobby.code}` : null;
   const connected = lobby.players.filter((p) => p.connected).length;
   const apparences = useMemo(() => apparencesGrille(lobby.players), [lobby.players]);
   // Sans WebGL, ou si le plateau 3D échoue : le plateau 2D prend le relais (comme le Promoteur).
@@ -128,9 +124,13 @@ export function TvLobby({
 
       <div className="stage-lobby-main">
         <div className="stage-join">
-          <div className="stage-qr">
-            <Qr value={qrCertificat ?? invitation ?? joinUrl} size={240} />
-          </div>
+          {enAttente ? (
+            <div className="stage-attente" aria-hidden="true" />
+          ) : (
+            <div className="stage-qr">
+              <Qr value={qrCertificat ?? invitation ?? joinUrl} size={240} />
+            </div>
+          )}
           <div className="stage-code">
             {qrCertificat ? (
               <>
@@ -148,11 +148,11 @@ export function TvLobby({
                   <p className="stage-hint">Ce jeu se joue dans la même pièce : choisissez-en un autre pour eux.</p>
                 )}
               </>
-            ) : attente ? (
+            ) : enAttente ? (
               <>
-                <p className="stage-label">Invités à distance</p>
+                <p className="stage-label">On prépare l’adresse de la salle</p>
                 <p className="stage-hint" role="status">
-                  {messageAttente(distance!)}
+                  Micro et caméra marcheront sans certificat. La première fois de la soirée, comptez une à deux minutes.
                 </p>
               </>
             ) : (
@@ -161,6 +161,12 @@ export function TvLobby({
                 <p className="stage-code-big">{lobby.code}</p>
                 {/* Adresse entière : sans « https:// », le téléphone ouvre l’autre site du serveur (CasaOS). */}
                 <p className="stage-hint stage-url">ou tapez {joinUrl}</p>
+                {tunnel && acces.voie === 'local' && (
+                  <p className="stage-hint" role="status">
+                    {distance?.error ?? tunnel.error ?? 'Adresse de la maison.'} Pour le micro et la caméra, il faut le
+                    certificat.
+                  </p>
+                )}
               </>
             )}
           </div>
@@ -211,29 +217,28 @@ export function TvLobby({
             Lancer depuis mon téléphone (je suis l’hôte)
           </button>
         )}
-        {tunnel && (
+        {acces.voie === 'public' && (
           <button
             type="button"
             className="stage-distance"
             onClick={() => {
               setMontreCertificat(false);
               setMontreInvitation((on) => !on);
-              if (!montreInvitation && tunnel.state !== 'on') distance?.set(true);
             }}
           >
-            {montreInvitation ? 'Revenir au code du jeu' : '🌍 Inviter des amis à distance'}
+            {montreInvitation ? 'Revenir au code du jeu' : '🌍 Envoyer le lien à des amis absents'}
           </button>
         )}
-        {montreInvitation && tunnel?.state === 'on' && (
+        {tunnel && (
           <button
             type="button"
             className="link-btn"
             onClick={() => {
-              distance?.set(false);
               setMontreInvitation(false);
+              distance?.preferer(acces.voie !== 'local');
             }}
           >
-            Fermer l’accès à distance
+            {acces.voie === 'local' ? 'Passer par Cloudflare, sans certificat' : 'Utiliser l’adresse de la maison'}
           </button>
         )}
         {/* Tout en bas : à la télécommande, la première sélection doit rester « Lancer la partie ». */}

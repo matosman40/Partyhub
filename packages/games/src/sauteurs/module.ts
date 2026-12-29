@@ -295,6 +295,7 @@ export const sauteurs: GameModule<SauteursState, SauteursSettings> = {
     };
   },
 
+  accueille: () => true,
   onPlayerJoin(s, p: PlayerRef) {
     // Un arrivant en cours de partie rejoint à partir du niveau suivant (il n’est pas dans `expected`).
     return {

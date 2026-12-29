@@ -4,6 +4,19 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.43.0] - 2026-12-29
+
+### Ajouté
+
+- Cloudflare d’office : une fois l’accès autorisé dans l’administration, toutes les salles passent par lui. Plus de certificat à installer, même à la maison. En panne, la salle revient à l’adresse locale et le dit.
+- On peut entrer pendant une partie : le menu de la TV montre un QR code pour jouer ou seulement regarder. Le nouveau joue tout de suite dans les jeux qui le permettent (sons impossibles, cinéma interactif, réalisateur fou, n’importe quoi, sauteurs, boîte à outils), et dès la partie suivante ailleurs.
+- Dés en vrai relief qui roulent sur la TV, pièce qui tourne, noms qui défilent avant le tirage, buzzer qui s’enfonce et onde de choc au premier appui.
+- Boutons à ressort, reflet sur l’action principale et réponses qui arrivent l’une après l’autre, dans tous les jeux.
+
+### Corrigé
+
+- L’adresse fixe n’est affichée que lorsqu’elle mène vraiment au serveur : plus de page « La fête n’est pas ouverte » juste après l’ouverture.
+
 ## [0.42.0] - 2026-12-29
 
 ### Ajouté
