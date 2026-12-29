@@ -461,7 +461,12 @@ export class Room {
     return {
       now: this.clock(),
       lobby: this.lobbyView(),
-      game: this.inLobby ? null : { public: this.module.getPublicState(this.state) },
+      game: this.inLobby
+        ? null
+        : {
+            public: this.module.getPublicState(this.state),
+            ...(this.module.sonsPourTous ? { host: this.module.getHostState(this.state) } : {}),
+          },
     };
   }
 

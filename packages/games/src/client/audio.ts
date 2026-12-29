@@ -130,9 +130,10 @@ export function onMuteChange(listener: (value: boolean) => void): () => void {
   };
 }
 
-export function setMuted(value: boolean): void {
+/** `garder` à faux : le choix ne vaut que pour cet écran, sans changer celui de l’appareil. */
+export function setMuted(value: boolean, garder = true): void {
   muted = value;
-  saveMuted(value);
+  if (garder) saveMuted(value);
   if (master && ctx) master.gain.setTargetAtTime(value ? 0 : 0.85, ctx.currentTime, 0.03);
   for (const listener of muteListeners) listener(value);
 }

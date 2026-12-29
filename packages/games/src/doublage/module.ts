@@ -871,6 +871,7 @@ export const doublage: GameModule<DoublageState, DoublageSettings> = {
   calculateScores: (s) => rankEntries(s.players, points(s)),
   end: (s, ctx) => go(s, 'final', 0, ctx),
 
+  sonsPourTous: true,
   getPublicState: publicView,
 
   getPlayerState(s, playerId) {

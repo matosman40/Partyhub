@@ -55,7 +55,7 @@ export function rankLabel(rank: number): string {
 }
 
 function points(n: number): string {
-  return `${n} point${n > 1 ? 's' : ''}`;
+  return `${n} point${Math.abs(n) > 1 ? 's' : ''}`;
 }
 
 function medal(rank: number): ReactNode {

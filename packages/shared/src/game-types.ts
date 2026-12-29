@@ -188,6 +188,8 @@ export interface GameModule<S = any, C = any> {
   initialize(settings: C, players: PlayerRef[], ctx: GameContext): S;
   onPlayerJoin(state: S, player: PlayerRef, ctx: GameContext): S;
   onPlayerLeave(state: S, player: PlayerRef, ctx: GameContext): S;
+  /** Vrai si `getHostState` ne contient que des sons à jouer : un spectateur à distance les reçoit aussi. */
+  sonsPourTous?: boolean;
   /**
    * Vrai si un joueur peut entrer maintenant, en pleine partie : `onPlayerJoin` est alors appelé. Absent ou faux, il
    * attend dans la salle et joue la partie suivante.
