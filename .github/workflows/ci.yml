@@ -79,7 +79,8 @@ jobs:
     name: Navigation sur plusieurs tailles d'écran
     needs: code
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    # Environ 24 minutes avec plus de cinquante jeux ; une installation lente dépassait la limite de 25.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
