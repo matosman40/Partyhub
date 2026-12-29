@@ -1,9 +1,9 @@
 /**
- * Programme à coller dans un Worker Cloudflare gratuit. Il donne à PartyHub une adresse fixe
- * (`https://nom.compte.workers.dev`) : le tunnel, lui, change d’adresse à chaque ouverture, et PartyHub vient dire
+ * Programme à déposer dans un projet Cloudflare Pages gratuit, ou à coller dans un Worker. Il donne à PartyHub une
+ * adresse fixe (`https://nom.pages.dev` ou `https://nom.compte.workers.dev`) : le tunnel, lui, change d’adresse à chaque ouverture, et PartyHub vient dire
  * laquelle est la bonne. Le programme transmet ensuite pages et temps réel, sans rien garder.
  *
- * Écrit en JavaScript simple, sans outil à installer : il se colle tel quel dans l’éditeur de Cloudflare.
+ * Écrit en JavaScript simple, sans outil à installer : il fonctionne tel quel.
  */
 const SOURCE = String.raw`// PartyHub : adresse fixe. Ce programme contient une clé : ne le publiez pas.
 const CLE = '__CLE__';

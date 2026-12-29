@@ -73,11 +73,9 @@ export function TunnelAdmin() {
   );
 }
 
-/** Adresse fixe et gratuite : un Worker, créé par l’administrateur dans son compte Cloudflare. */
+/** Adresse fixe et gratuite : un projet Pages, créé par l’administrateur dans son compte Cloudflare. */
 function AdresseFixe({ view, onChange }: { view: TunnelView; onChange: (view: TunnelView) => void }) {
   const [url, setUrl] = useState(view.fixed?.url ?? '');
-  const [source, setSource] = useState<string | null>(null);
-  const [copie, setCopie] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -97,16 +95,6 @@ function AdresseFixe({ view, onChange }: { view: TunnelView; onChange: (view: Tu
         await api<TunnelView>('/api/admin/tunnel/fixe', { method: 'PUT', body: JSON.stringify({ url: value }) }),
       ),
     );
-  const show = () =>
-    run(async () => {
-      const { source } = await api<{ source: string }>('/api/admin/tunnel/worker');
-      setSource(source);
-      // Refusé hors HTTPS : le texte reste affiché, à copier à la main.
-      await navigator.clipboard?.writeText(source).then(
-        () => setCopie(true),
-        () => setCopie(false),
-      );
-    });
 
   return (
     <details open={Boolean(view.fixed)}>
@@ -115,42 +103,30 @@ function AdresseFixe({ view, onChange }: { view: TunnelView; onChange: (view: Tu
         <p className="muted small">
           Une adresse en HTTPS qui ne change jamais, avec un compte Cloudflare gratuit. À faire une seule fois.
         </p>
+        <a className="btn" href="/api/admin/tunnel/adresse-fixe.zip" download>
+          Télécharger le programme (zip)
+        </a>
+        <p className="muted small">Il contient une clé : ne le partagez pas.</p>
         <ol className="muted small">
           <li>
             Sur dash.cloudflare.com, créez un espace KV nommé <code>partyhub</code>.
           </li>
           <li>
-            Créez un Worker « Hello World » nommé <code>partyhub</code>, puis déployez-le.
+            Workers &amp; Pages → Create application → « Drag and drop your files » : choisissez un nom, il sera dans
+            l’adresse, puis déposez le zip.
           </li>
           <li>
-            Dans ses liaisons (Bindings), ajoutez l’espace KV sous le nom <code>ADRESSE</code>, en majuscules.
+            Dans ce projet, Settings → Bindings : ajoutez l’espace KV sous le nom <code>ADRESSE</code>, en majuscules.
           </li>
-          <li>Modifiez son code : effacez tout, collez le programme ci-dessous, puis déployez.</li>
-          <li>Collez ici l’adresse du Worker, qui finit par workers.dev.</li>
+          <li>Déposez le même zip une seconde fois (Create a new deployment, Production).</li>
+          <li>Collez ici l’adresse du projet, qui finit par pages.dev.</li>
         </ol>
-        <button type="button" className="btn" disabled={busy} onClick={() => void show()}>
-          Copier le programme du Worker
-        </button>
-        {source && (
-          <>
-            <p className="small" role="status">
-              {copie ? 'Programme copié.' : 'Copiez tout ce texte.'} Il contient une clé : ne le partagez pas.
-            </p>
-            <textarea
-              readOnly
-              rows={6}
-              value={source}
-              aria-label="Programme du Worker"
-              onFocus={(e) => e.target.select()}
-            />
-          </>
-        )}
         <label>
-          <span>Adresse du Worker</span>
+          <span>Adresse du projet</span>
           <input
             type="url"
             value={url}
-            placeholder="https://partyhub.moncompte.workers.dev"
+            placeholder="https://ma-soiree.pages.dev"
             onChange={(e) => setUrl(e.target.value)}
           />
         </label>

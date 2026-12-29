@@ -4,7 +4,7 @@ import type { AppSocket } from './realtime.js';
 
 /** Vrai quand la page est ouverte par l’adresse publique : le visiteur n’est pas dans la maison. */
 export const estADistance = (hostname: string = window.location.hostname): boolean =>
-  hostname.endsWith('.trycloudflare.com') || hostname.endsWith('.workers.dev');
+  /\.(?:trycloudflare\.com|pages\.dev|workers\.dev)$/.test(hostname);
 
 /** Jeux qui se passent un téléphone ou se regardent en face : injouables à distance. */
 const SUR_PLACE: ReadonlySet<string> = new Set([

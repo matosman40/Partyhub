@@ -22,8 +22,8 @@ const KEY = 'tunnel_allowed';
 const KEY_FIXE = 'tunnel_fixe';
 const KEY_CLE = 'tunnel_fixe_cle';
 const ANNONCE_MS = 10_000;
-/** Seules les adresses gratuites de Workers sont acceptées : la clé ne part jamais ailleurs. */
-export const ADRESSE_FIXE = /^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$/;
+/** Seules les adresses gratuites de Cloudflare sont acceptées : la clé ne part jamais ailleurs. */
+export const ADRESSE_FIXE = /^https:\/\/[a-z0-9-]+\.(?:pages|[a-z0-9-]+\.workers)\.dev$/;
 
 /** Adresse publique dans une ligne de cloudflared. L’adresse de son propre service, citée dans ses erreurs, est ignorée. */
 export function tunnelUrlIn(line: string): string | null {
@@ -105,7 +105,7 @@ export class TunnelService {
   async setFixed(adresse: string): Promise<{ ok: true } | { ok: false; error: string }> {
     const propre = adresse.trim().toLowerCase().replace(/\/+$/, '');
     if (propre && !ADRESSE_FIXE.test(propre)) {
-      return { ok: false, error: 'Adresse attendue : https://nom.compte.workers.dev' };
+      return { ok: false, error: 'Adresse attendue : https://nom.pages.dev' };
     }
     if (propre !== this.fixe) await this.annoncer('');
     this.options.kv.setKv(KEY_FIXE, propre);
@@ -122,7 +122,7 @@ export class TunnelService {
     const cle = this.options.kv.getKv(KEY_CLE);
     if (!fixe) return;
     if (!cle) {
-      this.fixeErreur = 'Copiez d’abord le programme dans le Worker.';
+      this.fixeErreur = 'Téléchargez d’abord le programme et déposez-le chez Cloudflare.';
       return;
     }
     let erreur: string | null = null;
@@ -134,10 +134,11 @@ export class TunnelService {
         redirect: 'error',
         signal: AbortSignal.timeout(ANNONCE_MS),
       });
-      if (res.status === 403) erreur = 'Le programme du Worker n’a pas la bonne clé. Recopiez-le.';
-      else if (res.status === 500) erreur = 'Il manque la liaison KV « ADRESSE » au Worker.';
+      if (res.status === 403) erreur = 'Le programme en ligne n’a pas la bonne clé. Déposez-le à nouveau.';
+      else if (res.status === 500)
+        erreur = 'Il manque la liaison KV « ADRESSE », ou le dépôt fait après l’avoir ajoutée.';
       else if (!res.ok || ((await res.json()) as { ok?: unknown }).ok !== true) {
-        erreur = 'Le Worker ne contient pas le programme de PartyHub.';
+        erreur = 'Cette adresse ne contient pas le programme de PartyHub.';
       }
     } catch {
       erreur = 'L’adresse fixe ne répond pas.';
