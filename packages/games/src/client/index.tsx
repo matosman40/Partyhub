@@ -250,6 +250,14 @@ export const clientViews: Record<string, GameClientViews> = {
     ]);
     return { Settings: SousTitresSettingsForm, Host: SousTitresHost, Player: SousTitresPlayer };
   }),
+  'nimporte-quoi': lazyViews(async () => {
+    const [{ NimporteQuoiHost }, { NimporteQuoiPlayer }, { NimporteQuoiSettingsForm }] = await Promise.all([
+      import('../nimporte-quoi/client/HostScreen.js'),
+      import('../nimporte-quoi/client/PlayerScreen.js'),
+      import('../nimporte-quoi/client/Settings.js'),
+    ]);
+    return { Settings: NimporteQuoiSettingsForm, Host: NimporteQuoiHost, Player: NimporteQuoiPlayer };
+  }),
   'vo-massacree': lazyViews(async () => {
     const [{ VoMassacreeHost }, { VoMassacreePlayer }, { VoMassacreeSettingsForm }] = await Promise.all([
       import('../vo-massacree/client/HostScreen.js'),
@@ -543,3 +551,4 @@ export { useSteppedPositions } from '../promoteur/client/useStepped.js';
 export { usePrefersReducedMotion } from './motion.js';
 export { BotsContext, PauseContext, useRemaining } from './hooks.js';
 export { TimerBar } from './ui.js';
+export { ANNONCES, type MomentAnnonce } from '../web/annonces.js';

@@ -18,6 +18,7 @@ import { useArrivalMoods } from '../components/useArrivalMoods.js';
 import { useLobbyMoods } from '../components/useLobbyMoods.js';
 import { RoomSensors } from '../components/RoomSensors.js';
 import { ChatPanel, EmoteBar, ReactionLayer } from '../components/Social.js';
+import { GifLayer, Presentateur, useMedias } from '../components/MediasSoiree.js';
 import { VoiceLayer } from '../components/VoiceLayer.js';
 import { ConnectingNotice } from '../components/ConnectingNotice.js';
 import { NoticeDialog } from '../components/NoticeDialog.js';
@@ -73,6 +74,7 @@ export function TvPage() {
   const [error, setError] = useState<string | null>(null);
   const [closed, setClosed] = useState<string | null>(null);
   const [chat, setChat] = useState<ChatMessage[]>([]);
+  const medias = useMedias();
   const [chatError, setChatError] = useState<string | null>(null);
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [board3d, setBoard3d] = useState(read3DPreference);
@@ -532,6 +534,8 @@ export function TvPage() {
               {!fondPeint && <DecorObjets gameId={lobby.game.id} discret={!inLobby} />}
               {photo && <StagePhoto key={photo.url} url={photo.url} variant={photo.variant} />}
               <ReactionLayer socket={socket} />
+              <GifLayer socket={socket} />
+              <Presentateur actif={medias.voix} statut={lobby.status} phase={phaseOf(game?.public)} />
               <VoiceLayer socket={socket} />
 
               {error && (

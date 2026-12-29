@@ -1,0 +1,140 @@
+# Installateur Windows : construit le MSI, l'installe pour de vrai, joue une partie en HTTPS, puis le désinstalle.
+# Sur main, publie le fichier dans la release « windows », toujours à la même adresse.
+#
+# Le MSI n'est pas signé (un certificat de signature est payant) : Windows affiche un avertissement, voir docs/WINDOWS.md.
+name: Installateur Windows
+
+on:
+  push:
+    branches: ['**']
+    paths: ['windows/**', '.github/workflows/windows.yml']
+  workflow_run:
+    # Après chaque version du serveur, l'installateur suit.
+    workflows: ['Étiqueter une version']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CADDY: '2.10.0'
+  CLOUDFLARED: '2026.8.1'
+  CLOUDFLARED_SHA256: 8f1d6f87b8756dbf37064b16e2c8251b69d816305e4f4373e1b80efb28d13b83
+
+jobs:
+  msi:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: windows-2022
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - id: version
+        shell: bash
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Compiler PartyHub
+        shell: bash
+        run: npm ci --no-audit --no-fund && npm run build && npm prune --omit=dev --no-audit --no-fund
+      - name: Assembler le contenu
+        shell: bash
+        run: |
+          node windows/assembler.mjs windows/contenu
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "https://github.com/caddyserver/caddy/releases/download/v$CADDY/caddy_${CADDY}_windows_amd64.zip"
+          curl -fsSLO "https://github.com/caddyserver/caddy/releases/download/v$CADDY/caddy_${CADDY}_checksums.txt"
+          grep "caddy_${CADDY}_windows_amd64.zip\$" "caddy_${CADDY}_checksums.txt" | sha512sum -c -
+          7z x -y -ocaddy "caddy_${CADDY}_windows_amd64.zip" >/dev/null
+          cp caddy/caddy.exe "$GITHUB_WORKSPACE/windows/contenu/"
+          cp caddy/LICENSE "$GITHUB_WORKSPACE/windows/contenu/LICENSE-Caddy.txt"
+          curl -fsSL -o cloudflared.exe "https://github.com/cloudflare/cloudflared/releases/download/$CLOUDFLARED/cloudflared-windows-amd64.exe"
+          echo "$CLOUDFLARED_SHA256  cloudflared.exe" | sha256sum -c -
+          cp cloudflared.exe "$GITHUB_WORKSPACE/windows/contenu/"
+          du -sh "$GITHUB_WORKSPACE/windows/contenu"
+      - name: Construire le MSI
+        shell: bash
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add -g WixToolset.Firewall.wixext/5.0.2
+          wix extension add -g WixToolset.UI.wixext/5.0.2
+          mkdir -p sortie
+          wix build windows/PartyHub.wxs -arch x64 -culture fr-FR -loc windows/fr.wxl \
+            -ext WixToolset.Firewall.wixext -ext WixToolset.UI.wixext \
+            -d Version=${{ steps.version.outputs.version }} -d "Contenu=$(cygpath -w "$PWD/windows/contenu")" -d "Licence=$(cygpath -w "$PWD/windows/licence.rtf")" \
+            -o sortie/PartyHub-Windows.msi
+          rm -f sortie/*.wixpdb
+          (cd sortie && sha256sum PartyHub-Windows.msi > PartyHub-Windows.msi.sha256 && ls -l && cat ./*.sha256)
+      - name: Installer, jouer, désinstaller
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $msi = (Resolve-Path sortie/PartyHub-Windows.msi).Path
+          $r = Start-Process msiexec -ArgumentList '/i', "`"$msi`"", '/qn', '/l*v', 'installation.log' -Wait -PassThru
+          if ($r.ExitCode -ne 0) { Get-Content installation.log -Tail 60; throw "msiexec : $($r.ExitCode)" }
+          $dossier = "$env:ProgramFiles\PartyHub"
+          Get-ChildItem $dossier | Select-Object -ExpandProperty Name
+          if (-not (Test-Path "$dossier\app\packages\server\dist\index.js")) { throw 'Le serveur manque dans le MSI' }
+          if (-not (Get-NetFirewallRule -DisplayName PartyHub)) { throw 'Règle de pare-feu absente' }
+          if (-not (Test-Path "$env:PUBLIC\Desktop\PartyHub.lnk")) { throw 'Raccourci absent du Bureau' }
+          $env:PARTYHUB_ESSAI = '1'; $env:PARTYHUB_DOSSIER = "$env:RUNNER_TEMP\donnees"
+          $p = Start-Process "$dossier\node.exe" -ArgumentList 'lanceur.mjs' -WorkingDirectory $dossier -PassThru -NoNewWindow -RedirectStandardOutput lanceur.txt
+          $fichier = "$env:PARTYHUB_DOSSIER\adresse.txt"
+          for ($i = 0; $i -lt 90 -and -not (Test-Path $fichier); $i++) { Start-Sleep 1 }
+          Get-Content lanceur.txt
+          if (-not (Test-Path $fichier)) { Get-Content "$env:PARTYHUB_DOSSIER\lanceur.log"; throw 'PartyHub ne démarre pas' }
+          $adresse = Get-Content $fichier
+          $env:NODE_EXTRA_CA_CERTS = "$env:PARTYHUB_DOSSIER\certificats\pki\authorities\local\root.crt"
+          node -e "const b='$adresse';fetch(b+'/api/health').then(async r=>{console.log(b,r.status,await r.text());const c=await fetch(b+'/certificat/racine.crt');console.log('certificat',c.status);process.exit(r.ok&&c.ok?0:1)}).catch(e=>{console.error(e);process.exit(1)})"
+          if ($LASTEXITCODE -ne 0) { Get-Content "$env:PARTYHUB_DOSSIER\lanceur.log" -Tail 40; throw 'HTTPS en échec' }
+          $env:PYTHONUTF8 = '1'
+          pip install --quiet playwright; python windows/essai.py $adresse
+          if ($LASTEXITCODE -ne 0) { Get-Content "$env:PARTYHUB_DOSSIER\lanceur.log" -Tail 40; throw 'Partie en échec' }
+          # Le serveur s'arrête (bouton « Redémarrer ») : le lanceur doit le relancer.
+          Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -like '*server*dist*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+          Start-Sleep 12
+          if ((Invoke-WebRequest http://127.0.0.1:8282/api/health -UseBasicParsing).StatusCode -ne 200) { throw 'Le serveur ne repart pas' }
+          taskkill /T /F /PID $p.Id | Out-Null
+          $r = Start-Process msiexec -ArgumentList '/x', "`"$msi`"", '/qn' -Wait -PassThru
+          if ($r.ExitCode -ne 0) { throw "Désinstallation : $($r.ExitCode)" }
+          if (Test-Path "$dossier\node.exe") { throw 'Des fichiers restent après la désinstallation' }
+          if (-not (Test-Path "$env:PARTYHUB_DOSSIER\data")) { throw 'Les données ont été effacées' }
+          Write-Host 'Installé, joué, relancé, désinstallé.'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: msi
+          path: sortie
+
+  publier:
+    needs: msi
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: msi
+          path: sortie
+      - name: Publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.msi.outputs.version }}
+        run: |
+          # Une seule release, dont le fichier est remplacé : le lien de téléchargement ne change jamais.
+          if ! gh release view windows >/dev/null 2>&1; then
+            gh release create windows --title "PartyHub pour Windows" --notes "Préparation…" --latest=false --target "$GITHUB_SHA"
+          fi
+          gh release upload windows sortie/PartyHub-Windows.msi sortie/PartyHub-Windows.msi.sha256 --clobber
+          sed "s/{{VERSION}}/$VERSION/" windows/NOTES.md > notes.md
+          gh release edit windows --title "PartyHub $VERSION pour Windows" --notes-file notes.md --latest=false

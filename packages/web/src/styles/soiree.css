@@ -1770,3 +1770,299 @@ body:has(.control-dock) .music-toggle {
   font-weight: 700;
   cursor: pointer;
 }
+
+/* ---- Contenus d’internet : GIF, images et sons ---- */
+
+.gif-layer {
+  position: fixed;
+  z-index: 38;
+  right: 2.4vw;
+  bottom: 13vh;
+  width: min(22vw, 26rem);
+  margin: 0;
+  overflow: hidden;
+  border: 6px solid #ffd23f;
+  border-radius: 18px;
+  background: #0c0a1f;
+  pointer-events: none;
+  transform: rotate(3deg);
+  animation: gif-arrive 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+
+.gif-layer :is(img, video) {
+  display: block;
+  width: 100%;
+  max-height: 34vh;
+  object-fit: cover;
+}
+
+.gif-layer figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.3rem 0.8rem;
+  color: #fff;
+  font-size: clamp(0.95rem, 2.4vh, 1.4rem);
+}
+
+.gif-layer figcaption span {
+  opacity: 0.8;
+  font-size: 0.75em;
+}
+
+@keyframes gif-arrive {
+  from {
+    transform: translateX(60%) rotate(18deg);
+    opacity: 0;
+  }
+}
+
+.gif-bar {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.gif-themes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.web-image {
+  position: relative;
+  margin: 0;
+}
+
+.web-image :is(img, video) {
+  display: block;
+  max-width: min(100%, 78vh);
+  height: min(46vh, 40rem);
+  object-fit: contain;
+  border: 6px solid #eceae3;
+  border-radius: 16px;
+  background: #0c0a1f;
+}
+
+.web-image figcaption {
+  position: absolute;
+  right: 0.8rem;
+  bottom: 0.7rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 8px;
+  background: rgba(8, 6, 24, 0.8);
+  color: #fff;
+  font-size: clamp(0.7rem, 1.6vh, 0.95rem);
+}
+
+.nq-scene {
+  display: grid;
+  place-items: center;
+  min-height: 30vh;
+}
+
+.nq.is-lecture .web-image :is(img, video) {
+  height: min(36vh, 30rem);
+}
+
+.nq-film {
+  display: grid;
+  gap: 0.8rem;
+  justify-items: center;
+}
+
+.nq-film .web-image :is(img, video) {
+  height: min(34vh, 28rem);
+}
+
+.nq-film small {
+  font-size: 0.55em;
+}
+
+.nq-onde {
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+  height: 28vh;
+}
+
+.nq-onde span {
+  width: 1rem;
+  height: 100%;
+  border-radius: 999px;
+  background: #ff4f8b;
+  animation: nq-onde 0.7s ease-in-out infinite alternate;
+}
+
+.nq-onde span:nth-child(even) {
+  background: #ffd23f;
+}
+
+@keyframes nq-onde {
+  from {
+    transform: scaleY(0.12);
+  }
+}
+
+.nq-bulle {
+  max-width: 60rem;
+  margin: 0;
+  padding: 0.8em 1.2em;
+  border-radius: 22px;
+  background: #eceae3;
+  color: #14122e;
+  font-size: clamp(1.2rem, 3.8vh, 2.3rem);
+  font-weight: 700;
+  line-height: 1.25;
+  animation: db-monte 0.4s ease both;
+}
+
+.nq-liste {
+  display: grid;
+  gap: 0.5rem;
+  width: min(100%, 68rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: clamp(1rem, 3vh, 1.7rem);
+  text-align: left;
+}
+
+.nq-liste li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.9rem;
+  align-items: center;
+  padding: 0.45rem 1rem;
+  border: 3px solid transparent;
+  border-radius: 14px;
+  background: rgba(12, 10, 31, 0.86);
+}
+
+.nq-liste em {
+  color: #ffd23f;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.nq-liste .is-gagnant {
+  border-color: #ffd23f;
+}
+
+.nq-liste .is-vrai {
+  border-color: #7be495;
+}
+
+.nq.is-film .nq-liste {
+  font-size: clamp(0.9rem, 2.4vh, 1.35rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gif-layer,
+  .nq-onde span,
+  .nq-bulle {
+    animation: none;
+  }
+}
+
+/* ---- Glaçon, la mascotte des réactions ---- */
+
+.glacon {
+  display: block;
+  width: 1.9em;
+  height: 1.9em;
+  object-fit: contain;
+}
+
+/* Bouton étroit : on recadre sur le visage, le reste déborde sans gêner. */
+.emote-bar button {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.emote-bar .glacon {
+  width: 118%;
+  max-width: none;
+  height: auto;
+  margin: 0 -9%;
+}
+
+.emote-bar button > span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+}
+
+.gif-themes .btn {
+  justify-content: flex-start;
+}
+
+.gif-themes .glacon {
+  width: 2.6rem;
+  height: 2.6rem;
+}
+
+.float-emoji .glacon {
+  width: clamp(6rem, 11vw, 11rem);
+  height: auto;
+  transform-origin: 50% 90%;
+  animation: glacon-rebond 0.7s ease-in-out infinite alternate;
+}
+
+.float-emoji :is(.is-mdr, .is-bravo) {
+  animation: glacon-secoue 0.16s linear infinite alternate;
+}
+
+.float-emoji .is-danse {
+  animation: glacon-danse 0.45s ease-in-out infinite alternate;
+}
+
+.float-emoji .is-choque {
+  animation: glacon-choc 0.5s ease-out infinite alternate;
+}
+
+.float-emoji .is-mort {
+  animation-duration: 1.3s;
+}
+
+@keyframes glacon-rebond {
+  from {
+    transform: scale(1.06, 0.94);
+  }
+  to {
+    transform: scale(0.96, 1.05);
+  }
+}
+
+@keyframes glacon-secoue {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(4deg) translateY(-3%);
+  }
+}
+
+@keyframes glacon-danse {
+  from {
+    transform: rotate(-13deg) translateX(-6%);
+  }
+  to {
+    transform: rotate(13deg) translateX(6%);
+  }
+}
+
+@keyframes glacon-choc {
+  from {
+    transform: scale(0.9);
+  }
+  to {
+    transform: scale(1.12, 1.18);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float-emoji .glacon {
+    animation: none;
+  }
+}

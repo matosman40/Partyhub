@@ -309,6 +309,15 @@ export const GAME_LOGOS: Record<string, LogoSpec> = {
     mark: 'star',
     tilt: -5,
   },
+  'nimporte-quoi': {
+    lines: ['N’importe', 'quoi'],
+    fill: '#ECEAE3',
+    edge: '#FF4F8B',
+    ink: '#14122E',
+    sky: ['#14122E', '#1B1A4B'],
+    mark: 'star',
+    tilt: 5,
+  },
   'vo-massacree': {
     lines: ['VO', 'massacrée'],
     fill: '#FF4F8B',

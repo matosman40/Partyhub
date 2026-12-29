@@ -22,9 +22,10 @@ import type { StoreService } from '../store/service.js';
 import type { CardGameService } from '../cards/service.js';
 import { embedCardAssets, restoreCardAssets } from '../cards/assets.js';
 import { PROPOSAL_MAX_PENDING, PROPOSAL_MAX_PER_DAY, type BoumBankService } from '../boum/service.js';
-import { IMPORT_MAX_BYTES, isBankType } from '@partyhub/games';
+import { ANNONCES, IMPORT_MAX_BYTES, isBankType, type MomentAnnonce } from '@partyhub/games';
 import { z } from 'zod';
 import type { Extraits } from '../extraits.js';
+import { CLE_DU_SERVICE, type FichierWeb, type MediasServeur, type ServiceWeb } from '../medias-web.js';
 import type { AssetService } from '../assets/service.js';
 import { PackageExportError, type PackageService } from '../packages/service.js';
 import type { CodeGameService } from '../code-games/service.js';
@@ -101,6 +102,8 @@ export interface AppDeps {
   config: AppConfig;
   /** Extraits du karaoké, téléchargés puis servis par ce serveur. */
   extraits?: Extraits;
+  /** GIF, sons, films et voix venus d’internet, servis par ce serveur. */
+  medias?: MediasServeur;
   /** Invités à distance. Absent dans les tests qui n’en ont pas besoin. */
   tunnel?: () => TunnelService | undefined;
   logger: Logger;
@@ -937,6 +940,39 @@ export function createApp(deps: AppDeps): express.Express {
     }
     res.status(206).setHeader('Content-Range', `bytes ${plage.start}-${plage.end}/${data.length}`);
     res.end(data.subarray(plage.start, plage.end + 1));
+  });
+
+  /** Ce que les clés de l’administration permettent : les écrans n’affichent que les boutons utiles. */
+  api.get('/medias', (_req, res) => {
+    res.json({ gif: deps.medias?.disponible('klipy') ?? false, voix: deps.medias?.disponible('elevenlabs') ?? false });
+  });
+
+  const envoyerMedia = (res: Response, fichier: FichierWeb | null | undefined) => {
+    if (!fichier) {
+      res.status(404).json({ error: 'Fichier introuvable.' });
+      return;
+    }
+    res.setHeader('Content-Type', fichier.type);
+    res.setHeader('Cache-Control', 'private, max-age=86400');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.end(fichier.data);
+  };
+  /** Fichier choisi par un jeu. Un identifiant inconnu ne déclenche aucun téléchargement. */
+  api.get('/medias/:id', async (req, res) => {
+    const id = req.params.id ?? '';
+    envoyerMedia(res, /^[a-f0-9]{24}$/.test(id) ? await deps.medias?.contenu(id) : null);
+  });
+  /** Phrase du présentateur, prise dans une liste fermée : le quota de voix ne peut pas être détourné. */
+  api.get('/annonces/:moment/:numero', async (req, res) => {
+    const phrases = Object.hasOwn(ANNONCES, req.params.moment ?? '')
+      ? ANNONCES[req.params.moment as MomentAnnonce]
+      : undefined;
+    const texte = phrases?.[Number(req.params.numero)];
+    envoyerMedia(res, texte ? await deps.medias?.dire(texte) : null);
+  });
+  /** Vrai son d’une image de Bruits de bouche, pris dans une liste fermée lui aussi. */
+  api.get('/vrais-bruits/:nom', async (req, res) => {
+    envoyerMedia(res, await deps.medias?.vraiBruit(req.params.nom ?? ''));
   });
 
   /** Images générées par IA : identifiants aléatoires, contenu immuable. */
@@ -2284,6 +2320,18 @@ export function createApp(deps: AppDeps): express.Express {
     // Journal : le nom du réglage et l’action, jamais sa valeur (un secret peut en être une).
     logger.info({ event: 'admin.server-setting', setting: env, action: result.action }, 'Réglage du serveur modifié');
     res.json(deps.serverSettings.list());
+  });
+
+  /** Essai réel d’une clé gratuite. La réponse dit ce qui ne va pas, sans jamais reprendre la clé. */
+  admin.post('/server-settings/:env/essai', async (req, res) => {
+    const service = (Object.keys(CLE_DU_SERVICE) as ServiceWeb[]).find((s) => CLE_DU_SERVICE[s] === req.params.env);
+    if (!service || !deps.medias) {
+      res.status(404).json({ error: 'Cette clé ne peut pas être testée ici.' });
+      return;
+    }
+    const resultat = await deps.medias.tester(service);
+    logger.info({ event: 'admin.media-key.tested', service, ok: resultat.ok }, 'Clé testée par l’administrateur');
+    res.json(resultat);
   });
 
   admin.post('/server-settings/restart', (_req, res) => {

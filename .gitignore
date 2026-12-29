@@ -22,3 +22,6 @@ __pycache__/
 
 # Captures des contrôles navigateur, par défaut dans le dossier du projet
 /shots/
+
+windows/contenu/
+sortie/

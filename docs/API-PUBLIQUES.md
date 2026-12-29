@@ -28,6 +28,19 @@ Garde-fous du script : tirage fixe (même résultat d'un lancement à l'autre si
 
 Mention de source à reprendre dans les crédits de l'application : « Données : Wikidata (CC0) ; API Géo, geo.api.gouv.fr (Licence Ouverte 2.0, Etalab). »
 
+## Pendant les parties (facultatif)
+
+Depuis la version 0.41.0, quelques jeux de soirée lisent des contenus en direct. Tout passe par `packages/server/src/medias-web.ts` : les clés restent sur le serveur, les fichiers sont servis par PartyHub, et chaque jeu continue sans eux.
+
+| API | Clé | Usage |
+|---|---|---|
+| [Wikimedia Commons](https://commons.wikimedia.org/) | non | seize images et vingt sons libres, choisis un par un (`medias-libres.ts`), quand Klipy ou Freesound ne sont pas réglés |
+| [Klipy](https://klipy.com/) | gratuite | GIF de réaction dans tous les jeux, images de N’importe quoi |
+| [Freesound](https://freesound.org/docs/api/) | gratuite | vrais bruits (CC0 seulement) |
+| [TMDB](https://developer.themoviedb.org/) | gratuite | films oubliés, avec leur résumé français |
+| [ElevenLabs](https://elevenlabs.io/docs) | gratuite | voix du présentateur : seize phrases, créées une fois puis gardées |
+| [YouTube Data](https://developers.google.com/youtube/v3) | gratuite | chansons entières du Karaoké |
+
 ## Photo mystère : photos et carte
 
 Les 29 photos viennent de Wikimedia Commons, relues une à une sur planches de contrôle avant d'être épinglées dans le script. Elles sont dans `packages/web/public/photo-mystere/` (5,2 Mo) avec leur auteur, leur licence et leur source dans `packages/games/src/photo-mystere/photos.fr.json`. Le jeu ne fait aucun appel réseau pendant une partie. La carte est celle du jeu Boum (`packages/games/src/boum/geo/`, données Natural Earth, domaine public).
@@ -49,9 +62,10 @@ Licences : à vérifier à nouveau avant le déploiement final (voir la mémoire
 
 | API | Raison |
 |---|---|
+| Openverse en direct | dix recherches par jour seulement sans inscription (constaté le 29 décembre 2026) |
 | Open Trivia DB, The Trivia API | questions en anglais seulement |
 | REST Countries | noms de capitales en anglais ; Wikidata donne les noms français |
-| Freesound, Pixabay, Unsplash, Pexels | clé obligatoire ; pour Pixabay, téléchargement automatisé interdit (voir `docs/AUDIO.md`) |
+| Pixabay, Unsplash, Pexels | clé obligatoire ; pour Pixabay, téléchargement automatisé interdit (voir `docs/AUDIO.md`) |
 | Blague.xyz | clé obligatoire |
 | Deck of Cards | accès refusé (403) au moment du test ; les jeux de cartes ont déjà leur paquet |
 | Pokéapi, Jikan et autres API d'œuvres sous droits | images et noms protégés (constat sur la nature des contenus, API non testées) |

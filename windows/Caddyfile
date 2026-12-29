@@ -1,0 +1,27 @@
+# HTTPS sur le réseau local, pour la version Windows. Mêmes règles que deploy/https/Caddyfile : seuls changent
+# l'adresse du serveur, le port et le dossier où Caddy garde son autorité interne.
+{
+	default_sni {$PARTYHUB_HOST}
+	auto_https disable_redirects
+	# Le lanceur propose lui-même d'installer le certificat racine, avec une explication.
+	skip_install_trust
+	admin off
+	storage file_system {$PARTYHUB_CADDY}
+}
+
+https://{$PARTYHUB_HOST}:{$PARTYHUB_HTTPS_PORT}, https://localhost:{$PARTYHUB_HTTPS_PORT} {
+	tls internal
+	encode zstd gzip
+
+	handle /certificat/racine.crt {
+		root * {$PARTYHUB_CADDY}/pki/authorities/local
+		rewrite * /root.crt
+		header Content-Type application/x-x509-ca-cert
+		header Content-Disposition attachment;filename=partyhub-autorite-locale.crt
+		file_server
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:{$PARTYHUB_PORT}
+	}
+}
