@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useWakeLock } from '../../client/device.js';
+import { useWakeLock, vibrate } from '../../client/device.js';
 import { useRemaining } from '../../client/hooks.js';
 import { Objet } from '../../client/Objet.js';
 import { Erreur, useEnvoi } from '../../client/soiree.js';
@@ -72,7 +72,10 @@ function Des({ envoi }: { envoi: Envoi }) {
         type="button"
         className="tl-gros"
         disabled={envoi.busy}
-        onClick={() => void envoi.envoyer('lancer', { nombre, faces })}
+        onClick={() => {
+          vibrate([20, 40, 20, 40, 60]);
+          void envoi.envoyer('lancer', { nombre, faces });
+        }}
       >
         🎲 Lancer
       </button>
@@ -208,16 +211,21 @@ function Scores({ envoi, pub }: { envoi: Envoi; pub: OutilsPublic }) {
 }
 
 function Buzzer({ envoi, place }: { envoi: Envoi; place: number }) {
+  const buzzer = () => {
+    if (place >= 0) return;
+    vibrate([90, 30, 40]);
+    void envoi.envoyer('buzz');
+  };
   return (
     <>
       <button
         type="button"
         className={`ou-buzzer ${place === 0 ? 'is-premier' : ''}`}
         disabled={place >= 0}
-        onPointerDown={() => place < 0 && void envoi.envoyer('buzz')}
-        onKeyDown={(e) => e.key === 'Enter' && place < 0 && void envoi.envoyer('buzz')}
+        onPointerDown={buzzer}
+        onKeyDown={(e) => e.key === 'Enter' && buzzer()}
       >
-        {place < 0 ? 'BUZZ' : place === 0 ? 'Premier !' : `${place + 1}e`}
+        <span>{place < 0 ? 'BUZZ' : place === 0 ? 'Premier !' : `${place + 1}e`}</span>
       </button>
       <button type="button" className="btn" disabled={envoi.busy} onClick={() => void envoi.envoyer('rearmer')}>
         Réarmer les buzzers

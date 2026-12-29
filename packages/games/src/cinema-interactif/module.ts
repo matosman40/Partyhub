@@ -3,7 +3,7 @@ import type { GameContext, GameModule } from '@partyhub/shared';
 import { freshDeck, markDrawn } from '../common/deck.js';
 import { addPoints, directory, everyConnectedDone, fail, ok, rankEntries, shuffle } from '../common/engine.js';
 import { dureeNarration } from '../common/narration.js';
-import { communs, nom, passer, rang, SUITE, type EtatSoiree } from '../common/soiree.js';
+import { communs, entrer, nom, passer, rang, SUITE, type EtatSoiree } from '../common/soiree.js';
 import { mediasWeb, sansErreur } from '../web/medias.js';
 import { HISTOIRES, type Etape, type Histoire } from './histoires.js';
 
@@ -241,6 +241,8 @@ export const cinemaInteractif: GameModule<CinemaInteractifState, CinemaInteracti
     dureeMs: 0,
   }),
   ...communs<CinemaInteractifState>(),
+  onPlayerJoin: entrer,
+  accueille: (s) => s.phase !== 'fin' && s.phase !== 'final',
 
   start(s, ctx) {
     if (s.phase !== 'ready') return fail('La partie a déjà commencé');

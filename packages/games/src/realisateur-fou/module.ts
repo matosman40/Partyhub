@@ -3,7 +3,7 @@ import type { GameContext, GameModule } from '@partyhub/shared';
 import { freshDeck, markDrawn } from '../common/deck.js';
 import { addPoints, directory, everyConnectedDone, fail, ok, rankEntries, shuffle } from '../common/engine.js';
 import { dureeNarration } from '../common/narration.js';
-import { communs, nom, passer, rang, SUITE, type EtatSoiree } from '../common/soiree.js';
+import { communs, entrer, nom, passer, rang, SUITE, type EtatSoiree } from '../common/soiree.js';
 import { mediasWeb, sansErreur } from '../web/medias.js';
 import { AMBIANCES, BRUITS_PLANS, FILMS, MISSIONS, NARRATEUR, ORDRE_MISSIONS, type Mission } from './textes.js';
 
@@ -339,6 +339,8 @@ export const realisateurFou: GameModule<RealisateurFouState, RealisateurFouSetti
     dureeMs: 0,
   }),
   ...communs<RealisateurFouState>(),
+  onPlayerJoin: entrer,
+  accueille: (s) => s.phase !== 'final',
 
   start(s, ctx) {
     if (s.phase !== 'ready') return fail('La partie a déjà commencé');

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
+  BUZZER_SFX,
   VOICE_MAX_PER_PROFILE,
   VOICE_MAX_SECONDS,
   VOICE_NAME_MAX,
@@ -7,9 +8,20 @@ import {
   type VoiceClip,
 } from '@partyhub/shared';
 import { api } from '../api.js';
+import { jouerSonPerso } from '../sonPerso.js';
 import { voiceUrl } from '../components/voiceQueue.js';
 import { authHeaders } from './session.js';
 import { checkVoiceFile, defaultVoiceName, pickRecordingType } from './voiceRecording.js';
+
+const NOMS_BUZZER: Readonly<Record<(typeof BUZZER_SFX)[number], string>> = {
+  buzz: 'Mauvaise réponse',
+  prout: 'Pet',
+  trombone: 'Trombone vexé',
+  boing: 'Ressort',
+  explode: 'Explosion',
+  applaudir: 'Applaudissements',
+  tada: 'Ta-da !',
+};
 
 interface Notice {
   ok: boolean;
@@ -24,7 +36,14 @@ interface Draft {
 }
 
 /** Les voix de profil : enregistrer (micro) ou importer un fichier, nommer, écouter, renommer, supprimer. */
-export function VoicesSection() {
+export function VoicesSection({
+  buzzer,
+  onBuzzer,
+}: {
+  /** Son personnel actuel : `sfx:nom`, `voix:id`, ou vide. */
+  buzzer: string;
+  onBuzzer: (buzzer: string) => void;
+}) {
   const [voices, setVoices] = useState<VoiceClip[] | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
@@ -253,6 +272,8 @@ export function VoicesSection() {
             <VoiceRow
               key={voice.id}
               voice={voice}
+              buzzer={buzzer === `voix:${voice.id}`}
+              onBuzzer={() => onBuzzer(`voix:${voice.id}`)}
               onPlay={() => play(voiceUrl(voice.id))}
               onRename={(name) => void rename(voice, name)}
               onRemove={() => void remove(voice)}
@@ -308,6 +329,31 @@ export function VoicesSection() {
         </div>
       )}
 
+      <h3>Mon son de buzzer</h3>
+      <p className="muted small">
+        La TV le joue quand vous buzzez le premier, et quand vous gagnez une partie. Choisissez un bruitage ici, ou
+        l’une de vos voix ci-dessus.
+      </p>
+      <div className="buzzer-choix" role="group" aria-label="Bruitage de buzzer">
+        {BUZZER_SFX.map((n) => (
+          <button
+            key={n}
+            type="button"
+            className="chip"
+            aria-pressed={buzzer === `sfx:${n}`}
+            onClick={() => {
+              jouerSonPerso(`sfx:${n}`);
+              onBuzzer(`sfx:${n}`);
+            }}
+          >
+            {NOMS_BUZZER[n]}
+          </button>
+        ))}
+        <button type="button" className="chip" aria-pressed={buzzer === ''} onClick={() => onBuzzer('')}>
+          Aucun
+        </button>
+      </div>
+
       {notice && (
         <p className={notice.ok ? 'muted small' : 'error small'} role={notice.ok ? 'status' : 'alert'}>
           {notice.text}
@@ -319,11 +365,16 @@ export function VoicesSection() {
 
 export function VoiceRow({
   voice,
+  buzzer = false,
+  onBuzzer,
   onPlay,
   onRename,
   onRemove,
 }: {
   voice: VoiceClip;
+  /** Vrai si cette voix est le son personnel du joueur. */
+  buzzer?: boolean;
+  onBuzzer?: () => void;
   onPlay: () => void;
   onRename: (name: string) => void;
   onRemove: () => void;
@@ -346,6 +397,11 @@ export function VoiceRow({
         <button type="button" className="btn small ghost" onClick={onPlay}>
           Écouter
         </button>
+        {onBuzzer && (
+          <button type="button" className="btn small ghost" aria-pressed={buzzer} disabled={buzzer} onClick={onBuzzer}>
+            {buzzer ? '🔔 Mon son de buzzer' : 'En faire mon buzzer'}
+          </button>
+        )}
         {changed && (
           <button type="button" className="btn small" onClick={() => onRename(trimmed)}>
             Renommer

@@ -8,6 +8,7 @@ import {
   passwordChangeSchema,
   profileUpdateSchema,
   registerSchema,
+  profileFindSchema,
   roomCodeSchema,
   VOICE_MAX_BYTES,
   voiceNameSchema,
@@ -72,6 +73,7 @@ import {
 } from '../screen-backgrounds.js';
 import type { Logger } from '../logger.js';
 import { writeZip } from '../packages/zip.js';
+import type { AlbumService } from '../profiles/album.js';
 import { homeOnly } from '../tunnel/gateway.js';
 import type { TunnelService } from '../tunnel/service.js';
 import { compileTrustProxy, trustWithGateway } from '../trust-proxy.js';
@@ -81,7 +83,7 @@ import { BatchLimiter, clientBatchSchema, recordClientEntries } from '../logs/cl
 import { requestIdOf, requestLogger } from '../logs/request-log.js';
 import type { RoomManager } from '../rooms/manager.js';
 import type { RealtimeHub } from '../realtime/hub.js';
-import { ProfileError, type ProfileService } from '../profiles/service.js';
+import { ProfileError, SESSION_TTL_MS, type ProfileService } from '../profiles/service.js';
 import { type DbBackupScheduler, listDbBackups } from '../db/backup.js';
 import type { CharacterPackService } from '../characters/packs.js';
 import type { AiRuntime } from '../ai/runtime.js';
@@ -106,6 +108,8 @@ export interface AppDeps {
   medias?: MediasServeur;
   /** Invités à distance. Absent dans les tests qui n’en ont pas besoin. */
   tunnel?: () => TunnelService | undefined;
+  /** Historique des parties et album de la soirée. */
+  album?: AlbumService;
   logger: Logger;
   /** Réglages du serveur modifiables depuis l’administration. */
   serverSettings?: ServerSettingsService;
@@ -166,6 +170,8 @@ const GAME_PHOTO_ERRORS: Record<GamePhotoRejection, string> = {
 
 const ADMIN_COOKIE = 'ph_admin';
 const ADMIN_COOKIE_PATH = '/api/admin';
+const PROFILE_COOKIE = 'ph_profil';
+const PROFILE_COOKIE_PATH = '/api/profiles';
 const ADMIN_SESSION_MS = 12 * 60 * 60 * 1000;
 
 /** Auteur d'une action d'administration, pour le journal : l'adresse de la requête (un seul administrateur). */
@@ -203,6 +209,8 @@ export function createApp(deps: AppDeps): express.Express {
   const limiter = new LoginLimiter();
   const registerLimiter = new LoginLimiter(40);
   const profileLimiter = new LoginLimiter(10);
+  /** Codes secrets des profils. */
+  const findLimiter = new LoginLimiter(6);
   // Consultation d’un code de salle : sans frein, un appareil du réseau énumère les codes en quelques secondes.
   // Un salon qui s’ouvre fait entrer une dizaine de téléphones d’une même adresse : la limite reste large.
   const roomLookupLimiter = new LoginLimiter(60, 60_000);
@@ -692,6 +700,56 @@ export function createApp(deps: AppDeps): express.Express {
 
   const profileRoutes = express.Router();
 
+  /**
+   * L’appareil est reconnu par un cookie, en plus du jeton gardé par la page : Safari efface le second après quelques
+   * jours sans visite, pas le premier. Un navigateur ne donne jamais l’adresse MAC.
+   */
+  const reconnaitre = (res: Response, token: string) =>
+    res.cookie(PROFILE_COOKIE, token, {
+      httpOnly: true,
+      sameSite: 'strict',
+      secure: config.secureCookies,
+      maxAge: SESSION_TTL_MS,
+      path: PROFILE_COOKIE_PATH,
+    });
+  const oublier = (res: Response) => res.clearCookie(PROFILE_COOKIE, { path: PROFILE_COOKIE_PATH });
+
+  profileRoutes.post('/appareil', (req, res) => {
+    const token = readCookie(req.headers.cookie, PROFILE_COOKIE);
+    const id = profiles.authenticate(token);
+    res.setHeader('Cache-Control', 'no-store');
+    if (!token || !id) return void res.json({ profile: null });
+    reconnaitre(res, token);
+    res.json({ token, profile: profiles.view(id) });
+  });
+  profileRoutes.delete('/appareil', (_req, res) => {
+    oublier(res);
+    res.json({ ok: true });
+  });
+
+  profileRoutes.post('/retrouver', async (req, res) => {
+    const parsed = profileFindSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Nom et code requis.' });
+      return;
+    }
+    // Un code est court : les essais sont comptés par nom, quelle que soit l’adresse, et par adresse.
+    const cles = [`nom:${parsed.data.displayName.toLocaleLowerCase('fr')}`, `ip:${req.ip ?? 'inconnue'}`];
+    if (!cles.every((c) => findLimiter.allow(c))) {
+      res.status(429).json({ error: 'Trop d’essais. Réessayez dans un quart d’heure.' });
+      return;
+    }
+    cles.forEach((c) => findLimiter.hit(c));
+    try {
+      const result = await profiles.find(parsed.data.displayName, parsed.data.code);
+      cles.forEach((c) => findLimiter.reset(c));
+      reconnaitre(res, result.token);
+      res.json(result);
+    } catch (err) {
+      fail(res, err);
+    }
+  });
+
   profileRoutes.post('/register', async (req, res) => {
     const ip = req.ip ?? 'inconnue';
     if (!registerLimiter.allow(ip)) {
@@ -706,6 +764,7 @@ export function createApp(deps: AppDeps): express.Express {
     try {
       const result = await profiles.register(parsed.data);
       registerLimiter.hit(ip);
+      reconnaitre(res, result.token);
       res.status(201).json(result);
     } catch (err) {
       fail(res, err);
@@ -728,6 +787,7 @@ export function createApp(deps: AppDeps): express.Express {
     try {
       const result = await profiles.login(parsed.data.username, parsed.data.password);
       profileLimiter.reset(ip);
+      reconnaitre(res, result.token);
       res.json(result);
     } catch (err) {
       fail(res, err);
@@ -737,21 +797,33 @@ export function createApp(deps: AppDeps): express.Express {
   profileRoutes.post('/logout', (req, res) => {
     const token = bearer(req);
     if (token) profiles.logout(token);
+    oublier(res);
     res.json({ ok: true });
   });
 
   profileRoutes.get('/me', withProfile, (req, res) => {
+    reconnaitre(res, bearer(req)!);
     res.json({ profile: profiles.view(profileOf(req)) });
   });
 
-  profileRoutes.put('/me', withProfile, (req, res) => {
+  profileRoutes.put('/me', withProfile, async (req, res) => {
     const parsed = profileUpdateSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Données invalides.' });
       return;
     }
-    const { displayName, avatarHue, avatarEmoji, avatarImage, avatarShared, avatarCharacter, soundVolume } =
-      parsed.data;
+    const {
+      displayName,
+      avatarHue,
+      avatarEmoji,
+      avatarImage,
+      avatarShared,
+      avatarCharacter,
+      soundVolume,
+      buzzer,
+      album: accord,
+      code,
+    } = parsed.data;
     if (avatarCharacter?.pack && !characterPacks.exists(avatarCharacter.pack)) {
       res.status(400).json({ error: 'Ce personnage n’existe plus. Choisissez-en un autre.' });
       return;
@@ -764,19 +836,26 @@ export function createApp(deps: AppDeps): express.Express {
       return;
     }
     const profileId = profileOf(req);
-    const profile = profiles.update(profileId, {
-      displayName,
-      avatarHue,
-      avatarEmoji,
-      avatarImage,
-      avatarShared,
-      avatarCharacter,
-      soundVolume,
-    });
+    try {
+      profiles.update(profileId, {
+        displayName,
+        avatarHue,
+        avatarEmoji,
+        avatarImage,
+        avatarShared,
+        avatarCharacter,
+        soundVolume,
+        buzzer,
+        album: accord,
+      });
+      if (code !== undefined) await profiles.setCode(profileId, code);
+    } catch (err) {
+      return fail(res, err);
+    }
     // Une salle en cours montre tout de suite le nouvel état (une photo retirée disparaît aussitôt).
     const inRooms = profiles.playerProfile(profileId);
-    if (inRooms) manager.refreshAvatar(profileId, inRooms.avatar);
-    res.json({ profile });
+    if (inRooms) manager.refreshProfile(profileId, inRooms.avatar, inRooms.buzzer);
+    res.json({ profile: profiles.view(profileId) });
   });
 
   profileRoutes.put('/me/password', withProfile, async (req, res) => {
@@ -796,8 +875,26 @@ export function createApp(deps: AppDeps): express.Express {
 
   profileRoutes.delete('/me', withProfile, (req, res) => {
     const id = profileOf(req);
+    deps.album?.oublier(id);
     profiles.delete(id);
     boumBank.anonymizeAuthor(id);
+    oublier(res);
+    res.json({ ok: true });
+  });
+
+  /* Historique des parties, et souvenirs gardés avec l’accord de leur auteur. */
+  profileRoutes.get('/me/historique', withProfile, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ parties: deps.album?.historique(profileOf(req)) ?? [] });
+  });
+  profileRoutes.delete('/me/souvenirs', withProfile, (req, res) => {
+    res.json({ effaces: deps.album?.supprimer(profileOf(req)) ?? 0 });
+  });
+  profileRoutes.delete('/me/souvenirs/:id', withProfile, (req, res) => {
+    if (!deps.album?.supprimer(profileOf(req), String(req.params.id))) {
+      res.status(404).json({ error: 'Ce souvenir n’existe plus.' });
+      return;
+    }
     res.json({ ok: true });
   });
 
@@ -1017,6 +1114,16 @@ export function createApp(deps: AppDeps): express.Express {
   });
 
   /** Voix de profil jouée sur l’écran principal : publique (les écrans n’ont pas de compte), identifiant aléatoire. */
+  api.get('/album/:id', (req, res) => {
+    const id = String(req.params.id);
+    const souvenir = /^[0-9a-f-]{36}$/.test(id) ? deps.album?.contenu(id) : null;
+    if (!souvenir) return void res.status(404).json({ error: 'Souvenir introuvable.' });
+    // Effacé, il doit disparaître : rien ne reste dans un cache partagé.
+    res.setHeader('Cache-Control', 'private, no-cache');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.type(souvenir.mime).send(souvenir.data);
+  });
+
   api.get('/voices/:id', (req, res) => {
     const voice = profiles.voiceAudio(req.params.id ?? '');
     if (!voice) {
@@ -2346,6 +2453,20 @@ export function createApp(deps: AppDeps): express.Express {
   });
 
   /** Mode test : curseur de cadence pour les émotions et les voix. Sans effet quand il est éteint. */
+  admin.get('/album', (_req, res) => {
+    res.json(deps.album?.etat() ?? { on: false, souvenirs: 0, octets: 0 });
+  });
+  admin.put('/album', (req, res) => {
+    const on = (req.body as { on?: unknown } | undefined)?.on;
+    if (typeof on !== 'boolean' || !deps.album) return void res.status(400).json({ error: 'Réglage invalide.' });
+    deps.album.setOn(on);
+    res.json(deps.album.etat());
+  });
+  admin.delete('/album', (_req, res) => {
+    deps.album?.vider();
+    res.json(deps.album?.etat() ?? { on: false, souvenirs: 0, octets: 0 });
+  });
+
   admin.get('/tunnel', (_req, res) => {
     const tunnel = deps.tunnel?.();
     if (!tunnel) return void res.status(503).json({ error: 'Fonction indisponible.' });

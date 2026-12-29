@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
+import { SonPersoContext } from '../../client/avatar-context.js';
 import { play } from '../../client/audio.js';
 import { useRemaining } from '../../client/hooks.js';
 import { Objet } from '../../client/Objet.js';
 import type { HostViewProps } from '../../client/types.js';
 import { Avatar, FinalHost, WaitingScreen } from '../../client/ui.js';
 import type { OutilsPublic } from '../module.js';
-import { De, duree, NOM_OUTIL, NOM_TIRAGE } from './commun.js';
+import { De, duree, NOM_OUTIL, NOM_TIRAGE, ROULE_MS } from './commun.js';
 
 export function OutilsHost({ publicState, now }: HostViewProps) {
   const pub = publicState as OutilsPublic | undefined;
@@ -19,13 +20,20 @@ export function OutilsHost({ publicState, now }: HostViewProps) {
       return () => window.clearTimeout(id);
     }
   }, [sonne]);
+  const sonPerso = useContext(SonPersoContext);
+  const premier = pub?.buzz[0]?.nom;
   useEffect(() => {
-    if (buzz === 1) play('buzz');
-    else if (buzz) play('tic');
+    if (premier && !sonPerso(premier)) play('buzz');
+    // Seul le changement de premier compte, pas celui de la fonction.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [premier]);
+  useEffect(() => {
+    if (buzz && buzz > 1) play('tic');
   }, [buzz]);
+  const groupe = (pub?.tirage?.groupes.length ?? 0) > 1 || pub?.tirage?.quoi === 'ordre';
   useEffect(() => {
-    if (tirage) play('tada');
-  }, [tirage]);
+    if (tirage && groupe) play('tada');
+  }, [tirage, groupe]);
   const [n, delta] = [change?.n, change?.delta ?? 0];
   useEffect(() => {
     if (n) play(delta >= 0 ? 'pickup' : 'trombone');
@@ -66,7 +74,7 @@ export function OutilsHost({ publicState, now }: HostViewProps) {
               {pub.dernier?.nom === x.name && (
                 <em key={pub.dernier.n}>{pub.dernier.delta > 0 ? `+${pub.dernier.delta}` : pub.dernier.delta}</em>
               )}
-              <strong>{x.points}</strong>
+              <strong key={x.points}>{x.points}</strong>
             </li>
           ))}
         </ol>
@@ -76,6 +84,11 @@ export function OutilsHost({ publicState, now }: HostViewProps) {
           <Vide texte="Prêts ? Le premier qui touche son buzzer a la parole." />
         ) : (
           <>
+            <span key={`o${pub.manche}`} className="ou-ondes" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
             <h2 key={pub.manche} className="tl-titre ou-premier">
               <Avatar name={pub.buzz[0]!.nom} /> {pub.buzz[0]!.nom}
             </h2>
@@ -94,10 +107,17 @@ export function OutilsHost({ publicState, now }: HostViewProps) {
             <p className="tl-grand">{NOM_TIRAGE[pub.tirage.quoi]}</p>
             <div className="ou-groupes">
               {pub.tirage.groupes.map((g, i) =>
-                g.length === 1 && pub.tirage!.groupes.length === 1 ? (
-                  <h2 key={i} className="tl-titre">
-                    {g[0]}
-                  </h2>
+                pub.tirage!.groupes.length === 1 && pub.tirage!.quoi !== 'ordre' ? (
+                  <Suspense
+                    key={i}
+                    resultat={g[0]!}
+                    piece={pub.tirage!.quoi === 'piece'}
+                    noms={
+                      pub.tirage!.quoi === 'nombre'
+                        ? Array.from({ length: 12 }, (_, k) => String(((k * 37 + Number(g[0])) % 97) + 1))
+                        : pub.scores.map((x) => x.name)
+                    }
+                  />
                 ) : (
                   <ol key={i} className={pub.tirage!.quoi === 'ordre' ? undefined : 'is-equipe'}>
                     {g.map((nom) => (
@@ -126,38 +146,73 @@ const Vide = ({ texte }: { texte: string }) => (
   </>
 );
 
-/** Les dés roulent une seconde avant de montrer leur vraie valeur. */
+/** Les dés sont jetés, roulent, puis montrent leur valeur. */
 function Lancer({ pub }: { pub: OutilsPublic }) {
   const { faces, des, par } = pub.lancer!;
-  const [vus, setVus] = useState<number[] | null>(null);
+  const [roule, setRoule] = useState(true);
   useEffect(() => {
     play('roulement');
-    const debut = performance.now();
-    const id = window.setInterval(() => {
-      if (performance.now() - debut < 1000) {
-        setVus(des.map(() => 1 + Math.floor(Math.random() * faces)));
-        return;
-      }
-      window.clearInterval(id);
-      setVus(null);
+    const id = window.setTimeout(() => {
+      setRoule(false);
       play('place');
-    }, 80);
-    return () => window.clearInterval(id);
-  }, [des, faces]);
+    }, ROULE_MS);
+    return () => window.clearTimeout(id);
+  }, []);
   const total = des.reduce((a, b) => a + b, 0);
   return (
     <>
-      <div className={`ou-des ${vus ? 'is-roule' : ''}`}>
-        {(vus ?? des).map((v, i) => (
-          <De key={i} valeur={v} faces={faces} />
+      <div className={`ou-des ${roule ? 'is-roule' : ''}`}>
+        {des.map((v, i) => (
+          <De key={i} rang={i} valeur={v} faces={faces} roule={roule} />
         ))}
       </div>
-      <p className="tl-grand" role="status">
-        {vus ? 'Ça roule…' : `${par} fait ${total}`}
+      <p className={`tl-grand ${roule ? '' : 'ou-resultat'}`} role="status">
+        {roule ? 'Ça roule…' : `${par} fait ${total}`}
       </p>
       {pub.historique.length > 0 && (
         <p className="ou-histo">Avant : {pub.historique.map((l) => l.des.reduce((a, b) => a + b, 0)).join(' · ')}</p>
       )}
     </>
   );
+}
+
+const DEFILE_MS = 1700;
+
+/** Un seul résultat : la pièce tourne, ou les noms défilent de plus en plus lentement avant de s’arrêter. */
+function Suspense({ resultat, piece, noms }: { resultat: string; piece: boolean; noms: string[] }) {
+  const [vu, setVu] = useState<string | null>(null);
+  const [fini, setFini] = useState(false);
+  const cle = noms.join('|');
+  useEffect(() => {
+    const liste = cle.split('|');
+    let id = 0;
+    let n = 0;
+    const debut = performance.now();
+    const suivant = () => {
+      const passe = performance.now() - debut;
+      if (passe >= DEFILE_MS || (piece && passe > 1300)) {
+        setFini(true);
+        play('tada');
+        return;
+      }
+      if (!piece) {
+        setVu(liste[n++ % liste.length]!);
+        play('tic');
+      }
+      id = window.setTimeout(suivant, 60 + (passe / DEFILE_MS) ** 2 * 260);
+    };
+    suivant();
+    return () => window.clearTimeout(id);
+  }, [cle, piece]);
+  if (piece)
+    return (
+      <>
+        <span className={`ou-piece is-${resultat.toLowerCase()}`} aria-hidden="true">
+          <span>PILE</span>
+          <span>FACE</span>
+        </span>
+        <h2 className={`tl-titre ${fini ? 'ou-resultat' : 'is-attente'}`}>{fini ? resultat : '…'}</h2>
+      </>
+    );
+  return <h2 className={`tl-titre ou-tire ${fini ? 'ou-resultat' : 'is-attente'}`}>{fini ? resultat : (vu ?? '…')}</h2>;
 }

@@ -83,7 +83,7 @@ export function PreparerTelephone() {
           Plus tard
         </button>
       </div>
-      <p className="muted small">Rien n’est enregistré : un jeu ne s’en sert que lorsqu’il l’annonce.</p>
+      <p className="muted small">Un jeu ne s’en sert que lorsqu’il l’annonce, et rien n’est gardé sans votre accord.</p>
       {note && <p className="notice small">{note}</p>}
     </section>
   );

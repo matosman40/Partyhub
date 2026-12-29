@@ -188,6 +188,11 @@ export interface GameModule<S = any, C = any> {
   initialize(settings: C, players: PlayerRef[], ctx: GameContext): S;
   onPlayerJoin(state: S, player: PlayerRef, ctx: GameContext): S;
   onPlayerLeave(state: S, player: PlayerRef, ctx: GameContext): S;
+  /**
+   * Vrai si un joueur peut entrer maintenant, en pleine partie : `onPlayerJoin` est alors appelé. Absent ou faux, il
+   * attend dans la salle et joue la partie suivante.
+   */
+  accueille?(state: S): boolean;
   start(state: S, ctx: GameContext): GameResult<S>;
   handleAction(state: S, player: PlayerRef, type: string, payload: unknown, ctx: GameContext): GameResult<S>;
   onTimer(state: S, key: string, ctx: GameContext): S;

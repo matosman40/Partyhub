@@ -265,6 +265,7 @@ describe('adresse fixe', () => {
 
   function service(appel: () => typeof fetch) {
     return new TunnelService({
+      propagationMs: 0,
       main: createHttp(),
       kv: memoryKv(),
       logger: silent,
@@ -281,6 +282,7 @@ describe('adresse fixe', () => {
     const w = await installer(tunnel.worker());
     expect(tunnel.worker()).toBe(tunnel.worker());
     appel = ((url: string, init: RequestInit) => {
+      if (url === `${FIXE}/api/health`) return Promise.resolve(Response.json({ ok: true }));
       const { signal: _s, redirect: _r, ...reste } = init;
       return w.appel(url, reste);
     }) as typeof fetch;
@@ -318,6 +320,21 @@ describe('adresse fixe', () => {
     expect(tunnel.view().url).toBe(URL_TEST);
     await tunnel.setFixed('');
     expect(tunnel.view().fixed).toBeNull();
+    tunnel.stop();
+  });
+
+  it('montre l’adresse temporaire quand l’adresse fixe ne mène pas encore au serveur', async () => {
+    const tunnel = service(
+      () => (async (url: string) => Response.json({ ok: !url.endsWith('/api/health') })) as typeof fetch,
+    );
+    tunnel.worker();
+    await tunnel.setFixed(FIXE);
+    expect(tunnel.view().fixed!.error).toBeNull();
+    tunnel.setAllowed(true);
+    await tunnel.start();
+    await vi.waitFor(() => expect(tunnel.view().state).toBe('on'), 5000);
+    expect(tunnel.view().url).toBe(URL_TEST);
+    expect(tunnel.view().fixed!.error).toMatch(/tardé/);
     tunnel.stop();
   });
 

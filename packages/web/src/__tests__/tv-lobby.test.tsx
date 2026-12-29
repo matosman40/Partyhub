@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { HostRoomView, PublicPlayer } from '@partyhub/shared';
+import type { HostRoomView, PublicPlayer, TunnelView } from '@partyhub/shared';
+import { accesDe } from '../distance.js';
 import { TvLobby } from '../pages/tv/TvLobby.js';
 
 /**
@@ -89,5 +90,57 @@ describe('TvLobby', () => {
     expect(html).toContain('819 000');
     expect(html).toContain('une seule fois');
     expect(html).toContain('Nouveau code');
+  });
+});
+
+describe('Salon : accès par Cloudflare', () => {
+  const vue = (state: TunnelView['state'], plus: Partial<TunnelView> = {}): TunnelView => ({
+    available: true,
+    allowed: true,
+    state,
+    url: state === 'on' ? 'https://fete.pages.dev' : null,
+    error: state === 'error' ? 'Cloudflare ne répond pas.' : null,
+    fixed: null,
+    ...plus,
+  });
+  it('choisit Cloudflare dès qu’il est autorisé, et la maison sinon', () => {
+    expect(accesDe(vue('on'), false)).toEqual({ voie: 'public', origine: 'https://fete.pages.dev' });
+    expect(accesDe(vue('off'), false).voie).toBe('attente');
+    expect(accesDe(vue('starting'), false).voie).toBe('attente');
+    expect(accesDe(vue('error'), false).voie).toBe('local');
+    expect(accesDe(vue('on'), true).voie).toBe('local');
+    expect(accesDe(vue('off', { allowed: false }), false).voie).toBe('local');
+    expect(accesDe(null, false).voie).toBe('local');
+  });
+  const salon = (view: TunnelView, joinUrl: string) =>
+    renderToStaticMarkup(
+      <TvLobby
+        lobby={lobby()}
+        joinUrl={joinUrl}
+        canStart
+        emotes={{}}
+        onStart={() => undefined}
+        handoff={null}
+        onHandoff={() => undefined}
+        distance={{ view, error: null, acces: accesDe(view, false), preferer: () => undefined }}
+      />,
+    );
+  it('ne parle plus de certificat une fois l’adresse ouverte', () => {
+    const html = salon(vue('on'), 'https://fete.pages.dev/j/5363');
+    expect(html).toContain('https://fete.pages.dev/j/5363');
+    expect(html).not.toMatch(/certificat/i);
+    expect(html).toContain('amis absents');
+  });
+  it('pendant l’ouverture, n’affiche aucun QR code trompeur', () => {
+    const html = salon(vue('starting'), 'https://192.168.1.156/j/5363');
+    expect(html).toContain('On prépare l’adresse');
+    expect(html).not.toContain('192.168.1.156');
+    expect(html).toContain('Utiliser l’adresse de la maison');
+  });
+  it('en panne, revient à la maison et le dit', () => {
+    const html = salon(vue('error'), 'https://192.168.1.156/j/5363');
+    expect(html).toContain('Cloudflare ne répond pas.');
+    expect(html).toContain('192.168.1.156');
+    expect(html).toContain('Passer par Cloudflare');
   });
 });

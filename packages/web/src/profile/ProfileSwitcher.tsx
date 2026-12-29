@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { hashText } from '@partyhub/shared';
 import { CreateProfileForm } from './CreateProfileForm.js';
 import { useDeviceProfiles } from './useProfile.js';
-import { forgetDeviceProfile, switchDeviceProfile, type DeviceProfile } from './session.js';
+import { dropDeviceProfile, switchDeviceProfile, type DeviceProfile } from './session.js';
 
 /**
  * Profil de cet appareil : le profil actif s’affiche, et on en choisit un autre d’un geste.
@@ -23,7 +23,7 @@ export function ProfileSwitcher({ onChange }: { onChange?: () => void }) {
       )
     )
       return;
-    forgetDeviceProfile(profile.token);
+    dropDeviceProfile(profile.token);
     onChange?.();
   }
 

@@ -9,7 +9,7 @@ const ETAT: Record<TunnelView['state'], string> = {
   error: 'En panne',
 };
 
-/** Autorise les invités à distance. L’ouverture se fait ensuite depuis l’écran d’une salle. */
+/** Autorise l’accès par Cloudflare. L’adresse s’ouvre ensuite toute seule, dès qu’une salle est créée. */
 export function TunnelAdmin() {
   const [view, setView] = useState<TunnelView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -32,8 +32,8 @@ export function TunnelAdmin() {
   return (
     <div className="stack">
       <p className="muted small">
-        Des amis peuvent jouer sans être chez vous. Une fois l’autorisation donnée, touchez « Inviter à distance » dans
-        le salon de la TV : une adresse internet temporaire s’ouvre, par Cloudflare.
+        Une fois l’autorisation donnée, chaque salle s’ouvre avec une adresse internet, par Cloudflare. Les téléphones y
+        ont le micro et la caméra sans installer de certificat, chez vous comme ailleurs.
       </p>
       <ul className="muted small">
         <li>
@@ -55,7 +55,7 @@ export function TunnelAdmin() {
               disabled={!view.available && !view.allowed}
               onChange={(e) => void save(e.target.checked)}
             />
-            <span>Autoriser les invités à distance</span>
+            <span>Passer par Cloudflare pour toutes les salles</span>
           </label>
           <p className="small" role="status">
             État : {ETAT[view.state]}

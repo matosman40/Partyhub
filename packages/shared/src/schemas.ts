@@ -102,6 +102,17 @@ export const avatarImageSchema = z
   .max(60_000, 'Image trop lourde')
   .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, 'Format d’image non reconnu');
 
+/** Code secret d’un profil : il le retrouve sur un autre téléphone, avec le nom. */
+export const profileCodeSchema = z.string().regex(/^\d{4,6}$/, 'Le code compte 4 à 6 chiffres.');
+
+/** Son personnel : un bruitage de l’application, ou une voix du profil. */
+export const BUZZER_SFX = ['buzz', 'prout', 'trombone', 'boing', 'explode', 'applaudir', 'tada'] as const;
+export const buzzerSchema = z.union([
+  z.literal(''),
+  z.enum(BUZZER_SFX.map((n) => `sfx:${n}`) as [string, ...string[]]),
+  z.string().regex(/^voix:[A-Za-z0-9-]{8,64}$/),
+]);
+
 /**
  * Création d’un profil. Par défaut : le pseudo seul, sans mot de passe (le profil se garde sur cet appareil).
  * Les anciens comptes, créés avec un identifiant et un mot de passe, restent acceptés.
@@ -111,6 +122,7 @@ export const registerSchema = z
     displayName: playerNameSchema,
     username: usernameSchema.optional(),
     password: passwordSchema.optional(),
+    code: profileCodeSchema.optional(),
   })
   .refine((v) => (v.username === undefined) === (v.password === undefined), {
     message: 'Identifiant et mot de passe vont ensemble.',
@@ -128,8 +140,14 @@ export const profileUpdateSchema = z.object({
   avatarImage: avatarImageSchema.nullable().optional(),
   avatarShared: z.boolean().optional(),
   avatarCharacter: characterSchema.nullable().optional(),
+  buzzer: buzzerSchema.optional(),
+  album: z.boolean().optional(),
+  /** Chaîne vide : plus de code secret. */
+  code: z.union([z.literal(''), profileCodeSchema]).optional(),
   soundVolume: z.object({ music: z.number().int().min(0).max(100), sfx: z.number().int().min(0).max(100) }).optional(),
 });
+
+export const profileFindSchema = z.object({ displayName: playerNameSchema, code: profileCodeSchema });
 
 export const passwordChangeSchema = z.object({
   current: z.string().min(1).max(128),

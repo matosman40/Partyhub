@@ -7,7 +7,7 @@ export { Avatar, Podium } from './ui.js';
 export { Animateur, DECORS, DecorObjets, Objet, PERSONNAGES, Personnage, Savante } from './Objet.js';
 export { MicroContext } from './micro-direct.js';
 export type { MicroLien } from './micro-direct.js';
-export { AvatarsContext, MoodsContext } from './avatar-context.js';
+export { AvatarsContext, MoodsContext, SonPersoContext } from './avatar-context.js';
 export type { AvatarData } from './avatar-context.js';
 export { Character } from './character.js';
 export { PixelSprite, pixelBitmapFor } from './PixelSprite.js';

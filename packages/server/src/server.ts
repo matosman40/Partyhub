@@ -49,6 +49,7 @@ import { GamePhotoStore } from './game-photos/store.js';
 import { DbBackupScheduler } from './db/backup.js';
 import { UpdateService, readAppVersion } from './update/service.js';
 import { compileTrustProxy, trustWithGateway } from './trust-proxy.js';
+import { AlbumService } from './profiles/album.js';
 import { TunnelService } from './tunnel/service.js';
 import type { JoinThrottleOptions } from './realtime/join-throttle.js';
 
@@ -135,6 +136,10 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
   await ensureAdminPassword(store, config, logger);
 
   const profiles = new ProfileService(store);
+  const album = new AlbumService(store, config.dataDir);
+  album.purger();
+  const albumTimer = setInterval(() => album.purger(), 3_600_000);
+  albumTimer.unref();
   const cardGames = new CardGameService(store);
   const boumBank = new BoumBankService(store);
   const boardGames = new BoardGameService(store);
@@ -236,6 +241,7 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
         const module = resolveGame(gameId);
         return effectiveNotice(store, gameId, module?.manifest.notice ?? { goal: '', steps: [], tips: [] });
       },
+      album,
     },
     {
       onChange: (room) => hub.onRoomChanged(room),
@@ -250,6 +256,17 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
         store.incrementStat(`games_completed:${gameId}`);
         // Les parties d’essai ne comptent pas dans les statistiques des profils.
         if (room.practice) return;
+        album.terminer({
+          id: room.partieId,
+          gameId,
+          jeu: room.module.manifest.name,
+          joueurs: room.finalScores().map((e) => ({
+            profileId: room.players.get(e.playerId)?.profileId ?? null,
+            name: e.name,
+            rank: e.rank,
+            points: e.points,
+          })),
+        });
         for (const entry of room.finalScores()) {
           const player = room.players.get(entry.playerId);
           if (player?.profileId && !player.bot) {
@@ -287,6 +304,7 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
     config,
     // Créé plus bas, après le serveur HTTP qu’il prolonge : lu au moment de la requête.
     tunnel: () => tunnel,
+    album,
     logger,
     serverSettings,
     onRestart: opts.onRestart,
@@ -380,6 +398,7 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
       stopUpdateHeartbeat();
       dbBackups?.stop();
       clearInterval(sourcesTimer);
+      clearInterval(albumTimer);
       manager.destroyAll();
       await new Promise<void>((resolve) => io.close(() => resolve()));
       store.close();

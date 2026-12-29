@@ -2362,61 +2362,266 @@ body:has(.control-dock) .music-toggle {
   max-width: 44rem;
 }
 
+.ou-des {
+  perspective: 1100px;
+}
+
 .ou-de {
+  --d: clamp(5rem, 23vh, 12rem);
+
+  position: relative;
   display: grid;
-  width: clamp(5rem, 23vh, 12rem);
-  aspect-ratio: 1;
-  padding: 12%;
-  border-radius: 18%;
-  background: #eceae3;
-  box-shadow: 0 0.5rem 0 #b9b6ab;
-  color: #14122e;
-  animation: ou-pose 0.3s ease both;
+  flex: none;
+  place-items: center;
+  width: var(--d);
+  height: var(--d);
+  transform-style: preserve-3d;
+  animation: ou-jete 1.2s var(--retard) cubic-bezier(0.3, 0, 0.4, 1) both;
 }
 
-.ou-de.is-points {
+.ou-cube {
+  position: absolute;
+  inset: 0;
+  /* La face avant reste au niveau de la table : le dé garde sa taille. */
+  transform: translateZ(calc(var(--d) / -2)) rotate(var(--penche)) rotateX(var(--x)) rotateY(var(--y));
+  transform-style: preserve-3d;
+  animation: ou-tourne 1.2s var(--retard) cubic-bezier(0.15, 0.6, 0.3, 1) both;
+}
+
+.ou-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
   grid-template-columns: repeat(3, 1fr);
+  padding: 13%;
+  border: 3px solid #cfccc0;
+  border-radius: 16%;
+  background: #eceae3;
+  backface-visibility: hidden;
 }
 
-.ou-de i {
-  width: 70%;
+.ou-face.is-1 {
+  background: #ffd23f;
+}
+
+.ou-face.is-6 {
+  transform: rotateY(180deg) translateZ(calc(var(--d) / 2));
+}
+
+.ou-face.is-1 {
+  transform: translateZ(calc(var(--d) / 2));
+}
+
+.ou-face.is-3 {
+  transform: rotateY(90deg) translateZ(calc(var(--d) / 2));
+}
+
+.ou-face.is-4 {
+  transform: rotateY(-90deg) translateZ(calc(var(--d) / 2));
+}
+
+.ou-face.is-2 {
+  transform: rotateX(90deg) translateZ(calc(var(--d) / 2));
+}
+
+.ou-face.is-5 {
+  transform: rotateX(-90deg) translateZ(calc(var(--d) / 2));
+}
+
+.ou-face i {
+  width: 72%;
   aspect-ratio: 1;
   place-self: center;
   border-radius: 50%;
 }
 
-.ou-de i.is-plein {
+.ou-face i.is-plein {
   background: #14122e;
 }
 
-.ou-de.is-chiffre {
-  place-content: center;
-  height: clamp(5rem, 23vh, 12rem);
-  padding: 0;
-  border-radius: 28%;
-  background: #ffd23f;
-  box-shadow: 0 0.5rem 0 #b98f00;
+.ou-solide {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(150deg, #ffe27d 0 30%, #ffd23f 30% 65%, #dba91b 65%);
+  color: #14122e;
   font-family: var(--display);
-  font-size: clamp(2.2rem, 10vh, 5.2rem);
+  font-size: calc(var(--d) * 0.4);
+  line-height: 1;
+  clip-path: polygon(50% 0, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+  animation: ou-vrille 1.2s var(--retard) cubic-bezier(0.15, 0.6, 0.3, 1) both;
 }
 
-.ou-des.is-roule .ou-de {
-  animation: ou-roule 0.32s linear infinite;
+.is-d4 .ou-solide {
+  padding-top: 34%;
+  font-size: calc(var(--d) * 0.34);
+  clip-path: polygon(50% 4%, 100% 94%, 0 94%);
 }
 
-.ou-des.is-roule .ou-de:nth-child(even) {
-  animation-direction: reverse;
+.is-d8 .ou-solide {
+  clip-path: polygon(50% 0, 96% 50%, 50% 100%, 4% 50%);
 }
 
-@keyframes ou-roule {
-  50% {
-    transform: translateY(-14%) rotate(16deg);
+.is-d10 .ou-solide {
+  clip-path: polygon(50% 0, 100% 58%, 50% 100%, 0 58%);
+}
+
+.is-d12 .ou-solide {
+  clip-path: polygon(50% 0, 100% 38%, 82% 98%, 18% 98%, 0 38%);
+}
+
+.is-d100 .ou-solide {
+  border-radius: 50%;
+  clip-path: none;
+}
+
+@keyframes ou-jete {
+  0% {
+    transform: translate3d(calc(var(--cote) * 38vw), -40vh, 0);
+  }
+
+  38% {
+    transform: translate3d(calc(var(--cote) * 14vw), 6vh, 0);
+  }
+
+  58% {
+    transform: translate3d(calc(var(--cote) * 5vw), -9vh, 0);
+  }
+
+  76% {
+    transform: translate3d(calc(var(--cote) * 1vw), 2vh, 0);
+  }
+
+  88% {
+    transform: translate3d(0, -2vh, 0);
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes ou-tourne {
+  from {
+    transform: translateZ(calc(var(--d) / -2)) rotate(-200deg) rotateX(calc(var(--x) + 900deg))
+      rotateY(calc(var(--y) - 720deg));
+  }
+}
+
+@keyframes ou-vrille {
+  from {
+    transform: rotate(calc(var(--cote) * -1080deg)) scale(0.7);
   }
 }
 
 @keyframes ou-pose {
   from {
     transform: scale(1.18);
+  }
+}
+
+.ou-resultat {
+  animation: tl-frappe 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.is-attente {
+  opacity: 0.75;
+}
+
+/* Pile ou face : une pièce qui tourne sur elle-même et retombe du bon côté. */
+.ou-groupes > .ou-piece {
+  position: relative;
+  width: clamp(7rem, 30vh, 16rem);
+  aspect-ratio: 1;
+  transform-style: preserve-3d;
+  animation: ou-lance 1.3s cubic-bezier(0.3, 0, 0.5, 1) both;
+}
+
+.ou-groupes > .ou-piece.is-face {
+  --arrivee: 180deg;
+
+  transform: rotateX(180deg);
+}
+
+.ou-piece span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 0.7rem solid #b98f00;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff0b0, #ffd23f 45%, #dba91b);
+  color: #6b5200;
+  font-family: var(--display);
+  font-size: clamp(1.4rem, 6vh, 3rem);
+  backface-visibility: hidden;
+}
+
+.ou-piece span:last-child {
+  transform: rotateX(180deg);
+}
+
+@keyframes ou-lance {
+  0% {
+    transform: perspective(900px) translateY(10vh) rotateX(0);
+  }
+
+  50% {
+    transform: perspective(900px) translateY(-26vh) rotateX(1000deg) scale(1.25);
+  }
+
+  85% {
+    transform: perspective(900px) translateY(0) rotateX(calc(1800deg + var(--arrivee, 0deg)));
+  }
+
+  92% {
+    transform: perspective(900px) translateY(-3vh) rotateX(calc(1800deg + var(--arrivee, 0deg)));
+  }
+
+  100% {
+    transform: perspective(900px) rotateX(calc(1800deg + var(--arrivee, 0deg)));
+  }
+}
+
+/* Premier au buzzer : trois ondes partent du nom. */
+.ou-ondes {
+  position: absolute;
+  inset: -30vh -30vw;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ou-ondes i {
+  grid-area: 1 / 1;
+  width: 24vh;
+  aspect-ratio: 1;
+  border: 1.2vh solid #ff4f8b;
+  border-radius: 50%;
+  animation: ou-onde 0.9s ease-out both;
+}
+
+.ou-ondes i:nth-child(2) {
+  border-color: #ffd23f;
+  animation-delay: 0.12s;
+}
+
+.ou-ondes i:nth-child(3) {
+  border-color: #3247e0;
+  animation-delay: 0.24s;
+}
+
+@keyframes ou-onde {
+  from {
+    opacity: 1;
+    transform: scale(0.2);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(7);
   }
 }
 
@@ -2441,8 +2646,21 @@ body:has(.control-dock) .music-toggle {
 }
 
 .ou-temps.is-fini {
+  animation: ou-tremble 0.5s linear 3;
   color: #ff8fb3;
   font-size: clamp(4rem, 28vh, 15rem);
+}
+
+@keyframes ou-tremble {
+  20%,
+  60% {
+    transform: translateX(-1.6vw) rotate(-3deg);
+  }
+
+  40%,
+  80% {
+    transform: translateX(1.6vw) rotate(3deg);
+  }
 }
 
 .ou-barre {
@@ -2486,6 +2704,17 @@ body:has(.control-dock) .music-toggle {
   font-family: var(--display);
   font-size: 1.3em;
   line-height: 1;
+}
+
+.ou-scores strong {
+  animation: ou-saute 0.45s cubic-bezier(0.2, 1.8, 0.4, 1) both;
+}
+
+@keyframes ou-saute {
+  from {
+    color: #ffd23f;
+    transform: translateY(-40%) scale(1.5);
+  }
 }
 
 .ou-scores em {
@@ -2546,6 +2775,14 @@ body:has(.control-dock) .music-toggle {
 
 .ou-groupes > * {
   animation: tl-frappe 0.5s 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.ou-groupes > .is-attente {
+  animation: none;
+}
+
+.ou-groupes > .ou-resultat {
+  animation-delay: 0s;
 }
 
 .ou-groupes .tl-titre {
@@ -2669,30 +2906,82 @@ body:has(.control-dock) .music-toggle {
 }
 
 .ou-buzzer {
-  width: min(78vw, 48vh);
+  position: relative;
+  width: min(78vw, 46vh);
   aspect-ratio: 1;
-  border: 0.8rem solid #7a1338;
+  margin-bottom: 1.4rem;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 28%, #ff9dbd, #ff4f8b 45%, #c41e5a);
-  box-shadow: 0 0.9rem 0 #4b0a21;
+  background: #0c0a1f;
+  box-shadow:
+    0 0 0 0.5rem #2a2850,
+    0 1.2rem 0 0.5rem #05040f;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+/* Le dôme s’enfonce dans son socle, et remonte en ressort. */
+.ou-buzzer > span {
+  position: absolute;
+  inset: 7%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 26%, #ffc4d8 0 9%, #ff7dab 22%, #ff4f8b 55%, #c41e5a);
+  box-shadow: 0 1.5rem 0 #7a1338;
   color: #14122e;
   font-family: var(--display);
   font-size: 2.6rem;
-  touch-action: manipulation;
+  transform: translateY(-1rem);
+  transition:
+    transform 0.4s cubic-bezier(0.2, 2.4, 0.4, 1),
+    box-shadow 0.25s ease-out;
 }
 
-.ou-buzzer:active {
-  transform: translateY(0.6rem);
-  box-shadow: 0 0.3rem 0 #4b0a21;
+.ou-buzzer:not(:disabled)::before {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  content: '';
+  animation: ou-appel 1.6s ease-out infinite;
 }
 
-.ou-buzzer:disabled {
+@keyframes ou-appel {
+  from {
+    box-shadow: 0 0 0 0 rgba(255, 79, 139, 0.7);
+  }
+
+  to {
+    box-shadow: 0 0 0 2.2rem rgba(255, 79, 139, 0);
+  }
+}
+
+.ou-buzzer:active > span,
+.ou-buzzer:disabled > span {
+  box-shadow: 0 0.2rem 0 #7a1338;
+  transform: translateY(0.3rem);
+  transition-duration: 0.05s;
+}
+
+.ou-buzzer:disabled > span {
   background: #cfcbe6;
-  box-shadow: none;
+  box-shadow: 0 0.2rem 0 #8f8d99;
 }
 
-.ou-buzzer.is-premier {
-  background: #ffd23f;
+.ou-buzzer.is-premier > span {
+  background: radial-gradient(circle at 35% 26%, #fff3c4 0 9%, #ffd23f 45%, #dba91b);
+  animation: ou-fete 0.5s ease-in-out 4 alternate;
+}
+
+@keyframes ou-fete {
+  from {
+    transform: translateY(0.3rem) scale(0.96) rotate(-4deg);
+  }
+
+  to {
+    transform: translateY(-0.3rem) scale(1.04) rotate(4deg);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2700,10 +2989,272 @@ body:has(.control-dock) .music-toggle {
   .ci-affiche,
   .rf-plan,
   .ou-de,
-  .ou-des.is-roule .ou-de,
+  .ou-cube,
+  .ou-solide,
+  .ou-groupes > .ou-piece,
+  .ou-ondes i,
+  .ou-scores strong,
+  .ou-temps.is-fini,
+  .ou-resultat,
+  .ou-buzzer.is-premier > span,
+  .ou-buzzer:not(:disabled)::before,
   .ou-temps.is-urgent,
   .ou-premier,
   .ou-groupes > * {
     animation: none;
   }
+}
+
+/* ---- Boutons vivants ---- */
+
+/* Enfoncé net, relâché en ressort. */
+.btn:not(:disabled),
+.tl-gros:not(:disabled),
+.stage-launch:not(:disabled) {
+  transition: transform 0.38s cubic-bezier(0.2, 2.6, 0.4, 1);
+}
+
+.btn:active:not(:disabled) {
+  transform: translate(2px, 3px) scale(0.95, 0.9);
+  transition-duration: 0.05s;
+}
+
+.tl-gros:active:not(:disabled) {
+  transform: translateY(6px) scale(1.02, 0.9);
+  transition-duration: 0.05s;
+}
+
+/* Un reflet passe sur l’action principale. */
+.tl-gros:not(:disabled, .is-non, .is-actif),
+.stage-launch:not(:disabled) {
+  position: relative;
+  overflow: hidden;
+}
+
+.tl-gros:not(:disabled, .is-non, .is-actif)::after,
+.stage-launch:not(:disabled)::after {
+  position: absolute;
+  inset: 0 auto 0 -40%;
+  width: 26%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+  content: '';
+  pointer-events: none;
+  transform: skewX(-20deg);
+  animation: bouton-reflet 3.4s ease-in-out infinite;
+}
+
+@keyframes bouton-reflet {
+  0%,
+  55% {
+    left: -40%;
+  }
+
+  85%,
+  100% {
+    left: 120%;
+  }
+}
+
+/* Les réponses arrivent l’une après l’autre. */
+:is(.mj-choix, .db-votes, .si-choix, .ci-choix) > * {
+  animation: bouton-arrive 0.34s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+}
+
+:is(.mj-choix, .db-votes, .si-choix, .ci-choix) > :nth-child(2) {
+  animation-delay: 0.06s;
+}
+
+:is(.mj-choix, .db-votes, .si-choix, .ci-choix) > :nth-child(3) {
+  animation-delay: 0.12s;
+}
+
+:is(.mj-choix, .db-votes, .si-choix, .ci-choix) > :nth-child(n + 4) {
+  animation-delay: 0.18s;
+}
+
+@keyframes bouton-arrive {
+  from {
+    transform: translateY(24px) scale(0.9);
+  }
+}
+
+/* À la télécommande, le bouton choisi se balance. */
+html.is-tv :is(.btn, .stage-launch, .link-btn):focus-visible {
+  animation: bouton-choisi 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+@keyframes bouton-choisi {
+  35% {
+    transform: scale(1.07) rotate(-1.5deg);
+  }
+
+  70% {
+    transform: scale(1.03) rotate(1deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .tl-gros,
+  .stage-launch,
+  html.is-tv :is(.btn, .stage-launch, .link-btn):focus-visible,
+  :is(.mj-choix, .db-votes, .si-choix, .ci-choix) > * {
+    animation: none;
+    transition: none;
+  }
+
+  .tl-gros::after,
+  .stage-launch::after {
+    display: none;
+  }
+}
+
+/* Salon : l’adresse Cloudflare s’ouvre. */
+.stage-attente {
+  width: clamp(150px, 27vh, 270px);
+  aspect-ratio: 1;
+  border: 1.1rem solid rgba(236, 234, 227, 0.2);
+  border-top-color: #ffd23f;
+  border-radius: 50%;
+  animation: stage-attente 1.1s linear infinite;
+}
+
+@keyframes stage-attente {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-attente {
+    animation-duration: 6s;
+  }
+}
+
+/* Menu de la TV : un retardataire entre sans interrompre la partie. */
+.menu-qr {
+  width: fit-content;
+  padding: 0.6rem;
+  border-radius: 14px;
+  background: #fff;
+  line-height: 0;
+}
+
+.menu-qr img {
+  width: min(180px, 40vw);
+  height: auto;
+}
+
+/* L’adresse Cloudflare est longue : elle passe à la ligne au lieu de pousser les joueurs hors de l’écran. */
+.stage-code .stage-hint {
+  max-width: 22rem;
+}
+
+.stage-code .stage-url {
+  overflow-wrap: anywhere;
+}
+
+/* Profil : choix du son de buzzer. */
+.buzzer-choix {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.buzzer-choix [aria-pressed='true'] {
+  border-color: #ffd23f;
+  background: #ffd23f;
+  color: #14122e;
+}
+
+.profil-code {
+  width: 100%;
+}
+
+.profil-code summary {
+  min-height: 2.75rem;
+  align-content: center;
+  cursor: pointer;
+}
+
+/* Profil : historique, album et installation. */
+.historique {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historique > li {
+  padding: 0.7rem 0.9rem;
+  border-radius: 12px;
+  background: rgba(12, 10, 31, 0.5);
+}
+
+.historique p {
+  margin: 0;
+}
+
+.historique-tete {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.8rem;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.souvenirs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.souvenirs li {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: center;
+}
+
+.souvenirs img {
+  display: block;
+  width: 7rem;
+  height: 7rem;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.souvenirs audio {
+  width: min(15rem, 70vw);
+}
+
+.accord-album {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.accord-album strong {
+  display: block;
+}
+
+.installer {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: center;
+}
+
+.installer ol {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding-left: 1.4rem;
+  text-align: left;
+}
+
+.installer svg {
+  display: inline;
+  vertical-align: -0.25em;
 }

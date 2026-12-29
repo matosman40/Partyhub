@@ -18,6 +18,9 @@ export function CreateProfileForm({
   onCreated: (profile: ProfileView, token: string) => void;
 }) {
   const [name, setName] = useState('');
+  const [code, setCode] = useState('');
+  /** Retrouver un profil créé sur un autre téléphone, au lieu d’en créer un. */
+  const [retour, setRetour] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,10 +34,10 @@ export function CreateProfileForm({
     setBusy(true);
     setError(null);
     try {
-      const res = await api<{ token: string; profile: ProfileView }>('/api/profiles/register', {
-        method: 'POST',
-        body: JSON.stringify({ displayName }),
-      });
+      const res = await api<{ token: string; profile: ProfileView }>(
+        retour ? '/api/profiles/retrouver' : '/api/profiles/register',
+        { method: 'POST', body: JSON.stringify({ displayName, ...(code ? { code } : {}) }) },
+      );
       rememberDeviceProfile({ token: res.token, id: res.profile.id, name: res.profile.displayName }, activate);
       onCreated(res.profile, res.token);
     } catch (err) {
@@ -44,12 +47,27 @@ export function CreateProfileForm({
     }
   }
 
+  const champCode = (
+    <label className="field">
+      <span>Code secret</span>
+      <input
+        value={code}
+        inputMode="numeric"
+        autoComplete="off"
+        maxLength={6}
+        placeholder="4 à 6 chiffres"
+        onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+      />
+    </label>
+  );
+
   return (
     <form className="card stack create-profile" onSubmit={submit}>
-      <h2>{title}</h2>
+      <h2>{retour ? 'Content de vous revoir' : title}</h2>
       <p className="muted small">
-        Un nom suffit, sans mot de passe. Votre profil reste sur cet appareil : votre personnage et vos sons le suivent
-        dans chaque salle.
+        {retour
+          ? 'Entrez le nom et le code secret de votre profil.'
+          : 'Un nom suffit, sans mot de passe. Ce téléphone vous reconnaîtra : votre personnage, votre photo et vos sons vous suivent dans chaque salle.'}
       </p>
       <label className="field big-field">
         <span>Votre nom</span>
@@ -71,8 +89,31 @@ export function CreateProfileForm({
           ? `Limite atteinte : ${PLAYER_NAME_MAX} caractères au maximum (un émoji en compte deux).`
           : `${name.length} / ${PLAYER_NAME_MAX} caractères`}
       </p>
-      <button type="submit" className="btn primary big" disabled={busy || !name.trim()}>
-        {busy ? 'Création…' : 'Continuer'}
+      {retour ? (
+        champCode
+      ) : (
+        <details className="profil-code">
+          <summary>Ajouter un code secret (facultatif)</summary>
+          <p className="muted small">Il sert à retrouver ce profil sur un autre téléphone.</p>
+          {champCode}
+        </details>
+      )}
+      <button
+        type="submit"
+        className="btn primary big"
+        disabled={busy || !name.trim() || (retour ? code.length < 4 : code.length > 0 && code.length < 4)}
+      >
+        {busy ? 'Un instant…' : retour ? 'Retrouver mon profil' : 'Continuer'}
+      </button>
+      <button
+        type="button"
+        className="link-btn"
+        onClick={() => {
+          setRetour(!retour);
+          setError(null);
+        }}
+      >
+        {retour ? 'Créer un nouveau profil' : 'Déjà venu ? Retrouver mon profil'}
       </button>
       {error && (
         <p className="error" role="alert">

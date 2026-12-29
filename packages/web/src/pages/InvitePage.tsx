@@ -31,13 +31,13 @@ export function InvitePage() {
       <p className="invite-icone" aria-hidden="true">
         <Objet e="🥂" />
       </p>
-      <h1>Partie à distance</h1>
+      <h1>Rejoindre la fête</h1>
       <p className="muted">Salle {code}</p>
       <Link className="btn primary big" to={`/j/${code}`}>
         Jouer avec ce téléphone
       </Link>
       <Link className="btn big" to={`/spectate/${code}`}>
-        Voir l’écran de la partie
+        Regarder sans jouer
       </Link>
       <p className="muted small">
         Ouvrez ce lien deux fois : sur votre téléphone pour jouer, et sur un ordinateur ou une tablette pour voir
