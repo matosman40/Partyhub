@@ -58,6 +58,8 @@ const GAMES_WITH_BACKGROUND: ReadonlySet<string> = new Set([
 
 /** Fonds peints jusqu’aux bords, au centre déjà sombre : un voile plus léger suffit. */
 const FONDS_ILLUSTRES: ReadonlySet<string> = new Set([
+  'bombes-party',
+  'imposteur',
   'cartes-coco',
   'derniere-tournee',
   'doublage',

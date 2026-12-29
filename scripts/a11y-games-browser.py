@@ -104,6 +104,11 @@ class Report:
 
 def audit(page, report: Report, scope: str) -> None:
     page.add_script_tag(path=str(AXE))
+    # Un écran pris pendant son fondu d'apparition a des couleurs passagères : on mesure celles qui restent.
+    page.evaluate(
+        "() => document.getAnimations().forEach((a) => {"
+        " if (Number.isFinite(a.effect?.getComputedTiming().endTime)) a.finish(); })"
+    )
     report.add(scope, page.evaluate(AXE_RUN))
 
 

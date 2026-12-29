@@ -62,6 +62,13 @@ export function Savante({ contente }: { contente: boolean }) {
   return <img key={pose} className="animateur is-savante" src={`/savante/${pose}.webp`} alt="" draggable={false} />;
 }
 
+export const PERSONNAGES = ['artiste', 'detective', 'photographe', 'bruiteur', 'mytho'] as const;
+
+/** Un personnage au bord des écrans d’annonce, là où il ne cache ni réponse ni photo. Décoratif. */
+export function Personnage({ nom }: { nom: (typeof PERSONNAGES)[number] }) {
+  return <img className="animateur" src={`/personnages/${nom}.webp`} alt="" draggable={false} />;
+}
+
 /** Objets de chaque jeu, posés autour de l’écran de la TV. */
 export const DECORS: Record<string, readonly string[]> = {
   'zero-dignite': ['🩲', '🤡', '🍆', '🤫', '💸', '🧦'],

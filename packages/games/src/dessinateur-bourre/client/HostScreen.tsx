@@ -4,6 +4,7 @@ import { CroquisVue } from '../../client/croquis.js';
 import { Cadran } from '../../client/Cadran.js';
 import { useRemaining } from '../../client/hooks.js';
 import { EnCours, Equipes, EQUIPES } from '../../client/soiree.js';
+import { Personnage } from '../../client/Objet.js';
 import type { HostViewProps } from '../../client/types.js';
 import { Avatar, FinalHost, WaitingScreen } from '../../client/ui.js';
 import type { BourrePublic } from '../module.js';
@@ -21,7 +22,8 @@ export function BourreHost({ publicState, now }: HostViewProps) {
   if (pub.phase === 'ready') return <WaitingScreen title="On sert un dernier verre…" />;
   if (pub.phase === 'objets') {
     return (
-      <section className="game-host tl db mj">
+      <section className="game-host tl db mj a-animateur is-annonce a-perso">
+        <Personnage nom="artiste" />
         <p className="tl-etape">🖍️ Les objets</p>
         <div className="fst-panneau">
           <h2 className="tl-titre">Proposez des objets</h2>
@@ -35,7 +37,8 @@ export function BourreHost({ publicState, now }: HostViewProps) {
     );
   }
   return (
-    <section className={`game-host tl db mj is-${pub.phase}`}>
+    <section className={`game-host tl db mj is-${pub.phase} ${pub.phase === 'annonce' ? 'a-animateur a-perso' : ''}`}>
+      {pub.phase === 'annonce' && <Personnage nom="artiste" />}
       <p className="tl-etape">
         🖍️ Dessin {pub.tour} / {pub.tours} · {pub.artiste}
       </p>

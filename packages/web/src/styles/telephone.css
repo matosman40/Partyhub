@@ -3070,6 +3070,15 @@
   height: 52vh;
 }
 
+/* Avec un personnage, les textes laissent le bord droit libre. */
+.a-perso > :is(.fst-panneau, .db-pied, .huge-word, .muted, .timer-bar) {
+  max-width: 60%;
+}
+
+.a-animateur.is-annonce.a-perso > .animateur {
+  height: 48vh;
+}
+
 /* Deux lignes de handicap doivent tenir au-dessus de « Classement final ». */
 .handicap-annonce {
   top: 9%;

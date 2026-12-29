@@ -10,7 +10,17 @@ import {
   defaultCharacterFor,
   type CharacterSpec,
 } from '@partyhub/shared';
-import { Animateur, Character, DECORS, DecorObjets, Objet, Podium, Savante } from '@partyhub/games/client';
+import {
+  Animateur,
+  Character,
+  DECORS,
+  DecorObjets,
+  Objet,
+  Podium,
+  PERSONNAGES,
+  Personnage,
+  Savante,
+} from '@partyhub/games/client';
 import { decorEtapeUrl, fondIllustre, gameBackgroundUrl } from '../gameBackgrounds.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -153,6 +163,10 @@ describe('Objets illustrés et podium', () => {
     for (const humeur of ['neutre', 'victoire', 'defaite', 'gene', 'amoche'] as const) {
       const src = /src="([^"]*)"/.exec(renderToStaticMarkup(<Animateur humeur={humeur} />))![1]!;
       expect(existsSync(join(__dirname, '../../public', src)), humeur).toBe(true);
+    }
+    for (const nom of PERSONNAGES) {
+      const src = /src="([^"]*)"/.exec(renderToStaticMarkup(<Personnage nom={nom} />))![1]!;
+      expect(existsSync(join(__dirname, '../../public', src)), src).toBe(true);
     }
     for (const contente of [true, false]) {
       const src = /src="([^"]*)"/.exec(renderToStaticMarkup(<Savante contente={contente} />))![1]!;

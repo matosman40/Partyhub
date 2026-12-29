@@ -12,7 +12,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 - Une savante échevelée dans Le cerveau collectif.
 - Vingt-quatre accessoires peints autour des salons, dans les équipes et sur les téléphones.
 - Vraies icônes pour les neuf derniers jeux de soirée, Bombes party et L’Imposteur.
-- Décors propres au Téléphone dessiné, à Dessinateur bourré et à Bruits de bouche.
+- Cinq personnages qui annoncent les épreuves : l’artiste éméché, le détective, le photographe, le bruiteur et le mytho.
+- Dix nouveaux décors : Le téléphone dessiné, Dessinateur bourré, Bruits de bouche, Vrai ou mytho, Trois manches, Le grand sondage, Le cerveau collectif, Le défi synchronisé, Bombes party et L’Imposteur.
 
 ### Corrigé
 

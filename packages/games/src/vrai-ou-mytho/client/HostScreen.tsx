@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { play } from '../../client/audio.js';
 import { useRemaining } from '../../client/hooks.js';
 import { EnCours } from '../../client/soiree.js';
+import { Personnage } from '../../client/Objet.js';
 import type { HostViewProps } from '../../client/types.js';
 import { Avatar, FinalHost, WaitingScreen } from '../../client/ui.js';
 import type { MythoPublic } from '../module.js';
@@ -20,7 +21,8 @@ export function MythoHost({ publicState, now }: HostViewProps) {
   const a = pub.anecdote;
   if (!a) {
     return (
-      <section className="game-host tl db mj">
+      <section className="game-host tl db mj a-animateur is-annonce a-perso">
+        <Personnage nom="mytho" />
         <p className="tl-etape">
           🤥 Manche {pub.manche} / {pub.manches}
         </p>
