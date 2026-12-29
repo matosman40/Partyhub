@@ -21,7 +21,7 @@ export const SETTINGS_KEY_FILE = 'settings-secret.key';
 export const SERVER_SETTINGS_KEY = 'server_settings';
 
 export type SettingGroup =
-  'administration' | 'magasin' | 'journal' | 'sauvegardes' | 'reseau' | 'jeux' | 'images' | 'ia';
+  'administration' | 'magasin' | 'journal' | 'sauvegardes' | 'reseau' | 'jeux' | 'medias' | 'images' | 'ia';
 
 export const SETTING_GROUPS: readonly { id: SettingGroup; title: string; text: string }[] = [
   { id: 'administration', title: 'Administration', text: 'Mot de passe de l’administration.' },
@@ -30,6 +30,11 @@ export const SETTING_GROUPS: readonly { id: SettingGroup; title: string; text: s
   { id: 'sauvegardes', title: 'Sauvegardes', text: 'Sauvegarde automatique de la base.' },
   { id: 'reseau', title: 'Réseau et sécurité', text: 'Cookies et proxys de confiance.' },
   { id: 'jeux', title: 'Jeux', text: 'Jeux intégrés à l’application.' },
+  {
+    id: 'medias',
+    title: 'Clés gratuites pour les jeux',
+    text: 'Toutes facultatives. Elles restent sur ce serveur, chiffrées, et servent dès l’enregistrement : pas besoin de redémarrer.',
+  },
   { id: 'images', title: 'Images (Aventure IA)', text: 'Fournisseurs d’images et plafonds.' },
   {
     id: 'ia',
@@ -53,6 +58,8 @@ export type ServerSettingDef = Kind & {
   group: SettingGroup;
   /** Valeur quand rien n’est réglé (ce que le serveur utilise sans la variable). */
   defaultValue: string;
+  /** Relu à chaque usage : s’applique sans redémarrer. */
+  immediat?: boolean;
 };
 
 export const SERVER_SETTINGS: readonly ServerSettingDef[] = [
@@ -149,9 +156,46 @@ export const SERVER_SETTINGS: readonly ServerSettingDef[] = [
   {
     env: 'YOUTUBE_API_KEY',
     kind: 'secret',
-    label: 'YouTube : clé d’API (karaoké)',
-    help: 'Gratuite (console.cloud.google.com, « YouTube Data API v3 ») : cherche des chansons entières pour le karaoké. Environ 100 recherches par jour. Reste sur le serveur.',
-    group: 'jeux',
+    label: 'YouTube : chansons entières du karaoké',
+    help: 'console.cloud.google.com, service « YouTube Data API v3 ». Environ 100 recherches par jour.',
+    group: 'medias',
+    immediat: true,
+    defaultValue: '',
+  },
+  {
+    env: 'KLIPY_API_KEY',
+    kind: 'secret',
+    label: 'Klipy : GIF',
+    help: 'klipy.com, espace développeur. Des GIF à envoyer sur la TV pendant tous les jeux.',
+    group: 'medias',
+    immediat: true,
+    defaultValue: '',
+  },
+  {
+    env: 'FREESOUND_API_KEY',
+    kind: 'secret',
+    label: 'Freesound : bruitages',
+    help: 'freesound.org/apiv2/apply, le champ « Client secret / API key ». Les vrais sons dans Bruits de bouche et N’importe quoi.',
+    group: 'medias',
+    immediat: true,
+    defaultValue: '',
+  },
+  {
+    env: 'TMDB_API_KEY',
+    kind: 'secret',
+    label: 'TMDB : films',
+    help: 'themoviedb.org, Paramètres puis API. Clé courte ou jeton long, les deux marchent.',
+    group: 'medias',
+    immediat: true,
+    defaultValue: '',
+  },
+  {
+    env: 'ELEVENLABS_API_KEY',
+    kind: 'secret',
+    label: 'ElevenLabs : voix du présentateur',
+    help: 'elevenlabs.io, « API Keys », avec le droit « Text to Speech ». Chaque phrase n’est créée qu’une fois, puis gardée.',
+    group: 'medias',
+    immediat: true,
     defaultValue: '',
   },
   {
@@ -389,9 +433,15 @@ export class ServerSettingsService {
     return parseOverrides(this.store.getKv(SERVER_SETTINGS_KEY), this.options.box);
   }
 
+  /** Valeur actuelle d’un réglage : celle de l’administration, sinon celle du fichier .env. */
+  valeur(env: string): string {
+    return this.saved()[env] ?? this.options.baseEnv[env]?.trim() ?? '';
+  }
+
   /** Vrai si les réglages enregistrés diffèrent de ceux appliqués au démarrage. */
   pendingRestart(): boolean {
-    return JSON.stringify(sorted(this.saved())) !== JSON.stringify(sorted(this.options.booted));
+    const utiles = (r: Record<string, string>) => sorted(r).filter(([env]) => !settingDef(env)?.immediat);
+    return JSON.stringify(utiles(this.saved())) !== JSON.stringify(utiles(this.options.booted));
   }
 
   list(): { settings: SettingView[]; groups: typeof SETTING_GROUPS; pendingRestart: boolean } {

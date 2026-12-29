@@ -25,6 +25,8 @@ import {
   SENSOR_MAX_PER_SECOND,
   sensorSchema,
   reactionSchema,
+  gifSchema,
+  GIF_THEMES,
   selfieSchema,
   hostMicroSchema,
   playerMicroSchema,
@@ -41,6 +43,7 @@ import {
 } from '@partyhub/shared';
 import type { Logger } from '../logger.js';
 import type { TunnelService } from '../tunnel/service.js';
+import type { MediasServeur } from '../medias-web.js';
 import { sameSecret } from '../auth.js';
 import { clientIp } from './client-ip.js';
 import { JOIN_THROTTLE_DEFAULTS, JoinThrottle, type JoinThrottleOptions } from './join-throttle.js';
@@ -96,6 +99,8 @@ export const EVENEMENTS_ACCUSE_SEUL: ReadonlySet<string> = new Set([
 /** Événements émis sans accusé par les clients : mesures de capteurs, mise en relation du micro. */
 const EVENEMENTS_SANS_ACCUSE: ReadonlySet<string> = new Set(['player:sensor', 'player:micro', 'host:micro']);
 
+/** Un GIF reste cinq secondes à l’écran. */
+const GIF_PAUSE_MS = 5000;
 const COMMANDS_PER_WINDOW = 20;
 const WINDOW_MS = 5000;
 /**
@@ -140,6 +145,14 @@ export class RealtimeHub {
   }
 
   private tunnel: TunnelService | null = null;
+  private medias: Pick<MediasServeur, 'gif'> | null = null;
+  /** Dernier GIF de chaque salle : un à la fois, le temps de le voir. */
+  private readonly dernierGif = new Map<string, number>();
+
+  /** GIF pour les réactions. Absent sans clé : le bouton n’est pas proposé. */
+  setMedias(medias: Pick<MediasServeur, 'gif'>): void {
+    this.medias = medias;
+  }
 
   /** Invités à distance : absent dans les tests qui n’en ont pas besoin. */
   setTunnel(tunnel: TunnelService): void {
@@ -693,6 +706,35 @@ export class RealtimeHub {
         emoji: parsed.data.emoji,
       });
       ack({ ok: true });
+    });
+
+    socket.on('player:gif', (p, ack) => {
+      if (limited(ack)) return;
+      const current = this.playerRoomOf(socket);
+      if (!current) return invalid(ack, 'Vous n’êtes pas dans une salle.');
+      const parsed = gifSchema.safeParse(p);
+      if (!parsed.success) return invalid(ack);
+      const { code } = current.room;
+      if (Date.now() - (this.dernierGif.get(code) ?? 0) < GIF_PAUSE_MS)
+        return ack({ ok: false, error: 'Un GIF à la fois ! Attendez que le dernier disparaisse.' });
+      this.dernierGif.set(code, Date.now());
+      if (this.dernierGif.size > 500) this.dernierGif.delete(this.dernierGif.keys().next().value!);
+      const from = current.room.senderOf(current.playerId)?.name ?? '?';
+      const theme = GIF_THEMES.find((t) => t.id === parsed.data.theme)!;
+      void (this.medias?.gif(theme.q) ?? Promise.resolve(null)).then((gif) => {
+        if (!gif) {
+          this.dernierGif.delete(code);
+          return ack({ ok: false, error: 'Aucun GIF trouvé. Réessayez.' });
+        }
+        this.io?.to(current.room.socketIds()).emit('room:gif', {
+          id: randomUUID(),
+          from,
+          media: gif.id,
+          video: gif.video,
+          source: gif.source,
+        });
+        ack({ ok: true });
+      });
     });
 
     socket.on('player:voice', (p, ack) => {

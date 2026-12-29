@@ -146,6 +146,16 @@ export interface ReactionEvent {
   emoji: string;
 }
 
+/** GIF envoyé par un joueur : l’écran principal l’affiche quelques secondes. */
+export interface GifEvent {
+  id: string;
+  from: string;
+  /** Identifiant du fichier, servi par `/api/medias/<id>`. */
+  media: string;
+  video: boolean;
+  source: string;
+}
+
 /** Voix jouée sur l’écran principal, déclenchée depuis le téléphone d’un joueur. */
 export interface VoiceEvent {
   id: string;
@@ -354,6 +364,7 @@ export interface ClientToServerEvents {
   'player:leave': (ack: Ack) => void;
   'player:chat': (p: { text: string }, ack: Ack) => void;
   'player:reaction': (p: { emoji: string }, ack: Ack) => void;
+  'player:gif': (p: { theme: string }, ack: Ack) => void;
   'player:lobby-move': (p: LobbyPosition, ack: Ack) => void;
   'player:lobby-mood': (p: LobbyMoodChoice, ack: Ack) => void;
   'player:grille': (p: ActionGrille, ack: Ack) => void;
@@ -381,6 +392,7 @@ export interface ServerToClientEvents {
   'room:closed': (p: { reason: 'closed' | 'kicked' | 'inactive' }) => void;
   'room:chat': (m: ChatMessage) => void;
   'room:reaction': (r: ReactionEvent) => void;
+  'room:gif': (g: GifEvent) => void;
   'room:lobby-mood': (e: LobbyMoodEvent) => void;
   'room:lobby-position': (e: LobbyPositionEvent) => void;
   'room:voice': (e: VoiceEvent) => void;

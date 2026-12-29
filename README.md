@@ -6,6 +6,7 @@
 On scanne un QR code et on joue : rien à installer pour les invités, aucun compte à créer.
 
 [![Télécharger l’application Android TV](https://img.shields.io/badge/📺_Android_TV-Télécharger_l’APK-FFD23F?style=for-the-badge&labelColor=14122E)](https://github.com/matosman40/Partyhub/releases/download/tv-v1.0.0/PartyHub-TV.apk)
+[![Télécharger pour Windows](https://img.shields.io/badge/🪟_Windows-Télécharger_l’installateur-7BE495?style=for-the-badge&labelColor=14122E)](https://github.com/matosman40/Partyhub/releases/download/windows/PartyHub-Windows.msi)
 [![Installer le serveur](https://img.shields.io/badge/🐳_Serveur-Docker_ou_CasaOS-3247E0?style=for-the-badge&labelColor=14122E)](#installation-docker-compose-casaos)
 [![Dernière version](https://img.shields.io/github/v/release/matosman40/Partyhub?style=for-the-badge&label=Version&labelColor=14122E&color=FF4F8B)](https://github.com/matosman40/Partyhub/releases/latest)
 
@@ -15,7 +16,7 @@ On scanne un QR code et on joue : rien à installer pour les invités, aucun com
 
 ## En trois étapes
 
-1. **Installez le serveur** sur une machine de la maison (CasaOS, NAS, mini-PC) : [une commande suffit](#installation-docker-compose-casaos).
+1. **Installez PartyHub** sur une machine de la maison : [une commande suffit](#installation-docker-compose-casaos) sur un serveur (CasaOS, NAS, mini-PC), ou un [installateur](docs/WINDOWS.md) sur un PC Windows.
 2. **Sur la TV**, installez l’application Android TV ci-dessous, ou ouvrez simplement l’adresse du serveur dans un navigateur.
 3. **Chacun scanne le QR code** affiché à l’écran, et la partie commence.
 
@@ -30,6 +31,10 @@ On scanne un QR code et on joue : rien à installer pour les invités, aucun com
 L’application est minuscule parce qu’elle n’embarque aucun jeu : elle ouvre votre serveur en plein écran, à la télécommande.
 Les nouveaux jeux arrivent donc sans la mettre à jour. Le détail est dans [android-tv/README.md](android-tv/README.md).
 
+## 🪟 Sur un ordinateur Windows
+
+[**PartyHub-Windows.msi**](https://github.com/matosman40/Partyhub/releases/download/windows/PartyHub-Windows.msi) installe tout : le serveur, le HTTPS des micros et un raccourci sur le Bureau. Windows avertit que l’éditeur est inconnu, car l’installateur n’est pas signé. Le guide pas à pas est dans [docs/WINDOWS.md](docs/WINDOWS.md).
+
 ## 🍻 Les jeux de soirée
 
 | Jeu                                                                                                                                        | Joueurs | L’idée                                                                                    |
@@ -38,6 +43,7 @@ Les nouveaux jeux arrivent donc sans la mettre à jour. Le détail est dans [and
 | 🎤 **Karaoké**                                                                                                                             | 1 à 12  | Chansons entières, téléphone en guise de micro, voix sur la TV, seul ou à plusieurs       |
 | 🎬 **Doublage sauvage**                                                                                                                    | 1 à 12  | Doublez un film, un dessin animé ou une vieille pub : solo, duo, trio ou quatuor          |
 | 📼 **VO massacrée**                                                                                                                        | 1 à 8   | Écrivez de faux sous-titres, que l’autre équipe devra doubler                             |
+| 🌐 **N’importe quoi**                                                                                                                      | 3 à 10  | Une image, un bruit ou un film venus d’internet : inventez la suite                       |
 | 💬 **Faux sous-titres**                                                                                                                    | 3 à 8   | Chacun traduit le même extrait, à sa façon                                                |
 | 📊 **Le grand sondage**                                                                                                                    | 3 à 12  | Retrouvez les réponses les plus citées. Trois erreurs, et l’autre équipe vole la cagnotte |
 | 🤯 **Le cerveau collectif**                                                                                                                | 3 à 8   | Une énigme, et chacun n’a qu’un morceau de la réponse                                     |
@@ -53,6 +59,19 @@ Les nouveaux jeux arrivent donc sans la mettre à jour. Le détail est dans [and
 
 Le catalogue compte aussi des jeux de cartes (Tarot, Rami 51, Président, Poker), des quiz, des mots croisés, un escape
 game et un magasin de jeux. L’IA est facultative : avec une clé Gemini gratuite, elle invente de nouvelles cartes.
+
+### 🔑 Clés gratuites, toutes facultatives
+
+Elles se saisissent et **se testent** dans l’administration, **Système → Réglages du serveur**. Elles restent sur votre serveur.
+
+| Service                                               | Ce que ça ajoute                                                          |
+| ----------------------------------------------------- | ------------------------------------------------------------------------- |
+| [YouTube Data API](https://console.cloud.google.com/) | Les chansons entières du Karaoké                                          |
+| [Gemini](https://aistudio.google.com/)                | Des cartes et des questions inédites (rubrique Intelligence artificielle) |
+| [Klipy](https://klipy.com/)                           | Des GIF à envoyer sur la TV, dans tous les jeux                           |
+| [ElevenLabs](https://elevenlabs.io/)                  | Un présentateur qui parle au départ, aux votes et à la fin                |
+| [Freesound](https://freesound.org/apiv2/apply)        | Les vrais bruits, dans Bruits de bouche et N’importe quoi                 |
+| [TMDB](https://www.themoviedb.org/settings/api)       | Les films que personne n’a vus, dans N’importe quoi                       |
 
 <div align="center">
 

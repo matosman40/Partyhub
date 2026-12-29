@@ -25,6 +25,7 @@ const GAME_ICON_IDS = new Set([
   'doublage',
   'faux-sous-titres',
   'vo-massacree',
+  'nimporte-quoi',
   'telephone-dessine',
   'dessinateur-bourre',
   'bruitages',

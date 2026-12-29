@@ -20,6 +20,7 @@ import {
 } from '@partyhub/games/client';
 import { PlayerAvatar } from '../components/PlayerAvatar.js';
 import { ChatPanel, EmoteBar } from '../components/Social.js';
+import { BoutonGif, useMedias } from '../components/MediasSoiree.js';
 import { Link } from 'react-router-dom';
 import { VoiceBar } from './VoiceBar.js';
 import { microDuJoueur } from '../micro.js';
@@ -138,6 +139,7 @@ export function PlayerSeat({
   const [joined, setJoined] = useState(false);
   const [view, setView] = useState<PlayerRoomView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const medias = useMedias();
   const [socialError, setSocialError] = useState<string | null>(null);
   // Information (pas une erreur) : la place a été recréée après une absence trop longue.
   const [rejoinNotice, setRejoinNotice] = useState<string | null>(null);
@@ -387,6 +389,13 @@ export function PlayerSeat({
     }
     socket.emit('player:lobby-mood', choice, (res) => {
       if (!res.ok) setSocialError(res.error);
+    });
+  }
+
+  function sendGif(theme: string): Promise<string | null> {
+    if (!connected) return Promise.resolve(OFFLINE_ACTION_ERROR);
+    return new Promise((resolve) => {
+      socket.emit('player:gif', { theme }, (res) => resolve(res.ok ? null : res.error));
     });
   }
 
@@ -799,6 +808,7 @@ export function PlayerSeat({
               </GameViewBoundary>
               <PendingNotice gameId={lobby.game.id} publicState={game.public} />
               <EmoteBar onPick={sendReaction} />
+              {medias.gif && <BoutonGif onPick={sendGif} />}
               {!compact && you.profile && <VoiceBar socket={socket} token={profileToken} />}
             </section>
           )
