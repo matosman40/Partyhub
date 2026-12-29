@@ -14,6 +14,8 @@ export interface ImageWeb {
 export interface SonWeb {
   id: string;
   source: string;
+  /** Ce que c’était vraiment, en français. */
+  solution: string;
 }
 export interface FilmWeb {
   titre: string;
@@ -24,9 +26,10 @@ export interface FilmWeb {
 
 export interface MediasWeb {
   /** GIF si Klipy est réglé, sinon une photo libre. */
-  image(theme: { gif: string; photo: string }): Promise<ImageWeb | null>;
+  image(theme: string): Promise<ImageWeb | null>;
   gif(theme: string): Promise<ImageWeb | null>;
-  son(query: string): Promise<SonWeb | null>;
+  /** Bruitage cherché si Freesound est réglé, sinon un son libre, avec sa propre solution. */
+  son(theme: { query: string; solution: string }): Promise<SonWeb | null>;
   film(): Promise<FilmWeb | null>;
 }
 

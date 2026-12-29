@@ -1,21 +1,21 @@
-/** Thèmes d’images : ce qu’on demande au service de GIF, puis à la banque de photos libres s’il n’y a pas de clé. */
+/** Thèmes demandés au service de GIF. Sans clé, le serveur prend une photo libre à la place. */
 export const IMAGES = [
-  { gif: 'cat fail', photo: 'grumpy cat' },
-  { gif: 'awkward dance', photo: 'people dancing costume' },
-  { gif: 'animal funny face', photo: 'camel face' },
-  { gif: 'office rage', photo: 'vintage office worker' },
-  { gif: 'grandma party', photo: 'old lady vintage portrait' },
-  { gif: 'weird food', photo: 'strange food' },
-  { gif: 'workout fail', photo: 'vintage exercise machine' },
-  { gif: 'confused animal', photo: 'llama' },
-  { gif: 'bad magic trick', photo: 'magician vintage' },
-  { gif: 'drunk walk', photo: 'man sleeping bench' },
-  { gif: 'creepy mascot', photo: 'scary mascot costume' },
-  { gif: 'wedding fail', photo: 'vintage wedding' },
-  { gif: 'goat screaming', photo: 'goat portrait' },
-  { gif: 'dog driving', photo: 'dog wearing hat' },
-  { gif: 'haircut disaster', photo: 'strange hairstyle' },
-  { gif: 'baby judging', photo: 'monkey portrait' },
+  'cat fail',
+  'awkward dance',
+  'animal funny face',
+  'office rage',
+  'grandma party',
+  'weird food',
+  'workout fail',
+  'confused animal',
+  'bad magic trick',
+  'drunk walk',
+  'creepy mascot',
+  'wedding fail',
+  'goat screaming',
+  'dog driving',
+  'haircut disaster',
+  'baby judging',
 ] as const;
 
 /** Sons : la recherche, et ce que c’était vraiment. */

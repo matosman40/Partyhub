@@ -22,7 +22,7 @@ import type { StoreService } from '../store/service.js';
 import type { CardGameService } from '../cards/service.js';
 import { embedCardAssets, restoreCardAssets } from '../cards/assets.js';
 import { PROPOSAL_MAX_PENDING, PROPOSAL_MAX_PER_DAY, type BoumBankService } from '../boum/service.js';
-import { ANNONCES, IMPORT_MAX_BYTES, isBankType, VRAIS_BRUITS, type MomentAnnonce } from '@partyhub/games';
+import { ANNONCES, IMPORT_MAX_BYTES, isBankType, type MomentAnnonce } from '@partyhub/games';
 import { z } from 'zod';
 import type { Extraits } from '../extraits.js';
 import { CLE_DU_SERVICE, type FichierWeb, type MediasServeur, type ServiceWeb } from '../medias-web.js';
@@ -972,9 +972,7 @@ export function createApp(deps: AppDeps): express.Express {
   });
   /** Vrai son d’une image de Bruits de bouche, pris dans une liste fermée lui aussi. */
   api.get('/vrais-bruits/:nom', async (req, res) => {
-    const nom = req.params.nom ?? '';
-    const son = Object.hasOwn(VRAIS_BRUITS, nom) ? await deps.medias?.son(VRAIS_BRUITS[nom]!) : null;
-    envoyerMedia(res, son ? await deps.medias?.contenu(son.id) : null);
+    envoyerMedia(res, await deps.medias?.vraiBruit(req.params.nom ?? ''));
   });
 
   /** Images générées par IA : identifiants aléatoires, contenu immuable. */

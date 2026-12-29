@@ -34,7 +34,7 @@ Depuis la version 0.41.0, quelques jeux de soirée lisent des contenus en direct
 
 | API | Clé | Usage |
 |---|---|---|
-| [Openverse](https://api.openverse.org/) | non | images et sons libres (CC0, domaine public) de N’importe quoi, quand Klipy ou Freesound ne sont pas réglés |
+| [Wikimedia Commons](https://commons.wikimedia.org/) | non | seize images et vingt sons libres, choisis un par un (`medias-libres.ts`), quand Klipy ou Freesound ne sont pas réglés |
 | [Klipy](https://klipy.com/) | gratuite | GIF de réaction dans tous les jeux, images de N’importe quoi |
 | [Freesound](https://freesound.org/docs/api/) | gratuite | vrais bruits (CC0 seulement) |
 | [TMDB](https://developer.themoviedb.org/) | gratuite | films oubliés, avec leur résumé français |
@@ -62,9 +62,10 @@ Licences : à vérifier à nouveau avant le déploiement final (voir la mémoire
 
 | API | Raison |
 |---|---|
+| Openverse en direct | dix recherches par jour seulement sans inscription (constaté le 29 décembre 2026) |
 | Open Trivia DB, The Trivia API | questions en anglais seulement |
 | REST Countries | noms de capitales en anglais ; Wikidata donne les noms français |
-| Pixabay, Unsplash, Pexels | clé obligatoire, et Openverse suffit ; pour Pixabay, téléchargement automatisé interdit (voir `docs/AUDIO.md`) |
+| Pixabay, Unsplash, Pexels | clé obligatoire ; pour Pixabay, téléchargement automatisé interdit (voir `docs/AUDIO.md`) |
 | Blague.xyz | clé obligatoire |
 | Deck of Cards | accès refusé (403) au moment du test ; les jeux de cartes ont déjà leur paquet |
 | Pokéapi, Jikan et autres API d'œuvres sous droits | images et noms protégés (constat sur la nature des contenus, API non testées) |

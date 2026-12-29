@@ -20,7 +20,7 @@ const ID = 'a'.repeat(24);
 const FAUX: MediasWeb = {
   image: async () => ({ id: ID, video: true, source: 'KLIPY' }),
   gif: async () => null,
-  son: async () => ({ id: ID, source: 'Freesound' }),
+  son: async (t) => ({ id: ID, source: 'Freesound', solution: t.solution }),
   film: async () => ({ titre: 'Les Limaces attaquent', annee: '1985', resume: 'Le vrai résumé du film.', image: null }),
 };
 afterEach(() => setMediasWeb(null));
@@ -130,11 +130,11 @@ describe('N’importe quoi', () => {
     setMediasWeb(FAUX);
     const b = bench(3);
     await b.travailler();
-    b.imposer({ epreuve: 'son', son: { id: ID, source: 'Freesound' }, solution: 'un canard' });
+    b.imposer({ epreuve: 'son', son: { id: ID, source: 'Freesound', solution: 'un canard' } });
     b.jusqua('ecriture');
     for (const { id } of b.players) b.act(id, 'texte', { texte: `Bruit de ${id}` });
     b.jusqua('vote');
-    expect(b.pub.solution).toBeNull();
+    expect(JSON.stringify(b.pub)).not.toContain('un canard');
     b.jusqua('bilan');
     expect(b.pub.solution).toBe('un canard');
   });

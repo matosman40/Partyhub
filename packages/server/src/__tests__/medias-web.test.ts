@@ -2,9 +2,15 @@ import { existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { VRAIS_BRUITS } from '@partyhub/games';
+import { adresseSon, IMAGES_LIBRES, SONS_LIBRES } from '../medias-libres.js';
 import { createMediasWeb, fichierKlipy } from '../medias-web.js';
 
-const PHOTO = { gif: 'cat fail', photo: 'grumpy cat' };
+const PHOTO = 'cat fail';
+const COMMONS = {
+  'commons.wikimedia.org': () => fichier('image/jpeg'),
+  'upload.wikimedia.org': () => fichier('audio/mpeg'),
+};
 
 /** Internet de démonstration : une réponse par site, et la liste des adresses appelées. */
 function bench(cles: Record<string, string>, sites: Record<string, (url: URL, init?: RequestInit) => Response>) {
@@ -59,34 +65,34 @@ describe('Contenus d’internet pour les jeux', () => {
     expect(appels.filter((u) => u.includes('api.klipy.com'))).toHaveLength(1);
   });
   it('sans clé, prend une photo et un son libres ; les GIF et les films restent absents', async () => {
-    const { web } = bench(
-      {},
-      {
-        'api.openverse.org': (url) =>
-          url.pathname.endsWith('/thumb/')
-            ? fichier('image/jpeg')
-            : url.pathname.includes('/audio/')
-              ? json({ results: [{ url: 'https://cdn.freesound.org/x.mp3', duration: 3000 }] })
-              : json({ results: [{ thumbnail: 'https://api.openverse.org/v1/images/1/thumb/' }] }),
-        'cdn.freesound.org': () => fichier('audio/mpeg'),
-      },
-    );
-    expect(await web.image(PHOTO)).toMatchObject({ video: false, source: 'Openverse' });
-    expect(await web.son('snoring')).toMatchObject({ source: 'Openverse' });
+    const { web } = bench({}, COMMONS);
+    const image = (await web.image(PHOTO))!;
+    expect(IMAGES_LIBRES.map((x) => x.credit)).toContain(image.source);
+    const son = (await web.son({ query: 'snoring', solution: 'un ronfleur' }))!;
+    // La solution est celle du son réellement choisi, pas celle de la recherche.
+    expect(SONS_LIBRES.map((x) => x.solution)).toContain(son.solution);
     expect(await web.gif('bravo')).toBeNull();
     expect(await web.film()).toBeNull();
   });
+  it('parcourt toute la liste libre avant de se répéter', async () => {
+    const { web } = bench({}, COMMONS);
+    const ids = new Set<string>();
+    for (let i = 0; i < IMAGES_LIBRES.length; i++) ids.add((await web.image(PHOTO))!.id);
+    expect(ids.size).toBe(IMAGES_LIBRES.length);
+  });
   it('passe à la photo libre si la clé Klipy est refusée, et renonce sans internet', async () => {
-    const libre = {
-      'api.openverse.org': (url: URL) =>
-        url.pathname.endsWith('/thumb/')
-          ? fichier('image/jpeg')
-          : json({ results: [{ thumbnail: 'https://api.openverse.org/v1/images/1/thumb/' }] }),
-    };
-    const refuse = bench({ KLIPY_API_KEY: 'x' }, { ...libre, 'api.klipy.com': () => json({}, 401) });
-    expect(await refuse.web.image(PHOTO)).toMatchObject({ source: 'Openverse' });
+    const refuse = bench({ KLIPY_API_KEY: 'x' }, { ...COMMONS, 'api.klipy.com': () => json({}, 401) });
+    expect(await refuse.web.image(PHOTO)).toMatchObject({ video: false });
     expect(await bench({ KLIPY_API_KEY: 'x', TMDB_API_KEY: 'y' }, {}).web.image(PHOTO)).toBeNull();
     expect(await bench({ TMDB_API_KEY: 'y' }, {}).web.film()).toBeNull();
+  });
+  it('donne le vrai bruit d’une image connue, avec ou sans clé, et rien d’autre', async () => {
+    const { web } = bench({}, COMMONS);
+    expect((await web.vraiBruit('Un coq'))!.type).toBe('audio/mpeg');
+    expect(await web.vraiBruit('Une baleine')).toBeNull();
+    expect(await web.vraiBruit('constructor')).toBeNull();
+    for (const { bruit } of SONS_LIBRES) if (bruit) expect(VRAIS_BRUITS, bruit).toHaveProperty([bruit]);
+    expect(adresseSon('Toilet-flush.ogg')).toMatch(/transcoded\/.\/..\/Toilet-flush\.ogg\/Toilet-flush\.ogg\.mp3$/);
   });
   it('n’accepte ni page web ni fichier vide à la place d’une image', async () => {
     const { web } = bench(

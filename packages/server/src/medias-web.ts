@@ -1,14 +1,15 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import type { FilmWeb, ImageWeb, MediasWeb, SonWeb } from '@partyhub/games';
+import { VRAIS_BRUITS, type FilmWeb, type ImageWeb, type MediasWeb, type SonWeb } from '@partyhub/games';
+import { adresseImage, adresseSon, IMAGES_LIBRES, SONS_LIBRES } from './medias-libres.js';
 
 /**
  * Images, sons, voix et films venus d’internet pour les jeux de soirée. Les clés restent sur le serveur : la TV et les
  * téléphones ne reçoivent que des fichiers servis par PartyHub, sous un identifiant.
  *
  * - Klipy : GIF. - Freesound : bruitages CC0. - TMDB : films. - ElevenLabs : la voix du présentateur.
- * - Openverse : images et sons libres, sans clé, quand Klipy ou Freesound ne sont pas réglés.
+ * - Wikimedia Commons : images et sons libres, sans clé (voir medias-libres.ts), quand Klipy ou Freesound manquent.
  *
  * Rien n’est indispensable : sans clé ou sans internet, chaque fonction renvoie null et le jeu continue autrement.
  */
@@ -29,6 +30,8 @@ export interface FichierWeb {
 export interface MediasServeur extends MediasWeb {
   /** Fichier déjà choisi par un jeu. Rien d’autre n’est servi : ce n’est pas un relais ouvert. */
   contenu(id: string): Promise<FichierWeb | null>;
+  /** Vrai son d’une image de Bruits de bouche, prise dans une liste fermée. */
+  vraiBruit(nom: string): Promise<FichierWeb | null>;
   /** Fait dire une phrase au présentateur. Chaque phrase n’est demandée qu’une fois, puis gardée sur le disque. */
   dire(texte: string): Promise<FichierWeb | null>;
   disponible(service: ServiceWeb): boolean;
@@ -151,13 +154,6 @@ export function createMediasWeb(opts: {
   const pret = async <T extends { id: string }>(candidat: T | null): Promise<T | null> =>
     candidat && (await contenu(candidat.id)) ? candidat : null;
 
-  async function openverse(genre: 'images' | 'audio', query: string): Promise<Array<Record<string, unknown>>> {
-    const params = new URLSearchParams({ q: query, license: 'cc0,pdm', page_size: '20', mature: 'false' });
-    if (genre === 'audio') params.set('length', 'shortest');
-    const data = (await liste(`https://api.openverse.org/v1/${genre}/?${params}`)) as { results?: unknown };
-    return Array.isArray(data?.results) ? (data.results as Array<Record<string, unknown>>) : [];
-  }
-
   async function gifKlipy(theme: string): Promise<ImageWeb | null> {
     const params = new URLSearchParams({
       q: theme,
@@ -174,15 +170,32 @@ export function createMediasWeb(opts: {
     return url ? { id: retenir(url), video: /\.(mp4|webm)$/i.test(new URL(url).pathname), source: 'KLIPY' } : null;
   }
 
-  async function imageLibre(theme: string): Promise<ImageWeb | null> {
-    const choix = pioche(await openverse('images', theme), random);
-    const url = typeof choix?.thumbnail === 'string' ? choix.thumbnail : null;
-    return url?.startsWith('https://api.openverse.org/')
-      ? { id: retenir(url), video: false, source: 'Openverse' }
-      : null;
+  /** Contenu suivant d’une liste fixe : on la parcourt en entier avant d’y revenir. */
+  const suivants = new Map<string, number>();
+  const suivant = <T>(nom: string, choix: readonly T[]): T => {
+    const rang = suivants.get(nom) ?? Math.floor(random() * choix.length);
+    suivants.set(nom, rang + 1);
+    return choix[rang % choix.length]!;
+  };
+  /** Deux essais : un fichier peut avoir été renommé sur Commons. */
+  async function imageLibre(): Promise<ImageWeb | null> {
+    for (let i = 0; i < 2; i++) {
+      const { fichier, credit } = suivant('images', IMAGES_LIBRES);
+      const image = await pret({ id: retenir(adresseImage(fichier)), video: false, source: credit });
+      if (image) return image;
+    }
+    return null;
+  }
+  async function sonLibre(): Promise<SonWeb | null> {
+    for (let i = 0; i < 2; i++) {
+      const { fichier, credit, solution } = suivant('sons', SONS_LIBRES);
+      const son = await pret({ id: retenir(adresseSon(fichier)), source: credit, solution });
+      if (son) return son;
+    }
+    return null;
   }
 
-  async function sonFreesound(query: string): Promise<SonWeb | null> {
+  async function sonFreesound(query: string): Promise<Omit<SonWeb, 'solution'> | null> {
     const params = new URLSearchParams({
       query,
       filter: 'duration:[0.6 TO 12] license:"Creative Commons 0" is_explicit:false',
@@ -196,16 +209,6 @@ export function createMediasWeb(opts: {
     const url = pioche(data?.results ?? [], random)?.previews?.['preview-hq-mp3'];
     return typeof url === 'string' && /^https:\/\/([a-z]+\.)?freesound\.org\//.test(url)
       ? { id: retenir(url), source: 'Freesound' }
-      : null;
-  }
-
-  async function sonLibre(query: string): Promise<SonWeb | null> {
-    const courts = (await openverse('audio', query)).filter(
-      (x) => typeof x.duration === 'number' && x.duration >= 500 && x.duration <= 14_000,
-    );
-    const url = pioche(courts, random)?.url;
-    return typeof url === 'string' && /^https:\/\/([a-z]+\.)?freesound\.org\//.test(url)
-      ? { id: retenir(url), source: 'Openverse' }
       : null;
   }
 
@@ -279,23 +282,22 @@ export function createMediasWeb(opts: {
     contenu,
     disponible: (s) => cle(s) !== '',
     async image(theme) {
-      try {
-        const gif = cle('klipy') ? await pret(await gifKlipy(theme.gif)) : null;
-        return gif ?? (await pret(await imageLibre(theme.photo)));
-      } catch {
-        return pret(await imageLibre(theme.photo).catch(() => null));
-      }
+      const gif = cle('klipy') ? await gifKlipy(theme).then(pret, () => null) : null;
+      return gif ?? imageLibre();
     },
     async gif(theme) {
       return cle('klipy') ? gifKlipy(theme).then(pret, () => null) : null;
     },
-    async son(query) {
-      try {
-        const bruit = cle('freesound') ? await pret(await sonFreesound(query)) : null;
-        return bruit ?? (await pret(await sonLibre(query)));
-      } catch {
-        return pret(await sonLibre(query).catch(() => null));
-      }
+    async son({ query, solution }) {
+      const bruit = cle('freesound') ? await sonFreesound(query).then(pret, () => null) : null;
+      return bruit ? { ...bruit, solution } : sonLibre();
+    },
+    async vraiBruit(nom) {
+      const query = Object.hasOwn(VRAIS_BRUITS, nom) ? VRAIS_BRUITS[nom]! : null;
+      if (!query) return null;
+      const bruit = cle('freesound') ? await sonFreesound(query).then(pret, () => null) : null;
+      const libre = SONS_LIBRES.find((x) => x.bruit === nom);
+      return contenu(bruit?.id ?? (libre ? retenir(adresseSon(libre.fichier)) : ''));
     },
     async film(): Promise<FilmWeb | null> {
       if (!cle('tmdb')) return null;

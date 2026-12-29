@@ -109,7 +109,11 @@ export function NimporteQuoiHost({ publicState, now }: HostViewProps) {
               </li>
             ))}
           </ol>
-          {pub.solution && <p className="db-pied tl-grand">En vrai, c’était {pub.solution}.</p>}
+          {pub.solution && (
+            <p className="db-pied tl-grand">
+              En vrai, c’était {pub.solution}. <small>Son : {pub.son?.source}</small>
+            </p>
+          )}
         </>
       )}
     </section>

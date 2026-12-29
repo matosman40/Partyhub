@@ -25,9 +25,7 @@ export type NimporteQuoiSettings = z.infer<typeof nimporteQuoiSettingsSchema>;
 
 export type NimporteQuoiPhase = 'ready' | 'recherche' | 'montre' | 'ecriture' | 'lecture' | 'vote' | 'bilan' | 'final';
 export type Trouvaille =
-  | { epreuve: 'image'; image: ImageWeb }
-  | { epreuve: 'son'; son: SonWeb; solution: string }
-  | { epreuve: 'film'; film: FilmWeb };
+  { epreuve: 'image'; image: ImageWeb } | { epreuve: 'son'; son: SonWeb } | { epreuve: 'film'; film: FilmWeb };
 
 export const TEXTE_MAX: Readonly<Record<Epreuve, number>> = { image: 110, son: 110, film: 220 };
 const SUITE = 'suite';
@@ -164,15 +162,15 @@ export async function trouver(epreuve: Epreuve, ctx: GameContext): Promise<Trouv
     return film ? { epreuve, film } : null;
   }
   if (epreuve === 'image') {
-    const theme = freshDeck('nimporte-quoi:gif', [...IMAGES.map((t) => t.gif)], ctx.random)[0]!;
+    const theme = freshDeck('nimporte-quoi:gif', [...IMAGES], ctx.random)[0]!;
     markDrawn('nimporte-quoi:gif', theme);
-    const image = await web.image(IMAGES.find((t) => t.gif === theme)!);
+    const image = await web.image(theme);
     return image ? { epreuve, image } : null;
   }
   const query = freshDeck('nimporte-quoi:sons', [...SONS.map(([q]) => q)], ctx.random)[0]!;
   markDrawn('nimporte-quoi:sons', query);
-  const son = await web.son(query);
-  return son ? { epreuve, son, solution: SONS.find(([q]) => q === query)![1] } : null;
+  const son = await web.son({ query, solution: SONS.find(([q]) => q === query)![1] });
+  return son ? { epreuve, son } : null;
 }
 
 function publicView(s: NimporteQuoiState) {
@@ -186,9 +184,10 @@ function publicView(s: NimporteQuoiState) {
     total: s.settings.manches,
     epreuve: t?.epreuve ?? null,
     image: t?.epreuve === 'image' ? t.image : null,
-    son: t?.epreuve === 'son' ? t.son : null,
+    /** Sans la solution, qui n’arrive qu’au bilan. */
+    son: t?.epreuve === 'son' ? { id: t.son.id, source: t.son.source } : null,
     film: t?.epreuve === 'film' ? { titre: t.film.titre, annee: t.film.annee, image: t.film.image } : null,
-    solution: devoile && t?.epreuve === 'son' ? t.solution : null,
+    solution: devoile && t?.epreuve === 'son' ? t.son.solution : null,
     /** Texte lu à l’écran, sans son auteur. */
     lecture:
       s.phase === 'lecture' ? { numero: s.rang + 1, total: s.ordre.length, texte: texteDe(s, s.ordre[s.rang]!) } : null,
