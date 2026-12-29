@@ -4,6 +4,28 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.48.0] - 2026-12-29
+
+### Ajouté
+
+- Karaoké : effets de voix en direct, chacun le sien, à changer même pendant la chanson : grave, aiguë, hélium, démon, robot, mégaphone, cathédrale, chœur et trois grammes.
+- Fond sonore discret pendant l’écriture, les choix et les votes, dans N’importe quoi, Qui suis-je ? Version cinéma, Le réalisateur fou, Bruitages, les jeux de doublage et le karaoké. Il se tait dès qu’une voix ou une vidéo joue.
+- Salle fermée : le téléphone propose de rejoindre la salle suivante d’un appui, de saisir un code, ou de scanner le QR code quand le navigateur le permet. Une nouvelle salle apparaît toute seule. Par l’adresse Cloudflare, seuls les téléphones qui ont déjà joué voient cette liste.
+- N’importe quoi : une partie compte trois extraits vidéo et un seul extrait audio. Chaque nombre se règle, et les films à inventer s’ajoutent dans les réglages.
+- Faux sous-titres : un extrait de dix secondes au plus, passé deux fois, avec des sous-titres déjà écrits. Il en manque un seul, que chacun invente.
+- Karaoké : niveau de la voix automatique. Un micro faible est amplifié pour passer par-dessus la musique.
+
+### Corrigé
+
+- Salon sur la TV : tout tient dans l’écran, quel que soit le nombre de joueurs. Les têtes rétrécissent au lieu de pousser les boutons vers le bas.
+- Doublage et faux sous-titres : chaque réplique tient sur une seule ligne.
+- Salle fermée : le micro et la caméra du téléphone s’éteignent après trente secondes.
+- Salon : le QR code s’affiche dès que l’accès Cloudflare est ouvert, avec l’adresse temporaire. L’adresse fixe prend sa place toute seule quand elle est connue de tous les serveurs de Cloudflare (un téléphone pouvait tomber sur « La fête n’est pas ouverte »), et elle est relancée au lieu d’être abandonnée pour la soirée.
+- Cloudflare en panne : la raison s’affiche avec le code de la maison, au lieu d’une attente sans fin, et les reprises s’espacent.
+- Karaoké, voix absente de la TV : quand le téléphone et la TV ne se joignent pas directement, ou que la TV ne reçoit que du silence, la voix passe d’office par le serveur. Le bouton muet de la TV ne coupe plus les chanteurs.
+- Accès Cloudflare perdu après une coupure : PartyHub vérifie chaque minute, de l’extérieur, que l’adresse mène bien au serveur, et la rouvre toute seule. L’administration affiche le vrai résultat au lieu de « répond ».
+- « Garder l’adresse ouverte en permanence » est visible dès le haut de la page « Invités à distance », sans mot de passe à choisir.
+
 ## [0.47.0] - 2026-12-29
 
 ### Ajouté

@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef } from 'react';
 import { isMuted, onMuteChange } from '../../client/audio.js';
 import { PauseContext } from '../../client/hooks.js';
+import { ecrireSurUneLigne } from '../../client/une-ligne.js';
 import type { HostViewProps } from '../../client/types.js';
 import { useChargement } from '../../doublage/client/chargement.js';
 import { useImages } from '../../doublage/client/horloge.js';
@@ -8,19 +9,21 @@ import type { SousTitresPublic } from './types.js';
 
 type Video = NonNullable<SousTitresPublic['video']>;
 
-/** Le film en version originale. `lignes` : les sous-titres d’un joueur, ou null pour la première projection. */
+/** L’extrait et ses sous-titres. Celui du joueur (`trou`) ressort des sous-titres fournis. */
 export function Projecteur({
   video,
   joue,
   repliques,
   lignes,
+  trou,
   etiquette,
   onAction,
 }: {
   video: Video;
   joue: boolean;
   repliques: SousTitresPublic['repliques'];
-  lignes: string[] | null;
+  lignes: string[];
+  trou: number;
   etiquette: string;
   onAction: HostViewProps['onAction'];
 }) {
@@ -55,8 +58,9 @@ export function Projecteur({
     const p = (v.currentTime - video.debut) * 1000;
     if (texte.current) {
       const i = repliques.findIndex((r) => p >= r.debut && p < r.fin + 350);
-      const ligne = i >= 0 ? (lignes?.[i] ?? '') : '';
-      if (texte.current.textContent !== ligne) texte.current.textContent = ligne;
+      const ligne = i >= 0 ? (lignes[i] ?? '') : '';
+      ecrireSurUneLigne(texte.current, ligne);
+      texte.current.classList.toggle('is-invente', i === trou);
     }
     if (v.currentTime >= video.fin && fini.current !== video.cle) {
       fini.current = video.cle;

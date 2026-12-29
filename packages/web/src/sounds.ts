@@ -165,6 +165,8 @@ interface Claim {
   slot: MusicSlot;
   /** Musique fournie propre au jeu : elle remplace la musique fournie de l’emplacement, jamais un choix de l’administrateur. */
   file?: string;
+  /** Fond discret, derrière un jeu où l’on lit et où l’on parle. */
+  doux?: boolean;
 }
 
 const claims: Claim[] = [];
@@ -175,8 +177,8 @@ function notifyClaims(): void {
 }
 
 /** Réclame un emplacement de musique ; renvoie la fonction qui le libère. */
-export function claimMusic(slot: MusicSlot, file?: string): () => void {
-  const claim: Claim = { token: Symbol(slot), slot, file };
+export function claimMusic(slot: MusicSlot, file?: string, doux = false): () => void {
+  const claim: Claim = { token: Symbol(slot), slot, file, doux };
   claims.push(claim);
   notifyClaims();
   return () => {
@@ -192,28 +194,36 @@ export function activeMusicSlot(): MusicSlot | null {
 }
 
 /** Réclame un emplacement pendant la durée de la page ; `null` ne réclame rien (silence). */
-export function useMusicSlot(slot: MusicSlot | null, file?: string): void {
+export function useMusicSlot(slot: MusicSlot | null, file?: string, doux = false): void {
   useEffect(() => {
     if (!slot) return;
-    return claimMusic(slot, file);
-  }, [slot, file]);
+    return claimMusic(slot, file, doux);
+  }, [slot, file, doux]);
 }
+
+/**
+ * Jeux où le son compte : un fond discret, qui s’efface aux étapes où l’on écoute une vidéo, un micro ou une voix
+ * enregistrée. Sans lui, l’écriture et les votes se faisaient dans un silence de bibliothèque.
+ */
+const FONDS: Readonly<Record<string, { file: string; silence: readonly string[] }>> = {
+  'nimporte-quoi': { file: '/sons/musique-folie.mp3', silence: ['montre'] },
+  'qui-suis-je-cinema': { file: '/sons/musique-cartes.mp3', silence: [] },
+  'realisateur-fou': { file: '/sons/musique-folie.mp3', silence: ['montage', 'projection'] },
+  bruitages: { file: '/sons/musique-folie.mp3', silence: ['studio', 'ecoute', 'solution'] },
+  'faux-sous-titres': { file: '/sons/musique-cartes.mp3', silence: ['projection', 'diffusion'] },
+  'vo-massacree': { file: '/sons/musique-cartes.mp3', silence: ['doublage', 'rediffusion', 'coulisses'] },
+  doublage: { file: '/sons/musique-cartes.mp3', silence: ['projection', 'doublage', 'rediffusion'] },
+  // Le temps de choisir une chanson et de noter : jamais sous la voix.
+  karaoke: { file: '/sons/musique-salon.mp3', silence: ['load', 'repete', 'sing', 'replay'] },
+};
 
 /** Jeux silencieux pendant la partie : on y écoute une vidéo, un micro, ou le jeu a déjà ses sons. */
 const QUIET_GAMES: ReadonlySet<string> = new Set([
-  'karaoke',
-  'doublage',
-  'faux-sous-titres',
-  'vo-massacree',
-  'nimporte-quoi',
   'grand-doublage',
-  'qui-suis-je-cinema',
   'enquete-impossible',
   'sons-impossibles',
   'cinema-interactif',
-  'realisateur-fou',
   'outils',
-  'bruitages',
   'imite-moi',
   'boum',
   'aventure-ia',
@@ -244,8 +254,13 @@ export function musicForRoom(
   status: string | undefined,
   gameId: string | undefined,
   category: string | undefined,
-): { slot: MusicSlot | null; file?: string } {
+  phase?: string | null,
+): { slot: MusicSlot | null; file?: string; doux?: boolean } {
   if (status !== 'in_game') return { slot: musicForLobby(status) };
+  const fond = gameId ? FONDS[gameId] : undefined;
+  // Étape inconnue : on se tait, plutôt que de couvrir une voix.
+  if (fond)
+    return !phase || fond.silence.includes(phase) ? { slot: null } : { slot: 'partie', file: fond.file, doux: true };
   // Un jeu importé a ses propres sons ; un quiz vidéo a les siens.
   if (!gameId || QUIET_GAMES.has(gameId) || isImportedGame(gameId) || gameId.startsWith('media-'))
     return { slot: null };
@@ -263,6 +278,19 @@ export function musicFile(slot: MusicSlot, chosen: string | null, file: string |
 
 export function activeMusicFile(): string | undefined {
   return claims.at(-1)?.file;
+}
+
+export function useActiveMusicDoux(): boolean {
+  return useSyncExternalStore(
+    (listener) => {
+      claimListeners.add(listener);
+      return () => {
+        claimListeners.delete(listener);
+      };
+    },
+    () => claims.at(-1)?.doux ?? false,
+    () => false,
+  );
 }
 
 export function useActiveMusicFile(): string | undefined {

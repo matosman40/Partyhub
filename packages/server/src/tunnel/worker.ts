@@ -22,8 +22,8 @@ const attente = () =>
       '<body style="margin:0;min-height:100vh;display:grid;place-content:center;gap:1rem;padding:1.5rem;' +
       'box-sizing:border-box;text-align:center;background:#14122e;color:#fff;font:1.2rem system-ui">' +
       '<h1 style="color:#ffd23f;margin:0">La fête n’est pas ouverte</h1>' +
-      '<p style="margin:0">Sur la TV : « Inviter des amis à distance ».<br>' +
-      'Cette page réessaie toute seule. Après l’ouverture, comptez une minute.</p></body></html>',
+      '<p style="margin:0">La salle s’ouvre sur la TV ?<br>' +
+      'Gardez cette page : elle réessaie toute seule, comptez une minute.</p></body></html>',
     { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } },
   );
 

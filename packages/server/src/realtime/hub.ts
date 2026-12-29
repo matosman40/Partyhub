@@ -96,8 +96,15 @@ export const EVENEMENTS_ACCUSE_SEUL: ReadonlySet<string> = new Set([
   'observer:leave',
   'player:leave',
 ]);
+/** Un paquet de voix : 43 ms à 48 kHz au plus. */
+const MAX_SON = 4096;
 /** Événements émis sans accusé par les clients : mesures de capteurs, mise en relation du micro. */
-const EVENEMENTS_SANS_ACCUSE: ReadonlySet<string> = new Set(['player:sensor', 'player:micro', 'host:micro']);
+const EVENEMENTS_SANS_ACCUSE: ReadonlySet<string> = new Set([
+  'player:sensor',
+  'player:son',
+  'player:micro',
+  'host:micro',
+]);
 
 /** Un GIF reste cinq secondes à l’écran. */
 const GIF_PAUSE_MS = 5000;
@@ -274,6 +281,8 @@ export class RealtimeHub {
     // Voix : une toutes les quelques secondes et par socket ; la salle a aussi sa file d’attente côté écran.
     // Le mode test multiplie ces deux cadences par son facteur.
     const microLimiter = new RateLimiter(200, 10_000);
+    // 47 paquets par seconde pour une voix, avec de la marge pour ceux qui arrivent groupés.
+    const sonLimiter = new RateLimiter(700, 10_000);
     const voiceLimiter = new RateLimiter(() => 3 * this.cadence(), 10_000);
     const ip = clientIp(this.trust, socket.handshake.address, socket.handshake.headers['x-forwarded-for']);
 
@@ -774,6 +783,18 @@ export class RealtimeHub {
       const { vers, signal } = parsed.data;
       const ecrans = current.room.screenSocketIds().filter((id) => vers === undefined || id === vers);
       if (ecrans.length > 0) this.io?.to(ecrans).emit('room:micro', { de: current.playerId, signal });
+    });
+
+    // Même chose quand les deux ne se joignent pas : la voix elle-même passe ici, sans être gardée.
+    socket.on('player:son', (p) => {
+      const current = this.playerRoomOf(socket);
+      const { son, hz } = (p ?? {}) as { son?: unknown; hz?: unknown };
+      if (!current || !Buffer.isBuffer(son) || son.length === 0 || son.length > MAX_SON) return;
+      if (typeof hz !== 'number' || !Number.isInteger(hz) || hz < 8000 || hz > 48_000 || !sonLimiter.take()) return;
+      const ecrans = current.room.screenSocketIds();
+      // `volatile` : un paquet en retard ne vaut plus rien, il ne doit pas s’entasser.
+      if (ecrans.length > 0)
+        this.io?.to(ecrans).volatile.emit('room:son', { de: current.playerId, son: son as never, hz });
     });
 
     socket.on('host:micro', (p) => {

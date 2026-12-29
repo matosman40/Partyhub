@@ -3,8 +3,26 @@ import { Avatar } from '../../client/ui.js';
 import { useImages } from './horloge.js';
 import { repliqueA, type Extrait, insecable } from './types.js';
 
-/** Largeur d’une seconde de bande, en centièmes de l’écran. */
-const SECONDE = 11;
+/** Largeur moyenne d’une lettre, en part de la taille du texte, marge comprise. */
+const LETTRE = 0.6;
+/** Taille visée, en centièmes de l’écran : lisible du canapé. */
+const TAILLE = 2;
+
+const largeurTexte = (texte: string) => (Math.max(4, texte.length) + 1) * LETTRE;
+
+/**
+ * Largeur d’une seconde de bande, en centièmes de l’écran. Chaque réplique tient sur une seule ligne : plus une scène
+ * est bavarde, plus sa bande est étirée, et plus elle défile vite.
+ */
+export function largeurSeconde(repliques: Extrait['repliques']): number {
+  const besoin = repliques.map((q) => (largeurTexte(q.texte) * TAILLE * 1000) / Math.max(300, q.fin - q.debut));
+  return Math.min(24, Math.max(13, ...besoin));
+}
+
+/** Taille du texte pour qu’il tienne sur la seule ligne de son bloc. */
+export function tailleReplique(texte: string, duree: number, seconde: number, plafond: number): number {
+  return Math.min(plafond, ((duree / 1000) * seconde) / largeurTexte(texte));
+}
 
 /**
  * Bande rythmo : une ligne de couleur par comédien, qui défile vers le repère. Quand un bloc touche le repère, son
@@ -29,9 +47,10 @@ export function Bande({ scene, position, actif }: { scene: Extrait; position: ()
     }
   });
   // Plus il y a de lignes, plus elles sont basses.
-  const plafond = scene.roles.length > 3 ? 1.4 : scene.roles.length > 2 ? 1.6 : 2.1;
+  const seconde = largeurSeconde(scene.repliques);
+  const plafond = scene.roles.length > 3 ? 1.8 : scene.roles.length > 2 ? 2 : 2.6;
   return (
-    <div className="db-bande" ref={racine} style={{ '--s': `${SECONDE}cqw`, '--p': '0' } as CSSProperties}>
+    <div className="db-bande" ref={racine} style={{ '--s': `${seconde.toFixed(2)}cqw`, '--p': '0' } as CSSProperties}>
       {scene.roles.map((r) => (
         <div key={r.role} className={`db-ligne is-${r.role}`} data-role={r.role}>
           <p className="db-qui">
@@ -45,12 +64,7 @@ export function Bande({ scene, position, actif }: { scene: Extrait; position: ()
             <div className="db-defile">
               {scene.repliques.map((q, n) => {
                 if (q.role !== r.role) return null;
-                const large = ((q.fin - q.debut) / 1000) * SECONDE;
-                // Deux lignes de texte au plus : la taille s’adapte à la durée de la réplique.
-                const taille = Math.min(
-                  plafond,
-                  Math.max(1.05, (large * 2) / (Math.max(8, q.texte.length + 6) * 0.58)),
-                );
+                const taille = tailleReplique(insecable(q.texte), q.fin - q.debut, seconde, plafond);
                 return (
                   <span
                     key={n}

@@ -1,0 +1,192 @@
+/*
+ * Salon sur la TV : tout tient toujours dans l’écran, sans défilement. Le logo et les boutons gardent leur taille ;
+ * le QR code et les joueurs se partagent la hauteur qui reste, et les têtes rétrécissent selon leur nombre.
+ * Un écran étroit ou debout garde la page qui défile.
+ */
+@media (min-width: 800px) and (orientation: landscape) {
+  html.is-tv .stage:has(> .stage-lobby) {
+    overflow: hidden;
+  }
+
+  html.is-tv .stage .stage-lobby {
+    flex: 1 1 0;
+    justify-content: center;
+    min-height: 0;
+    margin-block: 0;
+    gap: clamp(0.4rem, 1.8vh, 1.3rem);
+  }
+
+  html.is-tv .stage .stage-lobby > * {
+    flex: none;
+  }
+
+  html.is-tv .stage .stage-lobby .stage-logo {
+    width: auto;
+    max-width: 40vw;
+    height: 15vh;
+  }
+
+  html.is-tv .stage .stage-lobby .stage-lobby-main {
+    flex: 1 1 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr) auto;
+    min-height: 0;
+    max-height: 60vh;
+  }
+
+  html.is-tv .stage .stage-lobby-main > .test-mode-badge {
+    grid-area: 2 / 1 / auto / -1;
+    justify-self: center;
+  }
+
+  html.is-tv .stage .stage-lobby :is(.stage-join, .stage-people) {
+    container-type: size;
+    min-width: 0;
+    max-width: none;
+    padding: clamp(0.5rem, 1.6vh, 1.1rem) clamp(0.7rem, 1.4vw, 1.6rem);
+  }
+
+  html.is-tv .stage .stage-lobby .stage-join {
+    grid-area: 1 / 1;
+    justify-content: center;
+    gap: 4cqw;
+  }
+
+  html.is-tv .stage .stage-lobby .stage-people {
+    grid-area: 1 / 2;
+    grid-template-rows: auto auto;
+    gap: 0.4rem;
+  }
+
+  html.is-tv .stage .stage-lobby .stage-qr {
+    flex: none;
+    padding: 0.6rem;
+  }
+
+  html.is-tv .stage .stage-lobby .stage-qr img.qr {
+    width: min(100cqh - 1.2rem, 44cqw);
+    height: auto;
+  }
+
+  html.is-tv .stage .stage-lobby .stage-code {
+    min-width: 0;
+  }
+
+  html.is-tv .stage .stage-lobby .stage-code > .stage-label,
+  html.is-tv .stage .stage-lobby .stage-url {
+    font-size: clamp(15px, 3.6cqw, 1.8rem);
+  }
+
+  html.is-tv .stage .stage-lobby .stage-code-big {
+    font-size: min(18cqw, 34cqh);
+  }
+
+  /* Nombre de colonnes et de rangées selon le nombre de joueurs. */
+  html.is-tv .stage .stage-lobby .lobby-heads.is-large {
+    --cols: 4;
+    --rangs: 1;
+    --nom: max(17px, 3.2vh);
+    --etiquette: max(14px, 2vh);
+    --tete: min(
+      100cqw / var(--cols) - 1rem,
+      (100cqh - max(17px, 1.2rem) * 1.4 - 0.9rem) / var(--rangs) - var(--nom) * 1.2 - var(--etiquette) * 1.5 - 0.9rem,
+      24vh
+    );
+
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    justify-content: center;
+    gap: 0.4rem 0;
+    width: 100%;
+  }
+
+  html.is-tv .stage .stage-lobby .lobby-heads.is-large:has(> :nth-child(5)) {
+    --cols: 4;
+    --rangs: 2;
+    --nom: max(16px, 2.6vh);
+  }
+
+  html.is-tv .stage .stage-lobby .lobby-heads.is-large:has(> :nth-child(9)) {
+    --cols: 6;
+  }
+
+  html.is-tv .stage .stage-lobby .lobby-heads.is-large:has(> :nth-child(13)) {
+    --cols: 8;
+    --rangs: 3;
+  }
+
+  html.is-tv .stage .stage-lobby .lobby-heads.is-large .lobby-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: start;
+    justify-content: center;
+    gap: 0.15rem 0.3rem;
+    width: calc(100% / var(--cols));
+    min-width: 0;
+  }
+
+  /* Jusqu’à trois joueurs, les têtes restent groupées. */
+  html.is-tv .stage .stage-lobby .lobby-heads.is-large:not(:has(> :nth-child(4))) .lobby-head {
+    width: calc(100% / 3);
+  }
+
+  html.is-tv .stage .stage-lobby .lobby-heads.is-large:not(:has(> :nth-child(4))) {
+    --cols: 3;
+  }
+
+  html.is-tv .stage .stage-lobby .lobby-heads.is-large .lobby-head-face {
+    display: grid;
+    place-items: center;
+    width: var(--tete);
+    margin-inline: calc((100% - var(--tete)) / 2);
+  }
+
+  html.is-tv .stage .stage-lobby .lobby-heads.is-large .avatar-lg {
+    width: var(--tete);
+    height: var(--tete);
+    font-size: calc(var(--tete) * 0.45);
+  }
+
+  html.is-tv .stage .stage-lobby .lobby-heads.is-large .lobby-head-name {
+    width: 100%;
+    font-size: var(--nom);
+    line-height: 1.2;
+  }
+
+  html.is-tv .stage .stage-lobby .lobby-heads.is-large .lobby-head-tag {
+    font-size: var(--etiquette);
+    line-height: 1.3;
+  }
+
+  /* Deux rangées ou plus : « prêt » suffit. */
+  html.is-tv .stage .stage-lobby .lobby-heads.is-large:has(> :nth-child(5)) .lobby-head-tag:not(.is-ready) {
+    display: none;
+  }
+
+  /* Lancer et ajouter un robot côte à côte : une ligne de gagnée pour les joueurs. */
+  html.is-tv .stage .stage-lobby .stage-start {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem 1.4rem;
+  }
+
+  html.is-tv .stage .stage-lobby .stage-handoff {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  html.is-tv .stage .stage-lobby .stage-handoff :is(.link-btn, .stage-distance) {
+    font-size: clamp(14px, 2.3vh, 1.6rem);
+  }
+
+  html.is-tv .stage .stage-lobby .stage-handoff-code {
+    font-size: clamp(2rem, 6vh, 4rem);
+  }
+}

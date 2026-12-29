@@ -20,6 +20,20 @@ export interface HandoffCode {
   expiresAt: number;
 }
 
+/** Adresse coupée, s’il le faut, avant le site ou avant « /j/ », jamais au milieu d’un mot. */
+function Adresse({ url }: { url: string }) {
+  const [, debut = '', site = url, fin = ''] = /^(https?:\/\/)([^/]+)(.*)$/.exec(url) ?? [];
+  return (
+    <>
+      {debut}
+      <wbr />
+      {site}
+      <wbr />
+      {fin}
+    </>
+  );
+}
+
 /** Ce que l’on attend avant de montrer l’invitation. */
 /** Le QR code du certificat laisse la place à celui du jeu après ce délai. */
 const CERTIFICAT_MS = 90_000;
@@ -152,7 +166,7 @@ export function TvLobby({
               <>
                 <p className="stage-label">On prépare l’adresse de la salle</p>
                 <p className="stage-hint" role="status">
-                  Micro et caméra marcheront sans certificat. La première fois de la soirée, comptez une à deux minutes.
+                  Micro et caméra marcheront sans certificat. Comptez une minute au plus.
                 </p>
               </>
             ) : (
@@ -160,7 +174,9 @@ export function TvLobby({
                 <p className="stage-label">Rejoignez avec votre téléphone</p>
                 <p className="stage-code-big">{lobby.code}</p>
                 {/* Adresse entière : sans « https:// », le téléphone ouvre l’autre site du serveur (CasaOS). */}
-                <p className="stage-hint stage-url">ou tapez {joinUrl}</p>
+                <p className="stage-hint stage-url">
+                  ou tapez <Adresse url={joinUrl} />
+                </p>
                 {tunnel && acces.voie === 'local' && (
                   <p className="stage-hint" role="status">
                     {distance?.error ?? tunnel.error ?? 'Adresse de la maison.'} Pour le micro et la caméra, il faut le

@@ -29,6 +29,9 @@ import { CreateProfileForm } from '../profile/CreateProfileForm.js';
 import { ConnectingNotice } from '../components/ConnectingNotice.js';
 import { PendingNotice } from '../components/PendingNotice.js';
 import { rememberMyRoom } from './my-rooms.js';
+import { garderDernierePlace, lireDernierePlace } from './derniere-place.js';
+import { EntrerSalle } from '../components/EntrerSalle.js';
+import { releaseDevices } from '@partyhub/games/client';
 import { ACK_TIMEOUT_MS, canSend, NO_ANSWER_ERROR, OFFLINE_ACTION_ERROR, useConnection } from '../connection.js';
 import { LobbyHeads, LobbyMoodBar } from '../components/LobbyPlateau.js';
 import { LobbyGrille } from '../components/LobbyGrille.js';
@@ -80,6 +83,7 @@ export function readSeat(code: string, seatId: string): Stored | null {
 /** Enregistre la place (jeton et pseudo) sur cet appareil. */
 export function writeSeat(code: string, seatId: string, value: Stored): void {
   rememberMyRoom(code);
+  garderDernierePlace(value);
   try {
     localStorage.setItem(seatStorageKey(code, seatId), JSON.stringify(value));
   } catch {
@@ -173,7 +177,7 @@ export function PlayerSeat({
     };
   }, [code, hostToken, compact]);
   const [chat, setChat] = useState<ChatMessage[]>([]);
-  const [name, setName] = useState(() => readSeat(code, seatId)?.name ?? '');
+  const [name, setName] = useState(() => readSeat(code, seatId)?.name ?? lireDernierePlace()?.name ?? '');
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -444,11 +448,21 @@ export function PlayerSeat({
   // Bruitages du jeu importé (paquet) : la musique de partie reste sur l’écran principal.
   usePackageSounds(view?.lobby.game.id ?? null, false);
 
-  if (ended) {
+  // Salle disparue pendant que le téléphone était en veille : même page que si elle fermait sous nos yeux.
+  const fin = ended ?? (!joined && error?.startsWith('Code de salle inconnu') ? 'Cette salle n’existe plus.' : null);
+  // Sans nouvelle salle, micro et caméra s’éteignent. Le délai évite de tout redemander entre deux salles.
+  useEffect(() => {
+    if (!fin) return;
+    const extinction = window.setTimeout(releaseDevices, 30_000);
+    return () => window.clearTimeout(extinction);
+  }, [fin]);
+
+  if (fin) {
     return wrapper(
       <div className="card stack">
-        <h2>Oups</h2>
-        <p>{ended}</p>
+        <h2 className="sous-menu">La salle est terminée</h2>
+        <p>{fin}</p>
+        {!compact && !hidden && <EntrerSalle />}
       </div>,
     );
   }

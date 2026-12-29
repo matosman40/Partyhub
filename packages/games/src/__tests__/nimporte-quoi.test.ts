@@ -107,7 +107,24 @@ describe('N’importe quoi', () => {
     await b.travailler();
     expect(b.pub.phase).toBe('montre');
     expect(b.s.reserve).not.toBeNull();
-    expect(b.s.reserve!.epreuve).not.toBe(b.s.actuelle!.epreuve);
+  });
+  it('d’origine : trois vidéos et un seul son, et chaque nombre se règle', async () => {
+    setMediasWeb(FAUX);
+    const jouer = async (settings: object) => {
+      const b = bench(3, settings);
+      const vues: Epreuve[] = [];
+      while (b.pub.phase !== 'final') {
+        await b.travailler();
+        vues.push(b.s.actuelle!.epreuve);
+        const { manche } = b.s;
+        b.jusqua('ecriture');
+        b.jusqua(manche < b.pub.total ? 'montre' : 'final');
+      }
+      return vues.sort();
+    };
+    expect(await jouer({})).toEqual(['image', 'image', 'image', 'son']);
+    expect(await jouer({ videos: 1, sons: 0, films: 2 })).toEqual(['film', 'film', 'image']);
+    expect(await jouer({ videos: 0, sons: 0, films: 0 })).toHaveLength(4);
   });
   it('fait voter sans dire qui a écrit quoi, ni où est le vrai résumé', async () => {
     setMediasWeb(FAUX);
@@ -145,7 +162,7 @@ describe('N’importe quoi', () => {
   });
   it('saute une épreuve que le serveur ne sait pas fournir', async () => {
     setMediasWeb({ ...FAUX, film: async () => null });
-    const b = bench(3, { manches: 9 });
+    const b = bench(3, { videos: 3, sons: 3, films: 3 });
     const vues = new Set<Epreuve>();
     for (let i = 0; i < 9; i++) {
       await b.travailler();
@@ -168,7 +185,7 @@ describe('N’importe quoi', () => {
   });
   it('personne n’écrit : la manche passe, la partie finit', async () => {
     setMediasWeb(FAUX);
-    const b = bench(3, { manches: 3 });
+    const b = bench(3, { videos: 3, sons: 0 });
     for (let i = 0; i < 3; i++) {
       await b.travailler();
       b.jusqua('ecriture');

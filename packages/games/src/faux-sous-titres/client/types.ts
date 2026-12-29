@@ -5,7 +5,7 @@ export type { SousTitresPublic };
 export interface SousTitresPrivate {
   points: number;
   rank: number | null;
-  idees: string[][];
+  idees: string[];
   rendu: boolean;
   maVersion: number;
   vote: number | null;

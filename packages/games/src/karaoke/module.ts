@@ -1,3 +1,4 @@
+import { IDS_EFFETS, type EffetVoix } from '../common/voix.js';
 import { z } from 'zod';
 import type { GameContext, GameJob, GameModule, JobOutcome, PlayerRef } from '@partyhub/shared';
 import { CHANSONS } from './chansons.js';
@@ -97,6 +98,7 @@ const emptySchema = z.object({}).strict();
 const calerSchema = z.object({ ligne: z.number().int().min(0).max(500) });
 
 const niveau = z.number().int().min(0).max(100);
+const effetSchema = z.object({ effet: z.enum(IDS_EFFETS) });
 const volumesSchema = z.object({ voix: niveau, musique: niveau, echo: niveau }).partial().strict();
 
 const playbackSchema = z.object({
@@ -244,6 +246,8 @@ export interface KaraokeState {
   /** Joueurs qui chantent avec le chanteur, micro ouvert. */
   choeur: string[];
   volumes: KaraokeVolumes;
+  /** Effet choisi par chaque joueur pour sa voix, gardé d’une chanson à l’autre. */
+  effets: Record<string, EffetVoix>;
   /** auditeur -> nombre d’étoiles (1 à 5). */
   ratings: Record<string, number>;
   /** Points gagnés pendant le passage, révélés à la fin. */
@@ -714,6 +718,7 @@ function hostView(s: KaraokeState) {
     decalage: s.decalage,
     clip: s.phase === 'replay' ? s.clip : null,
     /** Joueurs dont la TV fait entendre le micro. */
+    effets: s.effets,
     enChant:
       enDirect(s) && singer !== undefined && ['pick', 'load', 'sing'].includes(s.phase) ? [singer, ...s.choeur] : [],
     pending,
@@ -766,6 +771,8 @@ export const karaoke: GameModule<KaraokeState, KaraokeSettings> = {
     /** Fin avant la fin : la salle passe aux notes. */
     terminer: emptySchema,
     volumes: volumesSchema,
+    /** Effet sur sa propre voix. */
+    effet: effetSchema,
     rate: ratingSchema,
     search: searchSchema,
     check: checkSchema,
@@ -837,6 +844,7 @@ export const karaoke: GameModule<KaraokeState, KaraokeSettings> = {
       clip: null,
       choeur: [],
       volumes: { voix: 60, musique: 80, echo: 25 },
+      effets: {},
       ratings: {},
       gains: {},
       average: null,
@@ -908,6 +916,11 @@ export const karaoke: GameModule<KaraokeState, KaraokeSettings> = {
     if (type === 'volumes') {
       const parsed = volumesSchema.safeParse(payload);
       return parsed.success ? ok({ ...s, volumes: { ...s.volumes, ...parsed.data } }) : fail('Volume invalide');
+    }
+
+    if (type === 'effet') {
+      const parsed = effetSchema.safeParse(payload);
+      return parsed.success ? ok({ ...s, effets: { ...s.effets, [p.id]: parsed.data.effet } }) : fail('Effet inconnu');
     }
 
     if (type === 'rejoindre') {
@@ -1152,6 +1165,7 @@ export const karaoke: GameModule<KaraokeState, KaraokeSettings> = {
       decalage: s.decalage,
       parolesCherchees: s.parolesCherchees,
       parolesTv: s.parolesTv,
+      effet: s.effets[playerId] ?? 'normal',
       autresParoles: s.versions.length > 1,
     };
   },

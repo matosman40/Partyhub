@@ -25,7 +25,9 @@ export const jouableADistance = (gameId: string): boolean => !SUR_PLACE.has(game
 export type Acces = { voie: 'public'; origine: string } | { voie: 'attente' } | { voie: 'local' };
 export function accesDe(view: TunnelView | null, prefereLocal: boolean): Acces {
   if (!view?.available || !view.allowed || prefereLocal || view.state === 'error') return { voie: 'local' };
-  return view.state === 'on' && view.url ? { voie: 'public', origine: view.url } : { voie: 'attente' };
+  if (view.state === 'on' && view.url) return { voie: 'public', origine: view.url };
+  // Reprise après une panne : le code de la maison d’abord, celui de Cloudflare le remplacera.
+  return view.error ? { voie: 'local' } : { voie: 'attente' };
 }
 
 export interface Distance {

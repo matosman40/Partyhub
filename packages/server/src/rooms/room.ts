@@ -753,6 +753,11 @@ export class Room {
     return { ok: true };
   }
 
+  /** Jetons des joueurs présents (sans les robots). */
+  jetons(): string[] {
+    return [...this.players.values()].filter((p) => !p.bot).map((p) => p.token);
+  }
+
   kick(playerId: string): Result<{ sockets: string[] }> {
     const p = this.players.get(playerId);
     if (!p) return { ok: false, error: 'Joueur inconnu.' };

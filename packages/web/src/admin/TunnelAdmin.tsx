@@ -10,15 +10,42 @@ const ETAT: Record<TunnelView['state'], string> = {
 };
 
 /** Autorise l’accès par Cloudflare. L’adresse s’ouvre ensuite toute seule, dès qu’une salle est créée. */
+interface ReglageHote {
+  motDePasse: boolean;
+  permanent: boolean;
+}
+
 export function TunnelAdmin() {
   const [view, setView] = useState<TunnelView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [hote, setHote] = useState<ReglageHote | null>(null);
 
   useEffect(() => {
     api<TunnelView>('/api/admin/tunnel')
       .then(setView)
       .catch((e: Error) => setError(e.message));
+    api<ReglageHote>('/api/admin/tunnel/hote')
+      .then(setHote)
+      .catch(() => undefined);
   }, []);
+  // L’ouverture et la vérification durent plusieurs minutes : l’état affiché doit suivre sans recharger la page.
+  useEffect(() => {
+    const suivi = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      api<TunnelView>('/api/admin/tunnel')
+        .then(setView)
+        .catch(() => undefined);
+    }, 5000);
+    return () => clearInterval(suivi);
+  }, []);
+  async function garderOuverte(permanent: boolean) {
+    setError(null);
+    try {
+      setHote(await api<ReglageHote>('/api/admin/tunnel/hote', { method: 'PUT', body: JSON.stringify({ permanent }) }));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
 
   async function save(allowed: boolean) {
     setError(null);
@@ -44,7 +71,9 @@ export function TunnelAdmin() {
           L’administration et le magasin restent réservés à votre réseau. La création de parties aussi, sauf avec le mot
           de passe d’hôte ci-dessous.
         </li>
-        <li>Elle se ferme seule après 30 minutes sans salle, ou au bout de 8 heures.</li>
+        <li>
+          Elle se ferme seule après 30 minutes sans salle, ou au bout de 8 heures, sauf si vous la gardez ouverte.
+        </li>
       </ul>
       {view && !view.available && (
         <p className="notice">Cette installation ne contient pas l’outil de Cloudflare. Mettez l’image à jour.</p>
@@ -60,12 +89,18 @@ export function TunnelAdmin() {
             />
             <span>Passer par Cloudflare pour toutes les salles</span>
           </label>
+          {view.allowed && hote && (
+            <label className="check">
+              <input type="checkbox" checked={hote.permanent} onChange={(e) => void garderOuverte(e.target.checked)} />
+              <span>Garder l’adresse ouverte en permanence : le QR code est prêt sans attendre (conseillé)</span>
+            </label>
+          )}
           <p className="small" role="status">
             État : {ETAT[view.state]}
             {view.url ? ` · ${view.url}` : ''}
           </p>
           <AdresseFixe key={view.fixed?.url ?? ''} view={view} onChange={setView} />
-          <CreerDeLoin autorise={view.allowed} />
+          {hote && <CreerDeLoin autorise={view.allowed} etat={hote} setEtat={setHote} />}
         </>
       )}
       {error && (
@@ -151,7 +186,11 @@ function AdresseFixe({ view, onChange }: { view: TunnelView; onChange: (view: Tu
             <p className={view.fixed.error ? 'error' : 'small'} role="status">
               {view.fixed.error
                 ? `${view.fixed.error} En attendant, l’adresse temporaire est utilisée.`
-                : 'L’adresse fixe répond. Les invitations l’utiliseront.'}
+                : view.fixed.ready
+                  ? '✔ L’adresse fixe mène à ce serveur. Les invitations l’utilisent.'
+                  : view.state === 'on'
+                    ? 'Cloudflare a reçu l’adresse. Vérification en cours : deux minutes environ, l’adresse temporaire sert en attendant.'
+                    : 'Enregistrée. Elle sera vérifiée à la prochaine ouverture.'}
             </p>
             <button type="button" className="link-btn" disabled={busy} onClick={() => void save('')}>
               Oublier l’adresse fixe
@@ -169,15 +208,17 @@ function AdresseFixe({ view, onChange }: { view: TunnelView; onChange: (view: Tu
 }
 
 /** Créer une partie quand on n’est pas chez soi : un mot de passe à part, et l’adresse laissée ouverte. */
-function CreerDeLoin({ autorise }: { autorise: boolean }) {
-  const [etat, setEtat] = useState<{ motDePasse: boolean; permanent: boolean } | null>(null);
+function CreerDeLoin({
+  autorise,
+  etat,
+  setEtat,
+}: {
+  autorise: boolean;
+  etat: ReglageHote;
+  setEtat: (etat: ReglageHote) => void;
+}) {
   const [motDePasse, setMotDePasse] = useState('');
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
-  useEffect(() => {
-    api<{ motDePasse: boolean; permanent: boolean }>('/api/admin/tunnel/hote')
-      .then(setEtat)
-      .catch(() => undefined);
-  }, []);
   async function regler(corps: { motDePasse?: string; permanent?: boolean }, texte: string) {
     setMessage(null);
     try {
@@ -188,7 +229,6 @@ function CreerDeLoin({ autorise }: { autorise: boolean }) {
       setMessage({ ok: false, texte: (e as Error).message });
     }
   }
-  if (!etat) return null;
   return (
     <details open={etat.motDePasse}>
       <summary>Créer une partie quand je ne suis pas chez moi</summary>
@@ -219,23 +259,13 @@ function CreerDeLoin({ autorise }: { autorise: boolean }) {
         </button>
         {!autorise && <p className="notice">Cochez d’abord « Passer par Cloudflare pour toutes les salles ».</p>}
         {etat.motDePasse && (
-          <>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={etat.permanent}
-                onChange={(e) => void regler({ permanent: e.target.checked }, 'Réglage enregistré.')}
-              />
-              <span>Garder l’adresse ouverte en permanence (sinon, elle ne s’ouvre que depuis la maison)</span>
-            </label>
-            <button
-              type="button"
-              className="link-btn"
-              onClick={() => void regler({ motDePasse: '' }, 'Création à distance interdite.')}
-            >
-              Interdire la création à distance
-            </button>
-          </>
+          <button
+            type="button"
+            className="link-btn"
+            onClick={() => void regler({ motDePasse: '' }, 'Création à distance interdite.')}
+          >
+            Interdire la création à distance
+          </button>
         )}
         {message && (
           <p className={message.ok ? 'small' : 'error'} role="status">

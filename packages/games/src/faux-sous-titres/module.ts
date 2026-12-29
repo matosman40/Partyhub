@@ -2,15 +2,16 @@ import { z } from 'zod';
 import type { GameContext, GameModule, PlayerRef } from '@partyhub/shared';
 import { freshDeck, markDrawn } from '../common/deck.js';
 import { addPoints, directory, everyConnectedDone, fail, ok, rankEntries, shuffle } from '../common/engine.js';
-import { BANQUE, souffler } from '../doublage/decoupe.js';
+import { BANQUE } from '../doublage/decoupe.js';
 import { FILMS, type FilmId } from '../doublage/films.js';
 import { scenesDesFilms } from '../doublage/module.js';
 import { dureeMs, SCENES, type Scene } from '../doublage/scenes.js';
+import { couper, dialogue, passages, trouDe } from './dialogues.js';
 
 /**
- * Faux sous-titres : un extrait passe en version originale, sans traduction. Chacun écrit ses propres sous-titres sur
- * son téléphone, tous en même temps. L’extrait repasse ensuite avec les sous-titres de chacun, sans dire de qui ils
- * sont, et l’on vote pour les meilleurs.
+ * Faux sous-titres : dix secondes d’un vieux film passent deux fois, avec des sous-titres déjà écrits. Il en manque un :
+ * chacun invente la réplique absente sur son téléphone. L’extrait repasse ensuite avec la réplique de chacun, sans dire
+ * de qui elle est, et l’on vote pour la meilleure.
  *
  * Les films, leurs minutages et le découpage sont ceux du Doublage sauvage.
  */
@@ -23,14 +24,15 @@ export type SousTitresSettings = z.infer<typeof sousTitresSettingsSchema>;
 export type SousTitresPhase =
   'ready' | 'casting' | 'projection' | 'ecriture' | 'diffusion' | 'vote' | 'bilan' | 'final';
 
-export const LIGNE_MAX = 90;
-/** Au-delà, écrire devient un devoir de vacances. */
-const LIGNES_MAX = 6;
-const DUREE_MAX_MS = 27_000;
-/** Jeux d’idées par joueur : « Souffler » en propose un autre à chaque appui. */
-const IDEES = 3;
+/** Un sous-titre tient sur une ligne. */
+export const LIGNE_MAX = 70;
+/** Lectures de l’extrait avant d’écrire. */
+const PROJECTIONS = 2;
+/** Idées par joueur : « Souffler » en propose un autre à chaque appui. */
+const IDEES = 4;
 const SUITE = 'suite';
 const CASTING_MS = 5000;
+const ECRITURE_MS = 60_000;
 const CHARGE_MS = 25_000;
 const VOTE_MS = 30_000;
 const BILAN_MS = 9000;
@@ -38,7 +40,7 @@ const MARGE_MS = 5000;
 const ECHECS_MAX = 3;
 export const POINTS_VOTE = 50;
 
-const lignesSchema = z.object({ lignes: z.array(z.string().trim().max(LIGNE_MAX)).max(LIGNES_MAX) });
+const texteSchema = z.object({ texte: z.string().trim().min(1).max(LIGNE_MAX) });
 const voteSchema = z.object({ version: z.number().int().min(0).max(20) });
 const cleSchema = z.object({ cle: z.number().int().min(0) });
 
@@ -48,13 +50,18 @@ export interface SousTitresState {
   players: Record<string, string>;
   points: Record<string, number>;
   manche: number;
+  /** Le passage de dix secondes, déjà coupé. */
   scene: Scene | null;
+  /** Sous-titres fournis, vide à la place de celui à inventer. */
+  donnes: string[];
+  trou: number;
+  projections: number;
   scenes: string[];
   autos: Scene[];
   horsService: FilmId[];
-  idees: Record<string, string[][]>;
+  idees: Record<string, string[]>;
   dits: string[];
-  versions: Record<string, string[]>;
+  versions: Record<string, string>;
   /** Ordre de passage des versions, tiré au sort : leur numéro ne dit pas qui les a écrites. */
   ordre: string[];
   rang: number;
@@ -72,7 +79,8 @@ export interface SousTitresState {
 
 const ids = (s: SousTitresState) => Object.keys(s.players);
 const nom = (s: SousTitresState, id: string) => s.players[id] ?? '?';
-const convient = (x: Scene) => x.repliques.length <= LIGNES_MAX && dureeMs(x) <= DUREE_MAX_MS;
+/** Au moins trois répliques en dix secondes : de quoi installer la scène autour de celle qui manque. */
+const convient = (x: Scene) => passages(x).some((p) => p.repliques.length >= 3);
 const ECRITES = SCENES.filter(convient);
 const courante = (s: SousTitresState): Scene => s.scene ?? ECRITES[0]!;
 
@@ -104,24 +112,26 @@ function tirer(prev: SousTitresState, ctx: GameContext): SousTitresState {
     const prise = choisie.id;
     s = { ...s, scenes: s.scenes.filter((id) => id !== prise) };
   }
-  // Chacun a ses propres idées, en plusieurs jeux : deux joueurs en panne n’écrivent pas la même chose.
-  const patron = choisie.repliques.map((r) => [r[0], r[1], r[2], r[3].endsWith('?') ? '?' : ''] as const);
+  const scene = couper(choisie, ctx.random)!;
+  const trou = trouDe(scene);
   const dits = new Set(s.dits);
-  const idees: Record<string, string[][]> = {};
-  for (let jeu = 0; jeu < IDEES; jeu++) {
-    for (const id of ids(s)) {
-      const textes = souffler(patron, BANQUE, dits, ctx.random);
-      for (const t of textes) dits.add(t);
-      (idees[id] ??= []).push(textes.map((t) => t.slice(0, LIGNE_MAX)));
-    }
-  }
+  const donnes = dialogue(scene, trou, dits, ctx.random);
+  // Chacun a ses propres idées : deux joueurs en panne n’écrivent pas la même chose.
+  const courtes = BANQUE.repliques.filter((t) => t.length <= LIGNE_MAX);
+  const pile = shuffle(courtes, ctx.random);
+  const idees = Object.fromEntries(
+    ids(s).map((id, i) => [id, Array.from({ length: IDEES }, (_, k) => pile[(i * IDEES + k) % pile.length]!)]),
+  );
   return go(
     {
       ...s,
-      scene: choisie,
+      scene,
+      donnes,
+      trou,
+      projections: 0,
       idees,
-      // La banque n’est pas sans fin : on n’évite que les idées de la manche précédente.
-      dits: Object.values(idees).flat(2),
+      // Les répliques fournies ne reviennent pas dans les trois manches suivantes.
+      dits: [...s.dits, ...donnes.filter(Boolean)].slice(-12),
       versions: {},
       ordre: [],
       rang: 0,
@@ -146,7 +156,11 @@ function echec(prev: SousTitresState, ctx: GameContext, film?: FilmId): SousTitr
   return tirer({ ...s, echecs: s.echecs + 1 }, ctx);
 }
 
-const tempsEcriture = (s: SousTitresState) => 45_000 + courante(s).repliques.length * 15_000;
+/** La première lecture garde la clé du film qui vient de charger ; la suivante en change pour le rembobiner. */
+function projeter(s: SousTitresState, ctx: GameContext): SousTitresState {
+  const next = { ...s, projections: s.projections + 1, cle: s.projections > 0 ? s.cle + 1 : s.cle };
+  return go(next, 'projection', dureeMs(courante(s)) + MARGE_MS, ctx);
+}
 
 function diffuser(s: SousTitresState, rang: number, ctx: GameContext): SousTitresState {
   return go({ ...s, rang, cle: s.cle + 1 }, 'diffusion', dureeMs(courante(s)) + MARGE_MS, ctx);
@@ -174,9 +188,10 @@ function compter(s: SousTitresState, ctx: GameContext): SousTitresState {
 function avance(s: SousTitresState, ctx: GameContext): SousTitresState {
   switch (s.phase) {
     case 'casting':
-      return s.charge ? go(s, 'projection', dureeMs(courante(s)) + MARGE_MS, ctx) : echec(s, ctx);
+      return s.charge ? projeter(s, ctx) : echec(s, ctx);
     case 'projection':
-      return go(s, 'ecriture', tempsEcriture(s), ctx);
+      if (s.projections < PROJECTIONS) return projeter(s, ctx);
+      return go(s, 'ecriture', ECRITURE_MS, ctx);
     case 'ecriture':
       return apresEcriture(s, ctx);
     case 'diffusion':
@@ -198,7 +213,7 @@ function publicView(s: SousTitresState) {
   const joue = s.phase !== 'ready' && s.phase !== 'final';
   const c = courante(s);
   const film = FILMS[c.film];
-  const lignesDe = (id: string | undefined) => (id ? (s.versions[id] ?? []) : []);
+  const texteDe = (id: string | undefined) => (id ? (s.versions[id] ?? '') : '');
   const max = Math.max(0, ...s.ordre.map((id) => votesPour(s, id)));
   return {
     mode: 'faux-sous-titres' as const,
@@ -214,10 +229,14 @@ function publicView(s: SousTitresState) {
           fin: Math.round((r[2] - c.debut) * 1000),
         }))
       : [],
-    /** Version affichée : son numéro et ses lignes, jamais son auteur. */
-    version: s.phase === 'diffusion' ? { numero: s.rang + 1, lignes: lignesDe(s.ordre[s.rang]) } : null,
+    /** Sous-titres fournis, et place de celui qui manque. */
+    donnes: joue ? s.donnes : [],
+    trou: s.trou,
+    projection: s.projections,
+    /** Version affichée : son numéro et sa réplique, jamais son auteur. */
+    version: s.phase === 'diffusion' ? { numero: s.rang + 1, texte: texteDe(s.ordre[s.rang]) } : null,
     nombre: s.ordre.length,
-    versions: s.phase === 'vote' ? s.ordre.map(lignesDe) : [],
+    versions: s.phase === 'vote' ? s.ordre.map(texteDe) : [],
     rendus: Object.keys(s.versions).length,
     votants: Object.keys(s.votes).length,
     jury: s.phase === 'vote' ? jury(s).length : 0,
@@ -236,7 +255,7 @@ function publicView(s: SousTitresState) {
               name: nom(s, id),
               votes: votesPour(s, id),
               gagnant: max > 0 && votesPour(s, id) === max,
-              lignes: lignesDe(id).filter(Boolean),
+              texte: texteDe(id),
             }))
             .sort((a, b) => b.votes - a.votes)
         : null,
@@ -253,25 +272,25 @@ export const fauxSousTitres: GameModule<SousTitresState, SousTitresSettings> = {
     id: 'faux-sous-titres',
     name: 'Faux sous-titres',
     description:
-      'Un vieux film passe en version originale, et chacun écrit les sous-titres qu’il veut. L’extrait repasse avec chaque version, et l’on vote pour la plus drôle. Réservé aux adultes.',
+      'Dix secondes d’un vieux film, et un sous-titre qui manque. Chacun invente la réplique, puis on vote pour la plus drôle. Réservé aux adultes.',
     icon: '💬',
     category: 'quiz',
     version: '1.0.0',
     apiVersion: 1,
     minPlayers: 3,
     maxPlayers: 8,
-    durationMin: 15,
+    durationMin: 10,
     notice: {
-      goal: 'Écrire les sous-titres les plus drôles.',
+      goal: 'Inventer la réplique la plus drôle.',
       steps: [
-        'La TV passe un extrait de film avec son vrai son, sans traduction.',
-        'Chacun écrit ses sous-titres sur son téléphone, tous en même temps.',
-        'L’extrait repasse une fois par version, toujours avec le vrai son, sans dire qui l’a écrite.',
+        'La TV passe deux fois un extrait de dix secondes au plus. Les sous-titres sont déjà là, sauf un.',
+        'Chacun invente la réplique manquante sur son téléphone, tous en même temps.',
+        'L’extrait repasse une fois par réplique, sans dire qui l’a écrite.',
         'Votez pour la meilleure, sauf la vôtre : 50 points par vote.',
       ],
       tips: [
         'En panne ? Le bouton « Souffler » propose une réplique.',
-        'Une ligne vide, c’est aussi une réponse : le silence peut être très drôle.',
+        'Les autres répliques ne disent jamais de quoi l’on parle : à vous de décider.',
         'Moins vous comprenez l’anglais, mieux c’est.',
       ],
     },
@@ -279,7 +298,7 @@ export const fauxSousTitres: GameModule<SousTitresState, SousTitresSettings> = {
 
   settingsSchema: sousTitresSettingsSchema,
   defaultSettings: sousTitresSettingsSchema.parse({}),
-  actions: { lignes: lignesSchema, vote: voteSchema },
+  actions: { texte: texteSchema, vote: voteSchema },
   hostActions: { charge: cleSchema, refus: cleSchema, fini: cleSchema },
 
   handleHostAction(s, type, payload, ctx) {
@@ -304,6 +323,9 @@ export const fauxSousTitres: GameModule<SousTitresState, SousTitresSettings> = {
       points: Object.fromEntries(players.map((p) => [p.id, 0])),
       manche: 0,
       scene: null,
+      donnes: [],
+      trou: 1,
+      projections: 0,
       scenes: [],
       autos: [],
       horsService: [],
@@ -345,13 +367,11 @@ export const fauxSousTitres: GameModule<SousTitresState, SousTitresSettings> = {
 
   handleAction(s, p, type, payload, ctx) {
     if (!(p.id in s.players)) return fail('Joueur inconnu dans cette partie');
-    if (type === 'lignes') {
+    if (type === 'texte') {
       if (s.phase !== 'ecriture') return fail('Ce n’est pas le moment d’écrire');
-      const parsed = lignesSchema.safeParse(payload);
-      if (!parsed.success) return fail('Sous-titre trop long');
-      const lignes = courante(s).repliques.map((_, i) => parsed.data.lignes[i] ?? '');
-      if (lignes.every((l) => l === '')) return fail('Écrivez au moins un sous-titre');
-      const next = { ...s, versions: { ...s.versions, [p.id]: lignes } };
+      const parsed = texteSchema.safeParse(payload);
+      if (!parsed.success) return fail('Réplique vide ou trop longue');
+      const next = { ...s, versions: { ...s.versions, [p.id]: parsed.data.texte } };
       return ok(everyConnectedDone(ctx, ids(s), (id) => id in next.versions) ? apresEcriture(next, ctx) : next);
     }
     if (type === 'vote') {
@@ -398,14 +418,9 @@ export const fauxSousTitres: GameModule<SousTitresState, SousTitresSettings> = {
   suggest(s, playerId, random) {
     if (s.phase === 'ecriture' && !(playerId in s.versions))
       return {
-        type: 'lignes',
-        payload: {
-          lignes: shuffle(
-            BANQUE.repliques.filter((r) => r.length <= 40),
-            random,
-          ).slice(0, courante(s).repliques.length),
-        },
-        key: `lignes-${s.manche}`,
+        type: 'texte',
+        payload: { texte: s.idees[playerId]?.[Math.floor(random() * IDEES)] ?? 'Aucune idée.' },
+        key: `texte-${s.manche}`,
       };
     if (s.phase === 'vote' && !(playerId in s.votes)) {
       const choix = s.ordre.map((id, i) => ({ id, i })).filter((x) => x.id !== playerId);

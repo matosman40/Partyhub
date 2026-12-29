@@ -112,6 +112,15 @@ export function soundOutput(): { context: AudioContext; output: AudioNode } | nu
   return c && sfxBus ? { context: c, output: sfxBus } : null;
 }
 
+/**
+ * Sortie des micros en direct. Elle ne suit ni le bouton muet ni le volume des bruitages : quelqu’un qui chante a son
+ * propre réglage, et une voix coupée par un bouton oublié passerait pour un micro en panne.
+ */
+export function voiceOutput(): { context: AudioContext; output: AudioNode } | null {
+  const c = context();
+  return c ? { context: c, output: c.destination } : null;
+}
+
 export function isAudioUnlocked(): boolean {
   return unlocked;
 }

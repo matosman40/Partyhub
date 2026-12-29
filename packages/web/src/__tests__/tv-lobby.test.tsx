@@ -107,6 +107,8 @@ describe('Salon : accès par Cloudflare', () => {
     expect(accesDe(vue('on'), false)).toEqual({ voie: 'public', origine: 'https://fete.pages.dev' });
     expect(accesDe(vue('off'), false).voie).toBe('attente');
     expect(accesDe(vue('starting'), false).voie).toBe('attente');
+    // Reprise après une panne : on ne laisse pas l’écran attendre sans rien dire.
+    expect(accesDe(vue('starting', { error: 'Cloudflare ne répond pas.' }), false).voie).toBe('local');
     expect(accesDe(vue('error'), false).voie).toBe('local');
     expect(accesDe(vue('on'), true).voie).toBe('local');
     expect(accesDe(vue('off', { allowed: false }), false).voie).toBe('local');
@@ -126,7 +128,8 @@ describe('Salon : accès par Cloudflare', () => {
       />,
     );
   it('ne parle plus de certificat une fois l’adresse ouverte', () => {
-    const html = salon(vue('on'), 'https://fete.pages.dev/j/5363');
+    // Les coupures permises dans l’adresse ne comptent pas.
+    const html = salon(vue('on'), 'https://fete.pages.dev/j/5363').replaceAll('<wbr/>', '');
     expect(html).toContain('https://fete.pages.dev/j/5363');
     expect(html).not.toMatch(/certificat/i);
     expect(html).toContain('amis absents');

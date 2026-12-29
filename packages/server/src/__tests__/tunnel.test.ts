@@ -150,6 +150,24 @@ describe('service du tunnel', () => {
     expect(tunnel.view().state).toBe('off');
   });
 
+  it('une adresse permanente en panne est relancée de moins en moins souvent, sans cacher la raison', async () => {
+    const { tunnel, clock } = service('panne');
+    tunnel.setAllowed(true);
+    tunnel.setPermanent(true);
+    await vi.waitFor(() => expect(tunnel.view().state).toBe('error'), 5000);
+    tunnel.veiller();
+    expect(tunnel.view().state).toBe('error');
+    clock.now += 60_000;
+    tunnel.veiller();
+    expect(tunnel.view().state).toBe('starting');
+    expect(tunnel.view().error).toBeTruthy();
+    await vi.waitFor(() => expect(tunnel.view().state).toBe('error'), 5000);
+    clock.now += 60_000;
+    tunnel.veiller();
+    expect(tunnel.view().state).toBe('error');
+    tunnel.stop();
+  });
+
   it('une panne donne un message clair et se relance', async () => {
     const { tunnel } = service('panne');
     tunnel.setAllowed(true);
@@ -278,8 +296,8 @@ describe('entrée des invités à distance', () => {
     // Cinq essais par adresse, puis plus rien, même avec le bon.
     for (let i = 0; i < 5; i++) await entrer('devine', '203.0.113.9');
     expect((await entrer('soirée-du-31', '203.0.113.9')).status).toBe(429);
-    // Changer ou retirer le mot de passe oublie les appareils déjà admis, et referme l’adresse permanente.
-    expect(await (await regler({ motDePasse: '' })).json()).toEqual({ motDePasse: false, permanent: false });
+    // Changer ou retirer le mot de passe oublie les appareils déjà admis.
+    expect(await (await regler({ motDePasse: '' })).json()).toEqual({ motDePasse: false, permanent: true });
     expect((await creer(cookie)).status).toBe(403);
   });
 
@@ -336,6 +354,8 @@ describe('adresse fixe', () => {
   function service(appel: () => typeof fetch) {
     return new TunnelService({
       propagationMs: 0,
+      relanceMs: 20,
+      stabiliteMs: 30,
       main: createHttp(),
       kv: memoryKv(),
       logger: silent,
@@ -357,11 +377,11 @@ describe('adresse fixe', () => {
       return w.appel(url, reste);
     }) as typeof fetch;
     expect((await tunnel.setFixed(`${FIXE}/`)).ok).toBe(true);
-    expect(tunnel.view().fixed).toEqual({ url: FIXE, error: null });
+    expect(tunnel.view().fixed).toEqual({ url: FIXE, error: null, ready: false });
     tunnel.setAllowed(true);
     await tunnel.start();
     await vi.waitFor(() => expect(tunnel.view().state).toBe('on'), 5000);
-    expect(tunnel.view().url).toBe(FIXE);
+    await vi.waitFor(() => expect(tunnel.view().url).toBe(FIXE), 5000);
     expect(w.kv.get('tunnel')).toBe(URL_TEST);
     tunnel.stop();
     await vi.waitFor(() => expect(w.kv.get('tunnel')).toBe(''));
@@ -393,9 +413,10 @@ describe('adresse fixe', () => {
     tunnel.stop();
   });
 
-  it('montre l’adresse temporaire quand l’adresse fixe ne mène pas encore au serveur', async () => {
+  it('montre tout de suite l’adresse temporaire, puis la fixe dès qu’elle mène au serveur', async () => {
+    let suit = false;
     const tunnel = service(
-      () => (async (url: string) => Response.json({ ok: !url.endsWith('/api/health') })) as typeof fetch,
+      () => (async (url: string) => Response.json({ ok: suit || !url.endsWith('/api/health') })) as typeof fetch,
     );
     tunnel.worker();
     await tunnel.setFixed(FIXE);
@@ -404,7 +425,49 @@ describe('adresse fixe', () => {
     await tunnel.start();
     await vi.waitFor(() => expect(tunnel.view().state).toBe('on'), 5000);
     expect(tunnel.view().url).toBe(URL_TEST);
-    expect(tunnel.view().fixed!.error).toMatch(/tardé/);
+    // Même une bonne réponse immédiate ne suffit pas : les téléphones passent par d’autres serveurs de Cloudflare.
+    await vi.waitFor(() => expect(tunnel.view().fixed!.error).toMatch(/tarde/));
+    expect(tunnel.publiques()).toEqual([URL_TEST]);
+    // Elle n’est pas condamnée pour la soirée : on insiste.
+    suit = true;
+    await vi.waitFor(() => expect(tunnel.view().url).toBe(FIXE), 5000);
+    expect(tunnel.view().fixed!.error).toBeNull();
+    expect(tunnel.publiques()).toEqual([FIXE, URL_TEST]);
+    tunnel.stop();
+  });
+
+  it('rouvre l’accès quand Cloudflare a perdu l’adresse, mais pas pour un simple filtre de la maison', async () => {
+    let tunnelDit: number | 'coupé' = 200;
+    let fixeDit = 200;
+    const tunnel = service(
+      () =>
+        (async (url: string) => {
+          if (url.startsWith(FIXE)) return Response.json({ ok: fixeDit === 200 }, { status: fixeDit });
+          if (tunnelDit === 'coupé') throw new Error('introuvable');
+          return new Response('', { status: tunnelDit });
+        }) as typeof fetch,
+    );
+    tunnel.worker();
+    await tunnel.setFixed(FIXE);
+    tunnel.setAllowed(true);
+    await tunnel.start();
+    await vi.waitFor(() => expect(tunnel.view().fixed!.ready).toBe(true), 5000);
+    tunnelDit = 'coupé';
+    for (let i = 0; i < 4; i++) await tunnel.controler();
+    expect(tunnel.view().state).toBe('on');
+    // L’adresse fixe ne mène plus ici : l’adresse temporaire reprend la main pendant qu’on la relance.
+    tunnelDit = 200;
+    fixeDit = 503;
+    await tunnel.controler();
+    expect(tunnel.view().url).toBe(FIXE);
+    await tunnel.controler();
+    expect(tunnel.view()).toMatchObject({ state: 'on', url: URL_TEST });
+    tunnelDit = 530;
+    await tunnel.controler();
+    expect(tunnel.view().state).toBe('on');
+    await tunnel.controler();
+    expect(tunnel.view().state).toBe('starting');
+    await vi.waitFor(() => expect(tunnel.view().state).toBe('on'), 5000);
     tunnel.stop();
   });
 
@@ -444,6 +507,48 @@ describe('adresse fixe', () => {
       headers: { 'x-partyhub-cle': 'bonne', 'x-partyhub-visiteur': '127.0.0.1' },
     });
     expect(admin.status).toBe(403);
+    entree.close();
+    await server.close();
+  });
+
+  it('salles ouvertes : visibles à la maison, et de loin seulement pour qui a déjà joué ici', async () => {
+    const server = await createServer({
+      config: testConfig(),
+      logger: silent,
+      tunnelReachable: async () => undefined,
+      sweepEveryMs: 0,
+    });
+    const port = await server.listen(0, '127.0.0.1');
+    const entree = await openGateway(server.httpServer, () => null);
+    const creer = async (practice = false) =>
+      (await (
+        await fetch(`http://127.0.0.1:${port}/api/rooms`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ gameId: 'karaoke', practice }),
+        })
+      ).json()) as { code: string };
+    const voir = async (p: number, jeton?: string) => {
+      const res = await fetch(`http://127.0.0.1:${p}/api/salles-ouvertes`, {
+        headers: jeton ? { 'x-place': jeton } : {},
+      });
+      return ((await res.json()) as { salles: { code: string }[] }).salles.map((s) => s.code);
+    };
+    const ancienne = await creer();
+    const salle = server.manager.getByCode(ancienne.code)!;
+    const place = salle.join('Léa', undefined, 's1');
+    const exclu = salle.join('Max', undefined, 's2');
+    if (!place.ok || !exclu.ok) throw new Error('entrée refusée');
+    salle.kick(exclu.playerId);
+    server.manager.close(salle, 'closed');
+    await creer(true);
+    const suivante = await creer();
+
+    expect(await voir(port)).toEqual([suivante.code]);
+    expect(await voir(entree.port)).toEqual([]);
+    expect(await voir(entree.port, 'inventé')).toEqual([]);
+    expect(await voir(entree.port, exclu.token)).toEqual([]);
+    expect(await voir(entree.port, place.token)).toEqual([suivante.code]);
     entree.close();
     await server.close();
   });

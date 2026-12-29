@@ -62,7 +62,7 @@ export const chatSchema = z.object({
 /** Réactions autorisées : petit jeu fermé pour éviter les abus. */
 export const REACTION_EMOJIS = ['👏', '😂', '🔥', '😱', '🎉', '👀', '💀', '❤️'] as const;
 export const microSignalSchema = z.object({
-  type: z.enum(['pret', 'appel', 'offre', 'reponse', 'chemin', 'fin']),
+  type: z.enum(['pret', 'appel', 'offre', 'reponse', 'chemin', 'fin', 'relais']),
   corps: z.string().max(12_000).optional(),
 });
 export const playerMicroSchema = z.object({ vers: z.string().max(64).optional(), signal: microSignalSchema });

@@ -25,6 +25,7 @@ import { FILMS, FONDS } from '../doublage/films.js';
 import { dureeMs, FOND_DU_STYLE, rolesDe, STYLES, type Scene } from '../doublage/scenes.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { largeurSeconde, tailleReplique } from '../doublage/client/Bande.js';
 import { repliqueA } from '../doublage/client/types.js';
 import { trouverVoix, wav8 } from '../doublage/client/voix.js';
 
@@ -562,5 +563,22 @@ describe('Doublage : nombre de voix et types de vidéo', () => {
   it('sans scène à quatre voix à la télé, garde la télé', () => {
     const b = bench(5, { voix: 4, genre: 'tv' });
     expect(FILMS[b.s.scene!.film].genre).toBe('tv');
+  });
+});
+
+describe('bande rythmo sur une seule ligne', () => {
+  const r = (texte: string, dureeS: number) => ({ role: 'A' as const, debut: 0, fin: dureeS * 1000, texte });
+  it('une scène ordinaire garde un texte lisible, et une scène bavarde étire la bande', () => {
+    const calme = largeurSeconde([r('Bonjour.', 2)]);
+    const bavarde = largeurSeconde([r('Bonjour.', 2), r('Je crois que ce canard nous suit depuis Lyon.', 3)]);
+    expect(bavarde).toBeGreaterThan(calme);
+    expect(tailleReplique('Je crois que ce canard nous suit depuis Lyon.', 3000, bavarde, 2.6)).toBeGreaterThanOrEqual(
+      1.99,
+    );
+  });
+  it('la réplique la plus longue tient toujours dans son bloc', () => {
+    const texte = 'x'.repeat(TEXTE_MAX);
+    const s = largeurSeconde([r(texte, 2)]);
+    expect(tailleReplique(texte, 2000, s, 2.6) * TEXTE_MAX * 0.6).toBeLessThanOrEqual(2 * s);
   });
 });

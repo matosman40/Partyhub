@@ -39,23 +39,28 @@ export function SousTitresHost({ publicState, now, onAction }: HostViewProps) {
             video={pub.video}
             joue={enSalle}
             repliques={pub.repliques}
-            lignes={pub.version?.lignes ?? null}
+            lignes={pub.donnes.map((t, i) => (i === pub.trou ? (pub.version?.texte ?? '✏️ À vous…') : t))}
+            trou={pub.trou}
             etiquette={
-              pub.version ? `Version ${pub.version.numero} / ${pub.nombre}` : pub.phase === 'projection' ? 'VO' : ''
+              pub.version
+                ? `Version ${pub.version.numero} / ${pub.nombre}`
+                : pub.phase === 'projection'
+                  ? `Lecture ${pub.projection} / 2`
+                  : ''
             }
             onAction={onAction}
           />
         </div>
         {pub.phase === 'casting' && (
           <div className="fst-panneau">
-            <h2 className="tl-titre">Silence, version originale</h2>
-            <p className="tl-grand">Regardez bien. Après, c’est vous qui écrivez les sous-titres.</p>
+            <h2 className="tl-titre">Silence, on traduit</h2>
+            <p className="tl-grand">Il manque un sous-titre. L’extrait passe deux fois, puis vous l’inventez.</p>
             {!pub.charge && <p className="muted">La bobine arrive…</p>}
           </div>
         )}
         {pub.phase === 'vote' && (
           <div className="fst-panneau">
-            <h2 className="tl-titre">La meilleure traduction ?</h2>
+            <h2 className="tl-titre">La meilleure réplique ?</h2>
             <p className="tl-grand">Votez sur votre téléphone. Pas pour vous.</p>
             <TimerBar remaining={remaining} total={pub.durationMs} />
             <p className="muted">
@@ -70,7 +75,7 @@ export function SousTitresHost({ publicState, now, onAction }: HostViewProps) {
                 <Avatar name={v.name} size="lg" />
                 <div>
                   <strong>{v.name}</strong>
-                  <p>« {v.lignes[0]} »</p>
+                  <p>« {v.texte} »</p>
                 </div>
                 <span>
                   {v.votes} vote{v.votes > 1 ? 's' : ''}
@@ -80,12 +85,14 @@ export function SousTitresHost({ publicState, now, onAction }: HostViewProps) {
           </ol>
         )}
       </div>
-      {pub.phase === 'projection' && <p className="db-pied tl-grand">Première projection, sans traduction.</p>}
+      {pub.phase === 'projection' && (
+        <p className="db-pied tl-grand">Repérez la réplique qui manque : ce sera la vôtre.</p>
+      )}
       {pub.phase === 'ecriture' && (
         <div className="db-pied">
           <TimerBar remaining={remaining} total={pub.durationMs} />
           <p className="tl-grand">
-            {pub.rendus} / {pub.joueurs} traductions rendues. On attend : {pub.attente.join(', ')}
+            {pub.rendus} / {pub.joueurs} répliques rendues. On attend : {pub.attente.join(', ')}
           </p>
         </div>
       )}

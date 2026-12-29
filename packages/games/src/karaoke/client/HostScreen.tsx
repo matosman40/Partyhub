@@ -29,7 +29,7 @@ export function KaraokeHost({ publicState: pub, hostState, now, onAction }: Host
   }, [bilan, abandon]);
   const ecoule = usePosition(pub?.origine, now);
   const volumes = pub?.volumes ?? { voix: 60, musique: 80, echo: 25 };
-  const entendus = useMicrosRecus((hostState?.enChant ?? []) as string[], volumes);
+  const entendus = useMicrosRecus((hostState?.enChant ?? []) as string[], volumes, hostState?.effets);
   if (!pub) return null;
 
   if (pub.phase === 'ready') {

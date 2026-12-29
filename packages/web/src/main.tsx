@@ -29,6 +29,7 @@ import './styles/sauteurs.css';
 import './styles/refonte.css';
 import './styles/motion.css';
 import './styles/nuit.css';
+import './styles/salon-tv.css';
 
 installClientLogging(__APP_VERSION__);
 applyTheme(loadTheme());

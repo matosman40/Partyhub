@@ -1890,6 +1890,7 @@
   color: #14122e;
   font-weight: 800;
   line-height: 1.12;
+  white-space: nowrap;
   text-align: left;
   opacity: 0.86;
 }
@@ -2231,14 +2232,19 @@
   bottom: 5%;
   left: 4%;
   margin: 0;
-  color: #ffe45c;
+  color: #fff;
   font-size: clamp(1.2rem, 3.9vh, 2.3rem);
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
-  text-wrap: balance;
+  white-space: nowrap;
   -webkit-text-stroke: 5px #000;
   paint-order: stroke fill;
+}
+
+/* La réplique inventée ressort des sous-titres fournis. */
+.fst-ligne.is-invente {
+  color: #ffe45c;
 }
 
 .fst-panneau {
@@ -2284,6 +2290,51 @@
 .fst-bilan li > span {
   font-weight: 800;
   color: #ffd23f;
+}
+
+.fst-dialogue {
+  display: grid;
+  gap: 0.7rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1.1rem;
+  text-align: left;
+}
+
+.fst-dialogue li:not(.is-trou) {
+  padding: 0.6rem 0.9rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.fst-dialogue .is-trou {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.7rem;
+  border: 3px solid #ffd23f;
+  border-radius: 14px;
+}
+
+.fst-dialogue label {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 700;
+}
+
+/* Formulaire court : le bouton reste à sa place, sans recouvrir « Souffler ». */
+.fst-dialogue ~ .db-pret {
+  position: static;
+}
+
+.fst-dialogue textarea {
+  width: 100%;
+  font-size: 1.1rem;
+}
+
+.fst-dialogue .btn {
+  justify-self: end;
 }
 
 .fst-lignes {

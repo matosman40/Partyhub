@@ -8,6 +8,7 @@ import { CurseursVolumes } from './Volumes.js';
 import { recordVoice, type VoiceRecording } from '../../client/voice.js';
 import { RAYONS, type Titre } from '../chansons.js';
 import { aToucher, type KaraokeLigne } from '../paroles.js';
+import { EffetsVoix } from './EffetsVoix.js';
 import { Paroles, usePosition } from './Paroles.js';
 import { parseSongLink, type KaraokeGenre, type KaraokeSource } from '../source.js';
 
@@ -311,6 +312,7 @@ export function KaraokePlayer({ publicState: pub, playerState: me, send, now }: 
       <h2 className="karaoke-title">{pub.phase === 'sing' ? 'Chantez !' : 'Tenez-vous prêt'}</h2>
       <EtatDuMicro etat={micro.etat} erreur={micro.erreur} ouvrir={() => void micro.ouvrir()} />
       <LignesPhone me={me} ecoule={position} chante={pub.phase === 'sing'} send={send} />
+      <EffetsVoix choisi={me?.effet ?? 'normal'} choisir={(effet) => void run('effet', { effet }, 'Effet refusé.')} />
       <CurseursVolumes volumes={pub.volumes} envoyer={(v) => void run('volumes', v, 'Volume refusé.')} />
       {me?.isSinger && pub.phase === 'sing' && (
         <button type="button" className="btn" disabled={busy} onClick={() => void run('terminer', {}, 'Refusé.')}>
@@ -775,7 +777,7 @@ function EtatDuMicro({ etat, erreur, ouvrir }: { etat: EtatMicro; erreur: string
       <p role="status">{MICROS[etat]}</p>
       {etat === 'direct' && <p className="muted small">Tenez le téléphone près de la bouche, loin de la TV.</p>}
       {etat === 'panne' && (
-        <p className="muted small">Le téléphone et la TV doivent être sur le même wifi. Chantez fort en attendant !</p>
+        <p className="muted small">Touchez « Ouvrir le micro » pour réessayer. Chantez fort en attendant !</p>
       )}
       {(etat === 'coupe' || etat === 'panne') && (
         <button type="button" className="btn" onClick={ouvrir}>

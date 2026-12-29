@@ -71,6 +71,26 @@ it('le micro met en relation un joueur et la TV de sa salle, et personne d’aut
   await emit(autre.tv, 'host:tunnel', {});
   await emit(a.tv, 'host:tunnel', {});
 
+  // Secours : la voix en paquets va aux écrans de la salle, jamais aux autres joueurs ni aux autres salles.
+  const sons = (s: Socket) => {
+    const liste: Array<{ de: string; son: Buffer; hz: number }> = [];
+    s.on('room:son', (e) => liste.push(e));
+    return liste;
+  };
+  const [surTv, surKarim, ailleurs] = [sons(a.tv), sons(karim), sons(autre.tv)];
+  const son = Buffer.from([1, 0, 2, 0]);
+  zoe.emit('player:son', { son, hz: 16_000 });
+  zoe.emit('player:son', { son: 'texte', hz: 16_000 });
+  zoe.emit('player:son', { son: Buffer.alloc(9000), hz: 16_000 });
+  zoe.emit('player:son', { son, hz: 1 });
+  zoe.emit('player:son', null);
+  await emit(zoe, 'player:ready', { ready: true });
+  await emit(a.tv, 'host:tunnel', {});
+  await emit(autre.tv, 'host:tunnel', {});
+  expect(surTv).toEqual([{ de: playerId, son, hz: 16_000 }]);
+  expect(surKarim).toEqual([]);
+  expect(ailleurs).toEqual([]);
+
   expect(a.recus).toEqual([{ de: playerId, signal: { type: 'pret' } }]);
   expect(chezZoe).toEqual([{ de: a.tv.id, signal: { type: 'offre', corps: 'x' } }]);
   expect(chezKarim).toEqual([]);
