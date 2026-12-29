@@ -2312,6 +2312,24 @@ export function createApp(deps: AppDeps): express.Express {
     res.json(tunnel.view());
   });
 
+  /** Adresse fixe : programme à coller chez Cloudflare. Il contient une clé, d’où l’absence de copie en cache. */
+  admin.get('/tunnel/worker', (_req, res) => {
+    const tunnel = deps.tunnel?.();
+    if (!tunnel) return void res.status(503).json({ error: 'Fonction indisponible.' });
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ source: tunnel.worker() });
+  });
+
+  admin.put('/tunnel/fixe', async (req, res) => {
+    const tunnel = deps.tunnel?.();
+    if (!tunnel) return void res.status(503).json({ error: 'Fonction indisponible.' });
+    const url: unknown = req.body?.url;
+    if (typeof url !== 'string' || url.length > 200) return void res.status(400).json({ error: 'Adresse invalide.' });
+    const done = await tunnel.setFixed(url);
+    if (!done.ok) return void res.status(400).json({ error: done.error });
+    res.json(tunnel.view());
+  });
+
   admin.put('/test-mode', (req, res) => {
     const parsed = testModeSchema.safeParse(req.body);
     if (!parsed.success) {

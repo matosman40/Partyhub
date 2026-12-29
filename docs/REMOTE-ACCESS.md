@@ -23,6 +23,28 @@ Les invités arrivent par une entrée séparée du serveur : l'administration, l
 refusés, quels que soient les en-têtes envoyés. Cette option ne marche qu'avec l'image Docker, qui contient
 `cloudflared`. Ailleurs, installez-le et indiquez son chemin dans `CLOUDFLARED_BIN`.
 
+## Adresse fixe gratuite
+
+Avec un compte Cloudflare gratuit, les invitations peuvent garder toujours la même adresse, en HTTPS et sans certificat à
+installer : `https://partyhub.moncompte.workers.dev`. Sans nom de domaine. À faire une seule fois :
+
+1. Sur <https://dash.cloudflare.com>, « Storage & Databases » → « KV » : créez un espace nommé `partyhub`.
+2. « Workers & Pages » → « Create » → « Hello World » : nommez-le `partyhub` et déployez. La première fois, Cloudflare
+   demande un nom de compte : il fera partie de l'adresse.
+3. Dans ce Worker, « Bindings » → « Add » → « KV namespace » : nom de variable `ADRESSE`, en majuscules, et l'espace
+   `partyhub`.
+4. Dans PartyHub : Administration → Système → Invités à distance → « Adresse fixe gratuite » → « Copier le programme du
+   Worker ».
+5. Dans le Worker, « Edit code » : effacez tout, collez, déployez.
+6. Dans PartyHub, collez l'adresse du Worker, puis « Enregistrer et vérifier ».
+
+Les menus de Cloudflare peuvent changer de nom. L'adresse ne répond que lorsque l'accès à distance est ouvert depuis la
+TV ; sinon elle affiche une page d'attente. Après une ouverture, comptez jusqu'à une minute avant que tous la voient.
+L'administration, le magasin et la création de salles y restent fermés.
+
+Le programme contient une clé : ne le publiez pas. L'offre gratuite de Workers est limitée à 100 000 requêtes par jour. En
+cas de panne de cette adresse, PartyHub utilise l'adresse temporaire.
+
 ## Accès permanent
 
 Deux options, par ordre de préférence.

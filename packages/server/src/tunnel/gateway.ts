@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { NextFunction, Request, Response } from 'express';
@@ -14,10 +15,21 @@ type Marked = IncomingMessage & { [A_DISTANCE]?: true };
 
 export const isRemote = (req: IncomingMessage): boolean => (req as Marked)[A_DISTANCE] === true;
 
-function mark(req: IncomingMessage): void {
+function memeCle(recue: string, attendue: string): boolean {
+  const a = Buffer.from(recue);
+  const b = Buffer.from(attendue);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+function mark(req: IncomingMessage, cle: string | null): void {
   (req as Marked)[A_DISTANCE] = true;
   // Cloudflare donne l’adresse du visiteur. Celles qu’il aurait écrites lui-même sont effacées.
-  const ip = req.headers['cf-connecting-ip'];
+  let ip = req.headers['cf-connecting-ip'];
+  // Par l’adresse fixe, Cloudflare ne voit que notre Worker. Lui seul connaît la clé, et donne le vrai visiteur.
+  const recue = req.headers['x-partyhub-cle'];
+  if (cle && typeof recue === 'string' && memeCle(recue, cle)) ip = req.headers['x-partyhub-visiteur'];
+  delete req.headers['x-partyhub-cle'];
+  delete req.headers['x-partyhub-visiteur'];
   delete req.headers['x-forwarded-for'];
   delete req.headers['x-forwarded-host'];
   if (typeof ip === 'string' && isIP(ip) !== 0) req.headers['x-forwarded-for'] = ip;
@@ -25,13 +37,16 @@ function mark(req: IncomingMessage): void {
 }
 
 /** Ouvre l’entrée et transmet tout au serveur principal, pages et temps réel. */
-export function openGateway(main: Server): Promise<{ port: number; close: () => void }> {
+export function openGateway(
+  main: Server,
+  cle: () => string | null = () => null,
+): Promise<{ port: number; close: () => void }> {
   const gateway = createServer((req, res) => {
-    mark(req);
+    mark(req, cle());
     main.emit('request', req, res);
   });
   gateway.on('upgrade', (req, socket, head) => {
-    mark(req);
+    mark(req, cle());
     main.emit('upgrade', req, socket, head);
   });
   return new Promise((resolve, reject) => {

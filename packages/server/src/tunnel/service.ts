@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -7,6 +8,7 @@ import type { TunnelView } from '@partyhub/shared';
 import type { Logger } from '../logger.js';
 import { DNS_WAIT_MS, waitForDns } from './dns.js';
 import { openGateway } from './gateway.js';
+import { workerSource } from './worker.js';
 
 /**
  * Tunnel temporaire de Cloudflare : une adresse publique, tirée au hasard, sans compte ni nom de domaine. Il ne
@@ -17,6 +19,11 @@ export const TUNNEL_MAX_MS = 8 * 3_600_000;
 export const TUNNEL_IDLE_MS = 30 * 60_000;
 const START_TIMEOUT_MS = 45_000 + DNS_WAIT_MS;
 const KEY = 'tunnel_allowed';
+const KEY_FIXE = 'tunnel_fixe';
+const KEY_CLE = 'tunnel_fixe_cle';
+const ANNONCE_MS = 10_000;
+/** Seules les adresses gratuites de Workers sont acceptées : la clé ne part jamais ailleurs. */
+export const ADRESSE_FIXE = /^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$/;
 
 /** Adresse publique dans une ligne de cloudflared. L’adresse de son propre service, citée dans ses erreurs, est ignorée. */
 export function tunnelUrlIn(line: string): string | null {
@@ -35,6 +42,8 @@ export interface TunnelOptions {
   now?: () => number;
   /** Attend que l’adresse soit joignable (remplacé dans les tests). */
   reachable?: (url: string, signal: AbortSignal) => Promise<void>;
+  /** Appel du Worker de l’adresse fixe (remplacé dans les tests). */
+  fetch?: typeof fetch;
 }
 
 function findBinary(): string | null {
@@ -50,6 +59,7 @@ export class TunnelService {
   private error: string | null = null;
   private child: ChildProcess | null = null;
   private gateway: { port: number; close: () => void } | null = null;
+  private fixeErreur: string | null = null;
   private startedAt = 0;
   private lastRoomAt = 0;
   private waiting: AbortController | null = null;
@@ -73,9 +83,67 @@ export class TunnelService {
       available: this.command !== null,
       allowed: this.allowed,
       state: this.state,
-      url: this.state === 'on' ? this.url : null,
+      // L’adresse fixe si elle a répondu, sinon celle du tunnel : on peut toujours inviter.
+      url: this.state === 'on' ? (this.fixe && !this.fixeErreur ? this.fixe : this.url) : null,
       error: this.error,
+      fixed: this.fixe ? { url: this.fixe, error: this.fixeErreur } : null,
     };
+  }
+
+  private get fixe(): string | null {
+    return this.options.kv.getKv(KEY_FIXE) || null;
+  }
+
+  /** Programme du Worker, avec sa clé, tirée au hasard la première fois. */
+  worker(): string {
+    let cle = this.options.kv.getKv(KEY_CLE);
+    if (!cle) this.options.kv.setKv(KEY_CLE, (cle = randomBytes(32).toString('hex')));
+    return workerSource(cle);
+  }
+
+  /** Enregistre l’adresse fixe, ou l’oublie (chaîne vide), et l’essaie tout de suite. */
+  async setFixed(adresse: string): Promise<{ ok: true } | { ok: false; error: string }> {
+    const propre = adresse.trim().toLowerCase().replace(/\/+$/, '');
+    if (propre && !ADRESSE_FIXE.test(propre)) {
+      return { ok: false, error: 'Adresse attendue : https://nom.compte.workers.dev' };
+    }
+    if (propre !== this.fixe) await this.annoncer('');
+    this.options.kv.setKv(KEY_FIXE, propre);
+    this.fixeErreur = null;
+    this.options.logger.info({ event: 'tunnel.fixed', on: propre !== '' }, 'Adresse fixe modifiée');
+    if (propre) await this.annoncer(this.state === 'on' ? (this.url ?? '') : '');
+    this.changed();
+    return { ok: true };
+  }
+
+  /** Dit au Worker vers quel tunnel envoyer les invités. Chaîne vide : la maison est fermée. */
+  private async annoncer(adresse: string): Promise<void> {
+    const fixe = this.fixe;
+    const cle = this.options.kv.getKv(KEY_CLE);
+    if (!fixe) return;
+    if (!cle) {
+      this.fixeErreur = 'Copiez d’abord le programme dans le Worker.';
+      return;
+    }
+    let erreur: string | null = null;
+    try {
+      const res = await (this.options.fetch ?? fetch)(`${fixe}/__partyhub/adresse`, {
+        method: 'PUT',
+        headers: { authorization: `Bearer ${cle}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ adresse }),
+        redirect: 'error',
+        signal: AbortSignal.timeout(ANNONCE_MS),
+      });
+      if (res.status === 403) erreur = 'Le programme du Worker n’a pas la bonne clé. Recopiez-le.';
+      else if (res.status === 500) erreur = 'Il manque la liaison KV « ADRESSE » au Worker.';
+      else if (!res.ok || ((await res.json()) as { ok?: unknown }).ok !== true) {
+        erreur = 'Le Worker ne contient pas le programme de PartyHub.';
+      }
+    } catch {
+      erreur = 'L’adresse fixe ne répond pas.';
+    }
+    this.fixeErreur = erreur;
+    if (erreur) this.options.logger.warn({ event: 'tunnel.fixed-failed' }, erreur);
   }
 
   setAllowed(on: boolean): void {
@@ -95,7 +163,7 @@ export class TunnelService {
     this.startedAt = this.lastRoomAt = this.now();
     this.changed();
     try {
-      const gateway = await openGateway(this.options.main);
+      const gateway = await openGateway(this.options.main, () => this.options.kv.getKv(KEY_CLE) || null);
       // Arrêt demandé pendant l’ouverture.
       if (this.view().state !== 'starting') {
         gateway.close();
@@ -135,6 +203,7 @@ export class TunnelService {
         const waiting = (this.waiting = new AbortController());
         void (this.options.reachable ?? waitForDns)(this.url, waiting.signal)
           .catch(() => undefined)
+          .then(() => (waiting.signal.aborted || this.child !== child ? undefined : this.annoncer(this.url!)))
           .then(() => {
             // Fermé, ou relancé, pendant l’attente.
             if (waiting.signal.aborted || this.child !== child) return;
@@ -181,6 +250,7 @@ export class TunnelService {
   stop(): void {
     const was = this.state;
     this.release();
+    if (was === 'on') void this.annoncer('');
     this.state = 'off';
     this.error = null;
     if (was !== 'off') this.changed();
