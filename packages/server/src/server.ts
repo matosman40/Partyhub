@@ -13,7 +13,7 @@ import { createDailymotion } from './dailymotion.js';
 import { createExtraits } from './extraits.js';
 import { createParolesWeb } from './paroles-web.js';
 import { createMediasWeb } from './medias-web.js';
-import { createKaraokeVideos } from './karaoke-videos.js';
+import { createKaraokeVideos, essaisKaraoke } from './karaoke-videos.js';
 import { MIGRATED_BUILTIN_IDS, resolveGame } from './games-registry.js';
 import { withOverrides } from './game-details.js';
 import { RoomMediaStore } from './rooms/media.js';
@@ -184,15 +184,14 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
   setMediasWeb(medias);
   // Karaoké : la médiathèque, les extraits officiels servis par PartyHub, puis Dailymotion et YouTube en secours.
   const extraits = createExtraits();
-  setKaraokeVideos(
-    createKaraokeVideos(
-      () => assets.list(),
-      extraits,
-      createDailymotion(),
-      createYoutube(() => serverSettings.valeur('YOUTUBE_API_KEY') || (config.youtubeKey ?? '')),
-      createParolesWeb(),
-    ),
+  const karaokeVideos = createKaraokeVideos(
+    () => assets.list(),
+    extraits,
+    createDailymotion(),
+    createYoutube(() => serverSettings.valeur('YOUTUBE_API_KEY') || (config.youtubeKey ?? '')),
+    createParolesWeb(),
   );
+  setKaraokeVideos(karaokeVideos);
   const packageSources = new PackageSourceService(store, packages, { token: config.githubToken, code: codeGames });
   // Magasin : les jeux intégrés au code ne sont jamais téléchargés, ils restent dans l’application.
   const builtinIds = new Set(gameRegistry.map((game) => game.manifest.id));
@@ -302,6 +301,7 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
   hub.setMedias(medias);
   const app = createApp({
     extraits,
+    essaisKaraoke: essaisKaraoke(karaokeVideos),
     medias,
     config,
     // Créé plus bas, après le serveur HTTP qu’il prolonge : lu au moment de la requête.
@@ -360,6 +360,8 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
     reachable: opts.tunnelReachable,
   });
   hub.setTunnel(tunnel);
+  const veilleTunnel = setInterval(() => tunnel.veiller(), 60_000);
+  veilleTunnel.unref();
 
   // Sources à mise à jour automatique : vérification une fois par jour, sans bloquer le démarrage.
   const sourcesTimer = packageSources.schedule();
@@ -388,6 +390,7 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
       return new Promise((resolve, reject) => {
         httpServer.once('error', reject);
         httpServer.listen(port, host, () => {
+          tunnel.veiller();
           const address = httpServer.address();
           resolve(typeof address === 'object' && address ? address.port : port);
         });
@@ -395,6 +398,7 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
     },
     async close() {
       if (sweeper) clearInterval(sweeper);
+      clearInterval(veilleTunnel);
       tunnel.stop();
       stopDropWatch();
       stopUpdateHeartbeat();

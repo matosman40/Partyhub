@@ -92,6 +92,7 @@ const SUB_KEYWORDS: Record<string, readonly string[]> = {
   'creation/questions': ['questions', 'médias', 'vidéo', 'youtube', 'image', 'son'],
   'creation/boum': ['boum', 'banque', 'questions'],
   'creation/paquets': ['paquets', 'phgame', 'import', 'github', 'source', 'jeux de code', 'revue', 'approuver'],
+  'systeme/essais': ['test', 'tester', 'youtube', 'son', 'sons', 'vidéo', 'panne', 'karaoké', 'paroles'],
   'systeme/cles-jeux': ['clé', 'api', 'youtube', 'klipy', 'freesound', 'tmdb', 'elevenlabs', 'karaoké', 'gif'],
   'ambiance/mediatheque': ['médiathèque', 'images', 'polices', 'fichiers'],
   'ambiance/fonds': ['fond', 'écran', 'décor'],

@@ -75,7 +75,8 @@ import {
 import type { Logger } from '../logger.js';
 import { writeZip } from '../packages/zip.js';
 import type { AlbumService } from '../profiles/album.js';
-import { homeOnly } from '../tunnel/gateway.js';
+import { homeOnly, isRemote } from '../tunnel/gateway.js';
+import { HOTE_COOKIE, HOTE_MDP_MIN, HOTE_SESSION_MS, HoteDistance } from '../tunnel/hote.js';
 import type { TunnelService } from '../tunnel/service.js';
 import { compileTrustProxy, trustWithGateway } from '../trust-proxy.js';
 import type { RotatingFile } from '../logs/rotating-file.js';
@@ -105,6 +106,8 @@ export interface AppDeps {
   config: AppConfig;
   /** Extraits du karaoké, téléchargés puis servis par ce serveur. */
   extraits?: Extraits;
+  /** Essais du karaoké, pour la page de test. */
+  essaisKaraoke?: Record<'paroles' | 'chansons', () => Promise<{ ok: boolean; message: string }>>;
   /** GIF, sons, films et voix venus d’internet, servis par ce serveur. */
   medias?: MediasServeur;
   /** Invités à distance. Absent dans les tests qui n’en ont pas besoin. */
@@ -222,7 +225,12 @@ export function createApp(deps: AppDeps): express.Express {
   app.use(requestLogger(logger));
   // Invités à distance : ils jouent, mais ne touchent ni à l’administration, ni au magasin, ni aux salles.
   app.use(['/api/admin', '/admin', '/api/store', '/magasin'], homeOnly);
-  app.post('/api/rooms', homeOnly);
+  const hote = new HoteDistance(store);
+  app.post('/api/rooms', (req, res, next) => {
+    if (!isRemote(req) || hote.admis(readCookie(req.headers.cookie, HOTE_COOKIE))) return next();
+    if (!hote.possible) return homeOnly(req, res, next);
+    res.status(401).json({ error: 'Mot de passe d’hôte demandé.' });
+  });
   // Les images de profil tiennent dans le corps JSON (60 Ko maximum après encodage).
   // La sauvegarde complète est lue plus bas, avec sa propre limite.
   const jsonBody = express.json({ limit: '80kb' });
@@ -360,6 +368,28 @@ export function createApp(deps: AppDeps): express.Express {
     res.setHeader('Cache-Control', 'private, max-age=86400');
     res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
     res.type(thumb.mime).send(thumb.bytes);
+  });
+
+  /** Mot de passe d’hôte : cet appareil pourra créer des parties par l’adresse publique. */
+  api.post('/hote-distance', async (req, res) => {
+    const motDePasse: unknown = req.body?.motDePasse;
+    const ip = req.ip ?? 'inconnue';
+    const r = await hote.entrer(typeof motDePasse === 'string' ? motDePasse.slice(0, 200) : '', ip);
+    if ('refus' in r) {
+      logger.warn({ event: 'hote-distance.refused', ip, refus: r.refus }, 'Création à distance refusée');
+      res.status(r.refus === 'trop' ? 429 : 401).json({
+        error: r.refus === 'trop' ? 'Trop de tentatives. Réessayez dans un quart d’heure.' : 'Mot de passe incorrect.',
+      });
+      return;
+    }
+    res.cookie(HOTE_COOKIE, r.jeton, {
+      httpOnly: true,
+      sameSite: 'strict',
+      secure: isRemote(req) || config.secureCookies,
+      maxAge: HOTE_SESSION_MS,
+      path: '/api/rooms',
+    });
+    res.json({ ok: true });
   });
 
   api.post('/rooms', (req, res) => {
@@ -2491,6 +2521,51 @@ export function createApp(deps: AppDeps): express.Express {
     const tunnel = deps.tunnel?.();
     if (!tunnel) return void res.status(503).json({ error: 'Fonction indisponible.' });
     res.json(tunnel.view());
+  });
+
+  /** Création à distance : mot de passe d’hôte, et adresse laissée ouverte pour pouvoir commencer sans être chez soi. */
+  admin.get('/tunnel/hote', (_req, res) => {
+    res.json({ motDePasse: hote.possible, permanent: deps.tunnel?.()?.permanent === true });
+  });
+  admin.put('/tunnel/hote', async (req, res) => {
+    const { motDePasse, permanent } = (req.body ?? {}) as { motDePasse?: unknown; permanent?: unknown };
+    if (motDePasse !== undefined) {
+      if (
+        typeof motDePasse !== 'string' ||
+        motDePasse.length > 200 ||
+        (motDePasse && motDePasse.length < HOTE_MDP_MIN)
+      ) {
+        return void res.status(400).json({ error: `Au moins ${HOTE_MDP_MIN} caractères.` });
+      }
+      await hote.regler(motDePasse);
+      logger.info({ event: 'admin.hote-distance', actif: Boolean(motDePasse) }, 'Création à distance modifiée');
+    }
+    const tunnel = deps.tunnel?.();
+    if (typeof permanent === 'boolean') tunnel?.setPermanent(permanent);
+    // Sans mot de passe, rien à commencer de loin : l’adresse n’a pas de raison de rester ouverte.
+    if (!hote.possible) tunnel?.setPermanent(false);
+    res.json({ motDePasse: hote.possible, permanent: tunnel?.permanent === true });
+  });
+
+  /** Essais de la page « Tester avant la soirée » : la réponse dit ce qui ne va pas. */
+  admin.post('/essai/:quoi', async (req, res) => {
+    const quoi = req.params.quoi;
+    if (quoi === 'cloudflare') {
+      const bases = deps.tunnel?.()?.publiques() ?? [];
+      const view = deps.tunnel?.()?.view();
+      const message = bases[0]
+        ? `Ouverte : ${bases[0]}`
+        : !view?.allowed
+          ? 'Accès pas autorisé : Système → Invités à distance.'
+          : view.state === 'error'
+            ? (view.error ?? 'En panne.')
+            : 'Fermée pour le moment : elle s’ouvre quand une salle est créée.';
+      return void res.json({ ok: bases.length > 0, message });
+    }
+    if (quoi === 'paroles' || quoi === 'chansons') {
+      return void res.json((await deps.essaisKaraoke?.[quoi]()) ?? { ok: false, message: 'Fonction indisponible.' });
+    }
+    res.status(404).json({ error: 'Essai inconnu.' });
   });
 
   admin.put('/tunnel', (req, res) => {

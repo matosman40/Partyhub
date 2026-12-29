@@ -82,3 +82,38 @@ export function createKaraokeVideos(
     },
   };
 }
+
+/** Essais pour l’administration, avec une vraie chanson. */
+export function essaisKaraoke(
+  videos: KaraokeVideos,
+): Record<'paroles' | 'chansons', () => Promise<{ ok: boolean; message: string }>> {
+  const chanson = 'Michel Sardou Les lacs du Connemara';
+  return {
+    async paroles() {
+      try {
+        const versions = await videos.paroles!({
+          source: 'youtube',
+          videoId: 'essai',
+          title: `${chanson} (Karaoké)`,
+          channel: '',
+          durationSec: null,
+          query: null,
+        });
+        return versions[0]
+          ? { ok: true, message: `${versions[0].length} lignes trouvées pour « Les lacs du Connemara ».` }
+          : { ok: false, message: 'Le service répond, mais sans paroles.' };
+      } catch {
+        return { ok: false, message: 'Service de paroles injoignable. Vérifiez l’accès à internet du serveur.' };
+      }
+    },
+    async chansons() {
+      const res = await videos.search(chanson);
+      if (!res.ok) return { ok: false, message: res.message };
+      const n = (source: string) => res.value.filter((hit) => hit.source === source).length;
+      return {
+        ok: n('youtube') + n('dailymotion') > 0,
+        message: `YouTube : ${n('youtube')}, Dailymotion : ${n('dailymotion')}, extraits : ${n('extrait')}.`,
+      };
+    },
+  };
+}

@@ -64,6 +64,11 @@ export const ADMIN_SUBSECTIONS: Record<AdminCategoryId, readonly AdminSubsection
   ],
   systeme: [
     {
+      id: 'essais',
+      title: 'Tester avant la soirée',
+      text: 'YouTube, Dailymotion, paroles, sons, GIF, voix, clés : tout essayer d’un appui.',
+    },
+    {
       id: 'cles-jeux',
       title: 'Clés gratuites pour les jeux',
       text: 'YouTube (karaoké), Klipy (GIF), Freesound (bruitages), TMDB (films), ElevenLabs (voix).',

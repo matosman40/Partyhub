@@ -4,6 +4,14 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.47.0] - 2026-12-29
+
+### Ajouté
+
+- Créer une partie loin de chez soi, par l’adresse Cloudflare, avec un mot de passe d’hôte choisi dans Administration → Système → Invités à distance. L’appareil est retenu trente jours. L’administration et le magasin restent fermés depuis internet.
+- L’adresse Cloudflare peut rester ouverte en permanence, et se rouvre seule après une panne ou un redémarrage.
+- Administration → Système → Tester avant la soirée : YouTube, Dailymotion, paroles, sons, adresse Cloudflare et chaque clé, essayés pour de vrai, avec la raison en cas de panne.
+
 ## [0.46.0] - 2026-12-29
 
 ### Ajouté
