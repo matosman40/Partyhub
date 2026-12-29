@@ -81,8 +81,8 @@ interface MediaStageProps {
   picture?: boolean;
   /** Faux : pas de bouton « Rejouer l’extrait ». */
   replayable?: boolean;
-  /** L’extrait joue vraiment (après une publicité éventuelle). Reçoit la clé du média. */
-  onPlaying?: (key: number) => void;
+  /** L’extrait joue vraiment (après une publicité éventuelle). `certain` est faux quand le lecteur ne dit rien. */
+  onPlaying?: (key: number, certain: boolean) => void;
   /** Le service de vidéo refuse l’extrait. Reçoit la clé du média. */
   onRefused?: (key: number, code?: number) => void;
   /** Position dans la vidéo (ms), donnée toutes les quelques secondes pendant la lecture. */
@@ -159,7 +159,7 @@ export function MediaStage({
       if (announced) return;
       announced = true;
       scheduleStop();
-      callbacks.current.onPlaying?.(media.key);
+      callbacks.current.onPlaying?.(media.key, true);
     };
     let dite = 0;
     const position = (secondes: number | undefined) => {
@@ -396,7 +396,7 @@ export function MediaStage({
           title="Extrait Dailymotion"
           src={dailymotionEmbedUrl(media.source.videoId, media.startSec, muted)}
           allow="autoplay; encrypted-media; picture-in-picture"
-          onLoad={() => window.setTimeout(() => callbacks.current.onPlaying?.(media.key), EMBED_START_MS)}
+          onLoad={() => window.setTimeout(() => callbacks.current.onPlaying?.(media.key, false), EMBED_START_MS)}
           style={{
             position: 'absolute',
             inset: 0,

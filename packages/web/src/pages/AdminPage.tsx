@@ -31,6 +31,7 @@ import { BackButton } from '../components/BackButton.js';
 import { LogsAdmin } from '../admin/LogsAdmin.js';
 import { AiSettingsAdmin } from '../admin/AiSettingsAdmin.js';
 import { AlbumAdmin } from '../admin/AlbumAdmin.js';
+import { BancEssai } from '../admin/BancEssai.js';
 import { TunnelAdmin } from '../admin/TunnelAdmin.js';
 import { ServerSettings } from '../admin/ServerSettings.js';
 import { Breadcrumb, type Crumb } from '../components/Breadcrumb.js';
@@ -750,6 +751,11 @@ export function AdminPage() {
               <section hidden={activeSub !== 'journal'} className="card stack">
                 <h2>Journal des erreurs</h2>
                 <LogsAdmin />
+              </section>
+
+              <section hidden={activeSub !== 'essais'} className="card stack">
+                <h2>Tester avant la soirée</h2>
+                {activeSub === 'essais' && <BancEssai />}
               </section>
 
               <section hidden={activeSub !== 'cles-jeux'} className="card stack">

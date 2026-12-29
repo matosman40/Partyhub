@@ -19,6 +19,8 @@ export const TUNNEL_MAX_MS = 8 * 3_600_000;
 export const TUNNEL_IDLE_MS = 30 * 60_000;
 const START_TIMEOUT_MS = 45_000 + DNS_WAIT_MS;
 const KEY = 'tunnel_allowed';
+/** L’adresse reste ouverte même sans salle : on peut créer une partie loin de chez soi. */
+const KEY_PERMANENT = 'tunnel_permanent';
 const KEY_FIXE = 'tunnel_fixe';
 const KEY_CLE = 'tunnel_fixe_cle';
 const ANNONCE_MS = 10_000;
@@ -76,6 +78,24 @@ export class TunnelService {
     const binary = findBinary();
     this.command = options.command ?? (binary ? [binary] : null);
     this.now = options.now ?? (() => Date.now());
+  }
+
+  get permanent(): boolean {
+    return this.options.kv.getKv(KEY_PERMANENT) === '1';
+  }
+
+  setPermanent(on: boolean): void {
+    if (on === this.permanent) return;
+    this.options.kv.setKv(KEY_PERMANENT, on ? '1' : '0');
+    this.options.logger.info({ event: 'tunnel.permanent', on }, 'Adresse laissée ouverte : réglage modifié');
+    this.veiller();
+  }
+
+  /** Ouvre, ou rouvre après une panne, l’adresse qui doit rester ouverte. Appelé au démarrage puis chaque minute. */
+  veiller(): void {
+    if (this.permanent && this.allowed && this.command && (this.state === 'off' || this.state === 'error')) {
+      void this.start();
+    }
   }
 
   get allowed(): boolean {
@@ -278,7 +298,7 @@ export class TunnelService {
 
   /** Ferme une adresse oubliée. */
   check(): void {
-    if (this.state !== 'on') return;
+    if (this.state !== 'on' || this.permanent) return;
     const now = this.now();
     if (this.options.roomCount() > 0) this.lastRoomAt = now;
     if (now - this.startedAt >= TUNNEL_MAX_MS || now - this.lastRoomAt >= TUNNEL_IDLE_MS) {

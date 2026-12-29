@@ -132,6 +132,24 @@ describe('service du tunnel', () => {
     }
   });
 
+  it('reste ouvert en permanence si on le demande, et se rouvre tout seul', async () => {
+    const { tunnel, clock } = service();
+    tunnel.setAllowed(true);
+    tunnel.setPermanent(true);
+    await vi.waitFor(() => expect(tunnel.view().state).toBe('on'), 5000);
+    clock.rooms = 0;
+    clock.now += TUNNEL_MAX_MS * 3;
+    tunnel.check();
+    expect(tunnel.view().state).toBe('on');
+    tunnel.stop();
+    tunnel.veiller();
+    await vi.waitFor(() => expect(tunnel.view().state).toBe('on'), 5000);
+    // L’autorisation générale reste la plus forte.
+    tunnel.setAllowed(false);
+    tunnel.veiller();
+    expect(tunnel.view().state).toBe('off');
+  });
+
   it('une panne donne un message clair et se relance', async () => {
     const { tunnel } = service('panne');
     tunnel.setAllowed(true);
@@ -211,6 +229,58 @@ describe('entrée des invités à distance', () => {
       expect((await emit(guest, 'observer:join', { code: room.code })).ok, transport).toBe(true);
       expect((await emit(guest, 'host:tunnel', { on: false })).ok).toBe(false);
     }
+  });
+
+  it('crée une partie de loin avec le mot de passe d’hôte, sans ouvrir l’administration', async () => {
+    const { home, away } = await open();
+    const json = { 'content-type': 'application/json' };
+    const creer = (cookie = '') =>
+      fetch(`${away}/api/rooms`, {
+        method: 'POST',
+        headers: { ...json, cookie },
+        body: '{"gameId":"zero-dignite"}',
+      });
+    const entrer = (motDePasse: string, ip = '203.0.113.7') =>
+      fetch(`${away}/api/hote-distance`, {
+        method: 'POST',
+        headers: { ...json, 'cf-connecting-ip': ip },
+        body: JSON.stringify({ motDePasse }),
+      });
+    // Sans mot de passe choisi, un mot de passe vide n’ouvre rien.
+    expect((await entrer('')).status).toBe(401);
+    const login = await fetch(`${home}/api/admin/login`, {
+      method: 'POST',
+      headers: json,
+      body: JSON.stringify({ password: 'mot-de-passe-de-test' }),
+    });
+    const admin = login.headers.get('set-cookie')!.split(';')[0]!;
+    const regler = (corps: object) =>
+      fetch(`${home}/api/admin/tunnel/hote`, {
+        method: 'PUT',
+        headers: { ...json, cookie: admin },
+        body: JSON.stringify(corps),
+      });
+    expect((await regler({ motDePasse: 'court' })).status).toBe(400);
+    expect(await (await regler({ motDePasse: 'soirée-du-31', permanent: true })).json()).toEqual({
+      motDePasse: true,
+      permanent: true,
+    });
+    expect((await creer()).status).toBe(401);
+    // Le mot de passe de l’administration n’est pas celui de l’hôte.
+    expect((await entrer('mot-de-passe-de-test')).status).toBe(401);
+    const admis = await entrer('soirée-du-31');
+    expect(admis.status).toBe(200);
+    expect(admis.headers.get('set-cookie')).toMatch(/HttpOnly; Secure; SameSite=Strict/);
+    const cookie = admis.headers.get('set-cookie')!.split(';')[0]!;
+    expect((await creer(cookie)).status).toBe(201);
+    for (const p of ['/api/admin/session', '/api/store', '/api/admin/tunnel/hote'])
+      expect((await fetch(away + p, { headers: { cookie } })).status, p).toBe(403);
+    // Cinq essais par adresse, puis plus rien, même avec le bon.
+    for (let i = 0; i < 5; i++) await entrer('devine', '203.0.113.9');
+    expect((await entrer('soirée-du-31', '203.0.113.9')).status).toBe(429);
+    // Changer ou retirer le mot de passe oublie les appareils déjà admis, et referme l’adresse permanente.
+    expect(await (await regler({ motDePasse: '' })).json()).toEqual({ motDePasse: false, permanent: false });
+    expect((await creer(cookie)).status).toBe(403);
   });
 
   it('distingue les visiteurs par l’adresse que donne Cloudflare', async () => {

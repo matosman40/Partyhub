@@ -40,7 +40,10 @@ export function TunnelAdmin() {
           Sans adresse fixe, elle change à chaque ouverture. Toute personne qui la connaît peut rejoindre une salle avec
           son code.
         </li>
-        <li>L’administration, le magasin et la création de salles restent réservés à votre réseau.</li>
+        <li>
+          L’administration et le magasin restent réservés à votre réseau. La création de parties aussi, sauf avec le mot
+          de passe d’hôte ci-dessous.
+        </li>
         <li>Elle se ferme seule après 30 minutes sans salle, ou au bout de 8 heures.</li>
       </ul>
       {view && !view.available && (
@@ -62,6 +65,7 @@ export function TunnelAdmin() {
             {view.url ? ` · ${view.url}` : ''}
           </p>
           <AdresseFixe key={view.fixed?.url ?? ''} view={view} onChange={setView} />
+          <CreerDeLoin autorise={view.allowed} />
         </>
       )}
       {error && (
@@ -160,6 +164,85 @@ function AdresseFixe({ view, onChange }: { view: TunnelView; onChange: (view: Tu
           </p>
         )}
       </div>
+    </details>
+  );
+}
+
+/** Créer une partie quand on n’est pas chez soi : un mot de passe à part, et l’adresse laissée ouverte. */
+function CreerDeLoin({ autorise }: { autorise: boolean }) {
+  const [etat, setEtat] = useState<{ motDePasse: boolean; permanent: boolean } | null>(null);
+  const [motDePasse, setMotDePasse] = useState('');
+  const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
+  useEffect(() => {
+    api<{ motDePasse: boolean; permanent: boolean }>('/api/admin/tunnel/hote')
+      .then(setEtat)
+      .catch(() => undefined);
+  }, []);
+  async function regler(corps: { motDePasse?: string; permanent?: boolean }, texte: string) {
+    setMessage(null);
+    try {
+      setEtat(await api('/api/admin/tunnel/hote', { method: 'PUT', body: JSON.stringify(corps) }));
+      setMotDePasse('');
+      setMessage({ ok: true, texte });
+    } catch (e) {
+      setMessage({ ok: false, texte: (e as Error).message });
+    }
+  }
+  if (!etat) return null;
+  return (
+    <details open={etat.motDePasse}>
+      <summary>Créer une partie quand je ne suis pas chez moi</summary>
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void regler({ motDePasse, permanent: true }, 'Mot de passe enregistré, adresse laissée ouverte.');
+        }}
+      >
+        <p className="muted small">
+          Choisissez un mot de passe d’hôte, différent de celui de l’administration. Sur votre adresse Cloudflare, il
+          sera demandé à la création d’une partie, une fois par appareil. L’administration, elle, reste fermée depuis
+          internet.
+        </p>
+        <label className="field">
+          <span>{etat.motDePasse ? 'Nouveau mot de passe d’hôte' : 'Mot de passe d’hôte'} (8 caractères au moins)</span>
+          <input
+            type="password"
+            autoComplete="new-password"
+            minLength={8}
+            value={motDePasse}
+            onChange={(e) => setMotDePasse(e.target.value)}
+          />
+        </label>
+        <button type="submit" className="btn primary" disabled={!autorise || motDePasse.length < 8}>
+          Enregistrer
+        </button>
+        {!autorise && <p className="notice">Cochez d’abord « Passer par Cloudflare pour toutes les salles ».</p>}
+        {etat.motDePasse && (
+          <>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={etat.permanent}
+                onChange={(e) => void regler({ permanent: e.target.checked }, 'Réglage enregistré.')}
+              />
+              <span>Garder l’adresse ouverte en permanence (sinon, elle ne s’ouvre que depuis la maison)</span>
+            </label>
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => void regler({ motDePasse: '' }, 'Création à distance interdite.')}
+            >
+              Interdire la création à distance
+            </button>
+          </>
+        )}
+        {message && (
+          <p className={message.ok ? 'small' : 'error'} role="status">
+            {message.texte}
+          </p>
+        )}
+      </form>
     </details>
   );
 }

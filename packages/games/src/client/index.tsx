@@ -608,3 +608,5 @@ export { usePrefersReducedMotion } from './motion.js';
 export { BotsContext, PauseContext, useRemaining } from './hooks.js';
 export { TimerBar } from './ui.js';
 export { ANNONCES, type MomentAnnonce } from '../web/annonces.js';
+
+export { MediaStage, type HostMedia } from '../media-quiz/client/MediaStage.js';

@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { demanderMotDePasseHote } from '../components/MotDePasseHote.js';
 import { rememberRecent } from './recentGames.js';
 import { rememberMyRoom } from '../seat/my-rooms.js';
 
@@ -7,9 +8,16 @@ import { rememberMyRoom } from '../seat/my-rooms.js';
  * et renvoie le code de la salle. Utilisé par l’accueil et par la fiche du jeu.
  */
 export async function launchGame(gameId: string, practice: boolean, evening = false): Promise<string> {
-  const room = await api<{ code: string; hostToken: string }>('/api/rooms', {
-    method: 'POST',
-    body: JSON.stringify({ gameId, practice, ...(evening ? { evening } : {}) }),
+  const creer = () =>
+    api<{ code: string; hostToken: string }>('/api/rooms', {
+      method: 'POST',
+      body: JSON.stringify({ gameId, practice, ...(evening ? { evening } : {}) }),
+    });
+  const room = await creer().catch(async (err: Error & { status?: number }) => {
+    // Loin de la maison : le serveur demande le mot de passe d’hôte, une fois par appareil.
+    if (err.status !== 401) throw err;
+    if (!(await demanderMotDePasseHote())) throw new Error('Partie non créée.', { cause: err });
+    return creer();
   });
   // Le jeton d’hôte reste dans cet onglet : il n’est jamais transmis aux joueurs.
   sessionStorage.setItem(`ph:host:${room.code}`, room.hostToken);
