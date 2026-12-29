@@ -2338,8 +2338,14 @@ body:has(.control-dock) .music-toggle {
 .ou-des {
   display: flex;
   flex-wrap: wrap;
+  max-width: 70rem;
   gap: clamp(0.8rem, 2.5vw, 2rem);
   justify-content: center;
+}
+
+/* Cinq ou six dés : deux rangées de trois. */
+.ou-des:has(:nth-child(5)) {
+  max-width: 44rem;
 }
 
 .ou-de {
@@ -2370,7 +2376,9 @@ body:has(.control-dock) .music-toggle {
 }
 
 .ou-de.is-chiffre {
-  place-items: center;
+  place-content: center;
+  height: clamp(5rem, 23vh, 12rem);
+  padding: 0;
   border-radius: 28%;
   background: #ffd23f;
   box-shadow: 0 0.5rem 0 #b98f00;
@@ -2463,6 +2471,7 @@ body:has(.control-dock) .music-toggle {
   grid-column: 4;
   font-family: var(--display);
   font-size: 1.3em;
+  line-height: 1;
 }
 
 .ou-scores em {
@@ -2491,7 +2500,7 @@ body:has(.control-dock) .music-toggle {
   }
 }
 
-.ou-premier {
+.tl-titre.ou-premier {
   display: flex;
   gap: 1.2rem;
   align-items: center;
@@ -2541,6 +2550,10 @@ body:has(.control-dock) .music-toggle {
   text-align: left;
 }
 
+.ou-groupes li :is(img, svg, .avatar) {
+  vertical-align: middle;
+}
+
 .ou-groupes .is-equipe {
   padding-left: 1.4rem;
   list-style: none;
@@ -2557,7 +2570,8 @@ body:has(.control-dock) .music-toggle {
   width: 100%;
 }
 
-.ou-onglets .btn {
+.ou-tel .ou-onglets .btn {
+  min-width: 0;
   flex-direction: column;
   gap: 0.15rem;
   min-height: 3.6rem;
@@ -2576,8 +2590,11 @@ body:has(.control-dock) .music-toggle {
   justify-content: center;
 }
 
-.ou-rang .btn {
+.ou-tel .ou-rang .btn {
+  flex: 0 1 auto;
+  width: auto;
   min-width: 2.9rem;
+  padding-inline: 0.7rem;
 }
 
 .ou-lignes {
@@ -2604,7 +2621,8 @@ body:has(.control-dock) .music-toggle {
   font-size: 1.5rem;
 }
 
-.ou-lignes .btn {
+.ou-tel .ou-lignes .btn {
+  min-width: 0;
   min-height: 3.2rem;
   padding: 0;
   font-size: 1.6rem;
@@ -2624,6 +2642,11 @@ body:has(.control-dock) .music-toggle {
   display: flex;
   gap: 0.5rem;
   width: 100%;
+}
+
+.ou-tel .ou-ajout .btn {
+  width: auto;
+  min-width: 0;
 }
 
 .ou-ajout input {

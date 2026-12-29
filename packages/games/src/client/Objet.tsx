@@ -80,7 +80,7 @@ export const DECORS: Record<string, readonly string[]> = {
   'cave-odile': ['🕯️', '🦇', '🍷', '🗝️', '🕸️', '💀'],
   doublage: ['🎬', '🍿', '🎤', '🎭', '⭐', '🎧'],
   'faux-sous-titres': ['💬', '🍿', '🎬', '🎭', '⭐', '🤡'],
-  'sons-impossibles': ['👂', '🔊', '🐷', 'megaphone', '🎤', '🤨'],
+  'sons-impossibles': ['🎧', '🐷', 'megaphone', '🎤', '🐔', '🚨'],
   'cinema-interactif': ['🍿', '🪦', '🎬', '👻', 'projecteur', '😱'],
   'realisateur-fou': ['🎬', 'megaphone', '🍿', '🤡', '🏆', 'projecteur'],
   outils: ['🎲', '🏆', 'buzzer-rose', 'buzzer-bleu', '🃏', '🎯'],

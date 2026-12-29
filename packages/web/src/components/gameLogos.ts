@@ -311,8 +311,8 @@ export const GAME_LOGOS: Record<string, LogoSpec> = {
   },
   'sons-impossibles': {
     lines: ['Les sons', 'impossibles'],
-    fill: '#FFD23F',
-    edge: '#3247E0',
+    fill: '#ECEAE3',
+    edge: '#FFD23F',
     ink: '#14122E',
     sky: ['#1B1A4B', '#14122E'],
     mark: 'bubble',
@@ -333,7 +333,7 @@ export const GAME_LOGOS: Record<string, LogoSpec> = {
     edge: '#FF4F8B',
     ink: '#14122E',
     sky: ['#1B1A4B', '#14122E'],
-    mark: 'star',
+    mark: 'frame',
     tilt: -5,
   },
   outils: {
