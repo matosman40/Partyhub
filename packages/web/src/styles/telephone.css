@@ -1921,6 +1921,32 @@
   gap: clamp(0.5rem, 2vh, 1.6rem);
 }
 
+/* Le réalisateur choisit : à la TV, puis les listes du téléphone. */
+.db-choisit {
+  display: grid;
+  gap: clamp(0.8rem, 3vh, 1.8rem);
+  align-content: center;
+  justify-items: center;
+  width: min(100%, 60rem);
+  min-height: 60vh;
+  text-align: center;
+}
+
+.db-liste {
+  width: 100%;
+  text-align: left;
+}
+
+.db-liste select {
+  width: 100%;
+  min-height: 56px;
+  font-size: 1.15rem;
+}
+
+.db-souffler {
+  justify-self: end;
+}
+
 .db-film {
   margin: 0;
   font-family: var(--display);
@@ -2324,7 +2350,7 @@
 }
 
 /* Formulaire court : le bouton reste à sa place, sans recouvrir « Souffler ». */
-.fst-dialogue ~ .db-pret {
+:is(.fst-dialogue, .db-texte:not(.fst-lignes)) ~ .db-pret {
   position: static;
 }
 

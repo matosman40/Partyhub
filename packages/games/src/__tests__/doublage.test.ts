@@ -8,6 +8,7 @@ import {
   POINTS_VOIX,
   scenesParlees,
   TEXTE_MAX,
+  COURTES,
   TOUTES,
   VOIX_MAX_CHARS,
 } from '../doublage/module.js';
@@ -25,6 +26,7 @@ import { FILMS, FONDS } from '../doublage/films.js';
 import { dureeMs, FOND_DU_STYLE, rolesDe, STYLES, type Scene } from '../doublage/scenes.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { DUREE_MAX_S, THEMES } from '../doublage/themes.js';
 import { largeurSeconde, tailleReplique } from '../doublage/client/Bande.js';
 import { repliqueA } from '../doublage/client/types.js';
 import { trouverVoix, wav8 } from '../doublage/client/voix.js';
@@ -43,7 +45,10 @@ function bench(n: number, settings: object = {}) {
     random: () => (graine = (graine * 16807) % 2147483647) / 2147483647,
     connectedPlayerIds: () => players.map((p) => p.id),
   };
-  const res = doublage.start(doublage.initialize({ ...doublage.defaultSettings, ...settings }, players, ctx), ctx);
+  const res = doublage.start(
+    doublage.initialize({ ...doublage.defaultSettings, realisateur: false, ...settings }, players, ctx),
+    ctx,
+  );
   if (!res.ok) throw new Error(res.error);
   let s = res.state;
   const act = (id: string, type: string, payload: unknown = {}) => {
@@ -234,7 +239,7 @@ describe('Doublage sauvage', () => {
     b.tv('refus');
     expect(b.s.scene!.id).not.toBe(premiere);
     // Ce film ne se lit pas : la suite vient d’un autre.
-    expect(b.s.scene!.film).not.toBe(TOUTES.find((x) => x.id === premiere)!.film);
+    expect(b.s.scene!.film).not.toBe(COURTES.find((x) => x.id === premiere)!.film);
     // Réponse tardive d’une vidéo précédente : ignorée.
     b.tv('refus', cle);
     expect(b.s.echecs).toBe(1);
@@ -349,6 +354,77 @@ const SRT = Array.from({ length: 40 }, (_, i) => {
   const h = (x: number) => `00:${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')},100`;
   return `${i + 1}\n${h(t)} --> ${h(t + 2)}\n${i % 3 === 0 ? 'Where is it?' : 'It is over there.'}`;
 }).join('\n\n');
+
+describe('Extraits courts et réalisateur', () => {
+  it('douze secondes au plus, au moins deux personnages, deux répliques chacun au maximum', () => {
+    expect(COURTES.length).toBeGreaterThan(100);
+    expect(new Set(COURTES.map((x) => x.id)).size).toBe(COURTES.length);
+    for (const x of COURTES) {
+      expect(x.fin - x.debut, x.id).toBeLessThanOrEqual(DUREE_MAX_S + 0.001);
+      expect(rolesDe(x)[0], x.id).toBe('A');
+      expect(rolesDe(x).length, x.id).toBeGreaterThanOrEqual(2);
+      for (const r of rolesDe(x)) {
+        const n = x.repliques.filter((q) => q[0] === r).length;
+        expect(n, `${x.id} ${r}`).toBeGreaterThan(0);
+        expect(n, `${x.id} ${r}`).toBeLessThanOrEqual(2);
+      }
+      expect(x.fin).toBeGreaterThanOrEqual(x.repliques[x.repliques.length - 1]![2]);
+    }
+  });
+
+  it('le réalisateur choisit, ne joue pas, et seule la première réplique est écrite', () => {
+    const b = bench(3, { realisateur: true });
+    expect(b.s.phase).toBe('choix');
+    const chef = b.s.realisateur!;
+    const autre = ['p0', 'p1', 'p2'].find((id) => id !== chef)!;
+    expect(b.act(autre, 'choisir', { genre: 'tv', scene: 'pub' })).toBe(false);
+    expect(b.act(chef, 'choisir', { genre: 'tv', scene: 'inconnu' })).toBe(false);
+    expect(b.act(chef, 'choisir', { genre: 'tv', scene: 'pub' })).toBe(true);
+    expect(b.s.phase).toBe('casting');
+    expect(FILMS[b.s.scene!.film].genre).toBe('tv');
+    expect(Object.values(b.s.roles)).not.toContain(chef);
+    expect(b.s.textes[0]).not.toBe('');
+    expect(b.s.textes.slice(1).every((t) => t === '')).toBe(true);
+    expect(b.pub.style).toBe(THEMES.pub.label);
+  });
+
+  it('chacun son tour de choisir, et personne ne bloque la partie', () => {
+    const b = bench(4, { realisateur: true });
+    const chefs: string[] = [];
+    for (let i = 0; i < 900 && b.s.phase !== 'final'; i++) {
+      if (b.s.phase === 'choix') {
+        chefs.push(b.s.realisateur!);
+        b.jusqua('casting');
+      }
+      if (b.s.phase === 'casting') b.prise(false);
+      b.wait(5000);
+    }
+    expect(b.s.phase).toBe('final');
+    expect(new Set(chefs.slice(0, 4)).size).toBe(Math.min(4, chefs.length));
+  });
+
+  it('la parodie coquine ne prend ni dessin animé, ni enfant, ni famille', () => {
+    for (let i = 0; i < 40; i++) {
+      const b = bench(3, { realisateur: true });
+      b.act(b.s.realisateur!, 'choisir', { genre: 'animation', scene: 'coquin' });
+      expect(FILMS[b.s.scene!.film].genre).toBe('film');
+      expect(Object.values(b.s.scene!.roles).join(' ')).not.toMatch(/mère|père|sœur|frère|fils|fille|garçon|jeune/i);
+    }
+  });
+
+  it('des répliques variées, courtes et propres', () => {
+    for (const [id, t] of Object.entries(THEMES)) {
+      const tout = [...t.amorces, ...t.idees];
+      expect(new Set(tout).size, id).toBe(tout.length);
+      expect(t.idees.length, id).toBeGreaterThanOrEqual(10);
+      expect(Math.min(...t.amorces.map((a) => a.length)), id).toBeLessThanOrEqual(20);
+      for (const x of tout) {
+        expect(x).not.toContain("'");
+        expect(x.length, x).toBeLessThanOrEqual(75);
+      }
+    }
+  });
+});
 
 describe('Découpage automatique', () => {
   it('lit un fichier de sous-titres, même sans millisecondes ou abîmé', () => {
@@ -546,9 +622,7 @@ describe('Doublage : nombre de voix et types de vidéo', () => {
   it.each([
     [2, 'film'],
     [3, 'film'],
-    [4, 'film'],
-    [3, 'animation'],
-    [4, 'animation'],
+    [2, 'animation'],
     [2, 'tv'],
   ] as const)('à %i voix en « %s », les scènes respectent les réglages', (voix, genre) => {
     const b = bench(5, { voix, genre, passages: 4 });

@@ -3860,3 +3860,38 @@ html.is-tv .stage .lobby-heads.is-large:has(> :nth-child(4)) .lobby-head-face {
 h2.sous-menu {
   padding-inline-end: 64px;
 }
+
+/* ---- La phrase qui tue, Le bluff collectif ---- */
+.pqt-phrase {
+  max-width: 64rem;
+  margin: 0;
+  font-size: clamp(1.6rem, 6.4vh, 3.8rem);
+  line-height: 1.12;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.pqt:is(.is-vote, .is-bilan) .pqt-phrase {
+  color: #ffd23f;
+  font-size: clamp(1.2rem, 4vh, 2.3rem);
+}
+
+.pqt-tel textarea {
+  width: 100%;
+  font-size: 1.15rem;
+}
+
+/* Beaucoup de réponses : deux colonnes, pour que tout tienne. */
+.pqt.is-vote .nq-liste:has(> :nth-child(5)) {
+  grid-template-columns: 1fr 1fr;
+}
+
+.pqt.is-bilan .nq-liste:has(> :nth-child(5)) {
+  gap: 0.3rem;
+  font-size: clamp(0.9rem, 2.4vh, 1.35rem);
+}
+
+.pqt.is-bilan .nq-liste:has(> :nth-child(5)) .avatar-md {
+  width: 34px;
+  height: 34px;
+}

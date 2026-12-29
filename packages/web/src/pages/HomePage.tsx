@@ -40,6 +40,8 @@ const PARTY_PICKS = [
   'doublage',
   'faux-sous-titres',
   'vo-massacree',
+  'phrase-qui-tue',
+  'bluff-collectif',
   'nimporte-quoi',
   'grand-doublage',
   'qui-suis-je-cinema',

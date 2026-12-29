@@ -3,9 +3,11 @@ import { useWakeLock, vibrate } from '../../client/device.js';
 import { canUseMedia, readMediaPrefs, requestMicrophone } from '../../client/media.js';
 import type { PlayerViewProps } from '../../client/types.js';
 import { Avatar, FinalScreen, WaitingScreen } from '../../client/ui.js';
-import { TEXTE_MAX } from '../module.js';
+import { TEXTE_MAX, TYPES_DE_SCENE } from '../module.js';
+import { theme } from '../themes.js';
 import type { Role } from '../scenes.js';
 import { liste } from './HostScreen.js';
+import { TYPES_DE_VIDEO } from './Settings.js';
 import { useImages, usePosition } from './horloge.js';
 import { repliqueA, type DoublagePrivate, type DoublagePublic, type Extrait, insecable } from './types.js';
 import { ecouterNiveau, enregistrer, type Prise } from './voix.js';
@@ -31,6 +33,10 @@ export function DoublagePlayer({ publicState, playerState, now, send }: PlayerVi
   if (!pub || !me) return null;
   if (pub.phase === 'ready') return <WaitingScreen title="Bientôt le clap" text="Échauffez votre voix." />;
   if (pub.phase === 'prix') return <WaitingScreen title="Et le gagnant est…" text="Remise des prix à la TV." />;
+  if (pub.phase === 'choix') {
+    if (me.realisateur) return <Realisateur key={pub.index} genre={me.genre} send={send} />;
+    return <WaitingScreen title="Le réalisateur réfléchit" text={`${pub.realisateur} choisit votre prochain rôle.`} />;
+  }
   if (pub.phase === 'final' || !pub.scene) return <FinalScreen points={me.points} rank={me.rank} />;
   const { scene } = pub;
 
@@ -45,6 +51,8 @@ export function DoublagePlayer({ publicState, playerState, now, send }: PlayerVi
         role={me.role}
         miens={me.roles}
         style={pub.style}
+        contexte={pub.contexte}
+        idees={me.idees}
         pret={me.pret}
         send={send}
         micro={micro}
@@ -89,6 +97,65 @@ export function DoublagePlayer({ publicState, playerState, now, send }: PlayerVi
   );
 }
 
+const nomDeScene = (id: (typeof TYPES_DE_SCENE)[number]) =>
+  id === 'surprise' ? '🎲 Surprise' : id === 'ecrit' ? '📝 Répliques déjà écrites' : theme(id).label;
+
+/** Le réalisateur choisit ce que les autres vont doubler. */
+function Realisateur({ genre: depart, send }: { genre: string; send: Send }) {
+  const [genre, setGenre] = useState(depart);
+  const [scene, setScene] = useState<string>('surprise');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <section className="player-game fade-in tl-phone">
+      <p className="tl-icone" aria-hidden="true">
+        🎬
+      </p>
+      <h2>À vous de choisir</h2>
+      <label className="field db-liste">
+        <span>L’extrait</span>
+        <select value={genre} onChange={(e) => setGenre(e.target.value)}>
+          {TYPES_DE_VIDEO.map((t) => (
+            <option key={t.value} value={t.value}>
+              {t.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="field db-liste">
+        <span>Le type de scène</span>
+        <select value={scene} onChange={(e) => setScene(e.target.value)}>
+          {TYPES_DE_SCENE.map((id) => (
+            <option key={id} value={id}>
+              {nomDeScene(id)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button
+        type="button"
+        className="tl-gros"
+        disabled={busy}
+        onClick={() => {
+          setBusy(true);
+          setError(null);
+          void send('choisir', { genre, scene }).then((r) => {
+            setBusy(false);
+            if (!r.ok) setError(r.error ?? 'Refusé');
+          });
+        }}
+      >
+        Action !
+      </button>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
 function Affectation({ scene, role, solo, style }: { scene: Extrait; role: Role; solo: boolean; style: string }) {
   const moi = scene.roles.find((r) => r.role === role)!;
   return (
@@ -118,6 +185,8 @@ function Loge({
   role,
   miens: mesRoles,
   style,
+  contexte,
+  idees,
   pret,
   send,
   micro,
@@ -127,12 +196,15 @@ function Loge({
   role: Role;
   miens: Role[];
   style: string;
+  contexte: string;
+  idees: string[];
   pret: boolean;
   send: Send;
   micro: { current: MediaStream | null };
   garder: (flux: MediaStream) => void;
 }) {
   const [textes, setTextes] = useState<Record<number, string>>({});
+  const [appuis, setAppuis] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const moi = scene.roles.find((r) => r.role === role)!;
@@ -177,7 +249,7 @@ function Loge({
     <section className={`player-game fade-in tl-phone db-tel is-${role}`}>
       <h2>{mesRoles.length > 1 ? 'Votre spectacle solo' : moi.personnage}</h2>
       {style && <p className="tl-secret">{style}</p>}
-      <p className="muted">Touchez une réplique pour la réécrire.</p>
+      <p className="muted">{contexte || 'Touchez une réplique pour la réécrire.'}</p>
       <ol className="db-texte">
         {scene.repliques.map((r, i) =>
           mesRoles.includes(r.role) ? (
@@ -191,13 +263,23 @@ function Loge({
                   rows={(textes[i] ?? r.texte).length > 62 ? 4 : 2}
                   maxLength={TEXTE_MAX}
                   value={textes[i] ?? r.texte}
-                  placeholder="Improvisez…"
+                  placeholder="Inventez, ou improvisez à la prise…"
                   onChange={(e) => {
                     const { value } = e.target;
                     setTextes((t) => ({ ...t, [i]: value }));
                   }}
                 />
               </label>
+              <button
+                type="button"
+                className="btn small db-souffler"
+                onClick={() => {
+                  setTextes((t) => ({ ...t, [i]: idees[appuis % Math.max(1, idees.length)] ?? '' }));
+                  setAppuis(appuis + 1);
+                }}
+              >
+                Souffler
+              </button>
             </li>
           ) : (
             <li key={i}>{insecable(r.texte) || '…'}</li>

@@ -87,6 +87,8 @@ export const DECORS: Record<string, readonly string[]> = {
   'grand-doublage': ['🎤', '🎧', '🎬', 'megaphone', '🎭', '🦆'],
   'qui-suis-je-cinema': ['🕶️', '🎬', '🎭', 'loupe', '🍿', '👀'],
   'enquete-impossible': ['🔎', '🔪', 'carnet', '🗝️', '💀', '👀'],
+  'phrase-qui-tue': ['🔪', '💀', '⚰️', 'megaphone', '😈', '🤡'],
+  'bluff-collectif': ['🎭', '🤥', 'detecteur-mensonge', '👀', 'loupe', '😇'],
   'nimporte-quoi': ['🤯', 'megaphone', '🍿', '🤡', 'loupe', '👀'],
   'vo-massacree': ['🎬', 'micro', '💬', 'megaphone', '🍿', 'masque'],
   'telephone-dessine': ['crayon', 'carnet', 'chevalet', '😂', 'megaphone', '🤯'],

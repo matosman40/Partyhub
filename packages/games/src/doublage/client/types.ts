@@ -9,6 +9,10 @@ export type RepliqueVue = Extrait['repliques'][number];
 export interface DoublagePrivate {
   points: number;
   rank: number | null;
+  /** C’est à ce joueur de choisir l’extrait. */
+  realisateur: boolean;
+  genre: string;
+  idees: string[];
   role: Role | null;
   roles: Role[];
   pret: boolean;

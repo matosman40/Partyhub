@@ -41,6 +41,19 @@ export function DoublageHost({ publicState, hostState, now, onAction }: HostView
       />
     );
   }
+  if (pub.phase === 'choix') {
+    return (
+      <section className="game-host tl db is-choix">
+        <p className="tl-etape">🎬 Scène {pub.index + 1}</p>
+        <div className="db-choisit">
+          {pub.realisateur && <Avatar name={pub.realisateur} size="lg" />}
+          <h2 className="tl-titre">{pub.realisateur} choisit la scène</h2>
+          <p className="tl-grand">Journal télévisé, publicité, interview, film porno… On craint le pire.</p>
+          <TimerBar remaining={remaining} total={pub.durationMs} />
+        </div>
+      </section>
+    );
+  }
   if (pub.phase === 'ready' || !pub.scene || !pub.video) return <WaitingScreen title="Moteur…" />;
   const { scene } = pub;
   const comediens = [...new Set(scene.roles.map((r) => r.name))];
@@ -83,6 +96,7 @@ export function DoublageHost({ publicState, hostState, now, onAction }: HostView
                 </p>
               ))}
             </div>
+            {pub.contexte && <p className="tl-grand">{pub.contexte}</p>}
             <p className="muted">{pub.charge ? 'Silence, on tourne…' : 'La bobine arrive…'}</p>
           </div>
         )}
