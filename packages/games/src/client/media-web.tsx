@@ -44,3 +44,68 @@ export function SonDuWeb({ src, fois = 1 }: { src: string; fois?: number }) {
   }, [src, fois]);
   return <audio ref={el} src={src} preload="auto" />;
 }
+
+/** Un son ne dépasse jamais cette durée : certains fichiers d’internet durent une minute. */
+const SON_MAX_MS = 4500;
+
+/**
+ * Un ou plusieurs sons : tous ensemble, ou l’un après l’autre, à la vitesse voulue. `onJoue` donne le numéro du son en
+ * cours dans une suite, ou -1 à la fin.
+ */
+export function Sons({
+  sources,
+  ensemble = false,
+  vitesse = 1,
+  onJoue,
+}: {
+  sources: readonly string[];
+  ensemble?: boolean;
+  vitesse?: number;
+  onJoue?: (n: number) => void;
+}) {
+  const rappel = useRef(onJoue);
+  rappel.current = onJoue;
+  const cle = sources.join('|');
+  useEffect(() => {
+    const pistes = cle.split('|').map((src) => {
+      const a = new Audio(src);
+      a.preload = 'auto';
+      a.muted = isMuted();
+      a.preservesPitch = false;
+      a.playbackRate = vitesse;
+      return a;
+    });
+    let id = 0;
+    const jouer = (a: HTMLAudioElement) => void a.play().catch(() => undefined);
+    if (ensemble) {
+      pistes.forEach(jouer);
+      id = window.setTimeout(() => pistes.forEach((a) => a.pause()), SON_MAX_MS + 2000);
+    } else {
+      const suivant = (n: number) => {
+        window.clearTimeout(id);
+        pistes[n - 1]?.pause();
+        const a = pistes[n];
+        rappel.current?.(a ? n : -1);
+        if (!a) return;
+        let fini = false;
+        const fin = () => {
+          if (fini) return;
+          fini = true;
+          window.clearTimeout(id);
+          id = window.setTimeout(() => suivant(n + 1), pistes.length > 1 ? 450 : 0);
+        };
+        a.addEventListener('ended', fin);
+        jouer(a);
+        id = window.setTimeout(fin, SON_MAX_MS);
+      };
+      suivant(0);
+    }
+    const muet = onMuteChange((v) => pistes.forEach((a) => (a.muted = v)));
+    return () => {
+      window.clearTimeout(id);
+      muet();
+      pistes.forEach((a) => a.pause());
+    };
+  }, [cle, ensemble, vitesse]);
+  return null;
+}

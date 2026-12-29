@@ -21,6 +21,11 @@ const FAUX: MediasWeb = {
   image: async () => ({ id: ID, video: true, source: 'KLIPY' }),
   gif: async () => null,
   son: async (t) => ({ id: ID, source: 'Freesound', solution: t.solution }),
+  filmConnu: async () => null,
+  vedettes: async () => [],
+  voix: async () => null,
+  bruit: async () => ID,
+  bruitsConnus: () => [],
   film: async () => ({ titre: 'Les Limaces attaquent', annee: '1985', resume: 'Le vrai résumé du film.', image: null }),
 };
 afterEach(() => setMediasWeb(null));

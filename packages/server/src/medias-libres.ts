@@ -11,7 +11,7 @@ interface Libre {
 }
 export interface SonLibre extends Libre {
   solution: string;
-  /** Image de Bruits de bouche dont c’est le vrai son. */
+  /** Nom du son dans les jeux (voir packages/games/src/web/sons.ts). */
   bruit?: string;
 }
 
@@ -41,19 +41,19 @@ Barnum & Bailey clowns and geese2.jpg | Strobridge, domaine public
 `).map(([fichier, credit]) => ({ fichier: fichier!, credit: credit! }));
 
 export const SONS_LIBRES: readonly SonLibre[] = lire(`
-Blue British Shorthair cat snoring 01.ogg | Czeva, CC BY-SA 4.0 | un chat qui ronfle
+Blue British Shorthair cat snoring 01.ogg | Czeva, CC BY-SA 4.0 | un chat qui ronfle | Un ronfleur
 Toilet-flush.ogg | DrTrumpet, CC BY-SA 4.0 | une chasse d’eau | Une chasse d’eau
-Bear growl.ogg | Shizhao, CC BY 3.0 | un ours de mauvaise humeur
-Slime wet smacking.ogg | stephan, domaine public | du slime qu’on malaxe
+Bear growl.ogg | Shizhao, CC BY 3.0 | un ours de mauvaise humeur | Un ours
+Slime wet smacking.ogg | stephan, domaine public | du slime qu’on malaxe | Du slime qu’on malaxe
 Flatulence.wav | JohnSumisu, CC BY-SA 3.0 | exactement ce que vous pensez | Un pet
 Chainsaw 10.ogg | ezwa, domaine public | une tronçonneuse | Une tronçonneuse
 Dial up connection (short).oga | PDSounds, CC0 | un vieux modem | Un vieux modem
-Man grunts like pig.ogg | stilgar, domaine public | un homme qui imite le cochon
-Rubber Duck Squeaker.ogg | Dragonhawk12, CC BY-SA 4.0 | un canard en plastique
-Rubber squeaking.ogg | stephan, domaine public | du caoutchouc qu’on frotte
+Man grunts like pig.ogg | stilgar, domaine public | un homme qui imite le cochon | Un cochon
+Rubber Duck Squeaker.ogg | Dragonhawk12, CC BY-SA 4.0 | un canard en plastique | Un canard en plastique
+Rubber squeaking.ogg | stephan, domaine public | du caoutchouc qu’on frotte | Du caoutchouc qu’on frotte
 Cat hissing - Zabuhailo.wav | Zabuhailo, CC0 | un chat furieux | Un chat en colère
-157763 felix-blume a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav | Félix Blume, CC0 | un âne du sud de la France
-Evil laugh.ogg | freesound, CC0 | un rire diabolique
+157763 felix-blume a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav | Félix Blume, CC0 | un âne du sud de la France | Un âne
+Evil laugh.ogg | freesound, CC0 | un rire diabolique | Un rire diabolique
 Double sneeze (man).ogg | Nikolay Komarov, CC BY-SA 4.0 | un double éternuement | Un éternuement
 Dacelo novaeguineae ANWC X00520.opus | V. Powys, CC BY 3.0 | un kookaburra, un oiseau australien
 Sheep bleating.ogg | earthcalling, domaine public | un mouton | Un mouton

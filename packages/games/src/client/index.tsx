@@ -258,6 +258,38 @@ export const clientViews: Record<string, GameClientViews> = {
     ]);
     return { Settings: NimporteQuoiSettingsForm, Host: NimporteQuoiHost, Player: NimporteQuoiPlayer };
   }),
+  'sons-impossibles': lazyViews(async () => {
+    const [{ SonsImpossiblesHost }, { SonsImpossiblesPlayer }, { SonsImpossiblesSettingsForm }] = await Promise.all([
+      import('../sons-impossibles/client/HostScreen.js'),
+      import('../sons-impossibles/client/PlayerScreen.js'),
+      import('../sons-impossibles/client/Settings.js'),
+    ]);
+    return { Settings: SonsImpossiblesSettingsForm, Host: SonsImpossiblesHost, Player: SonsImpossiblesPlayer };
+  }),
+  'cinema-interactif': lazyViews(async () => {
+    const [{ CinemaInteractifHost }, { CinemaInteractifPlayer }, { CinemaInteractifSettingsForm }] = await Promise.all([
+      import('../cinema-interactif/client/HostScreen.js'),
+      import('../cinema-interactif/client/PlayerScreen.js'),
+      import('../cinema-interactif/client/Settings.js'),
+    ]);
+    return { Settings: CinemaInteractifSettingsForm, Host: CinemaInteractifHost, Player: CinemaInteractifPlayer };
+  }),
+  'realisateur-fou': lazyViews(async () => {
+    const [{ RealisateurFouHost }, { RealisateurFouPlayer }, { RealisateurFouSettingsForm }] = await Promise.all([
+      import('../realisateur-fou/client/HostScreen.js'),
+      import('../realisateur-fou/client/PlayerScreen.js'),
+      import('../realisateur-fou/client/Settings.js'),
+    ]);
+    return { Settings: RealisateurFouSettingsForm, Host: RealisateurFouHost, Player: RealisateurFouPlayer };
+  }),
+  outils: lazyViews(async () => {
+    const [{ OutilsHost }, { OutilsPlayer }, { OutilsSettingsForm }] = await Promise.all([
+      import('../outils/client/HostScreen.js'),
+      import('../outils/client/PlayerScreen.js'),
+      import('../outils/client/Settings.js'),
+    ]);
+    return { Settings: OutilsSettingsForm, Host: OutilsHost, Player: OutilsPlayer };
+  }),
   'vo-massacree': lazyViews(async () => {
     const [{ VoMassacreeHost }, { VoMassacreePlayer }, { VoMassacreeSettingsForm }] = await Promise.all([
       import('../vo-massacree/client/HostScreen.js'),

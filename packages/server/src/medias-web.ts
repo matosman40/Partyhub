@@ -1,7 +1,14 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { VRAIS_BRUITS, type FilmWeb, type ImageWeb, type MediasWeb, type SonWeb } from '@partyhub/games';
+import {
+  TOUS_LES_BRUITS,
+  type FilmWeb,
+  type ImageWeb,
+  type MediasWeb,
+  type SonWeb,
+  type VedetteWeb,
+} from '@partyhub/games';
 import { adresseImage, adresseSon, IMAGES_LIBRES, SONS_LIBRES } from './medias-libres.js';
 
 /**
@@ -42,7 +49,9 @@ export interface MediasServeur extends MediasWeb {
 const AGENT = 'PartyHub/1.0 (https://github.com/matosman40/Partyhub)';
 const DELAI_MS = 9000;
 const MAX_OCTETS = 9 * 1024 * 1024;
-const MAX_CONNUS = 400;
+const MAX_CONNUS = 600;
+/** Voix neuves par jour, en caractères : environ un dixième de l’offre gratuite du mois. Le reste est déjà gardé. */
+const CARACTERES_PAR_JOUR = 5000;
 const MAX_EN_MEMOIRE = 40;
 /** Voix « George », donnée en exemple par ElevenLabs : sert si la clé n’a pas le droit de lister les voix. */
 const VOIX_SECOURS = 'JBFqnCBsd6RMkjVDRZzb';
@@ -126,6 +135,7 @@ export function createMediasWeb(opts: {
   };
 
   async function telecharger(url: string): Promise<FichierWeb | null> {
+    if (url.startsWith('voix:')) return direTexte(url.slice(5));
     const res = await appeler(url);
     const type = (res.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
     if (!res.ok || !TYPES.test(type) || Number(res.headers.get('content-length') ?? 0) > MAX_OCTETS) return null;
@@ -220,6 +230,21 @@ export function createMediasWeb(opts: {
     return (garder ? liste : json)(url, long ? { headers: { Authorization: `Bearer ${c}` } } : undefined);
   };
 
+  function lireFilm(f: Record<string, unknown>, resumeMin: number): FilmWeb | null {
+    const [titre, resume, image, date] = [f.title, f.overview, f.backdrop_path, f.release_date];
+    if (typeof titre !== 'string' || typeof resume !== 'string') return null;
+    if (resume.length < resumeMin || (resumeMin > 0 && resume.length > 420)) return null;
+    return {
+      titre,
+      resume,
+      annee: typeof date === 'string' ? date.slice(0, 4) : '',
+      image:
+        typeof image === 'string' && /^\/[\w-]+\.jpg$/.test(image)
+          ? retenir(`https://image.tmdb.org/t/p/w1280${image}`)
+          : null,
+    };
+  }
+
   async function choisirVoix(): Promise<string> {
     try {
       const data = (await json('https://api.elevenlabs.io/v1/voices', {
@@ -250,6 +275,32 @@ export function createMediasWeb(opts: {
     mkdirSync(path.dirname(fichier), { recursive: true });
     writeFileSync(fichier, data);
     return { type: 'audio/mpeg', data };
+  }
+
+  let budget = { jour: '', reste: CARACTERES_PAR_JOUR };
+  const cheminVoix = (texte: string) =>
+    path.join(opts.dossier, `${createHash('sha256').update(texte).digest('hex').slice(0, 24)}.mp3`);
+  async function direTexte(texte: string): Promise<FichierWeb | null> {
+    const fichier = cheminVoix(texte);
+    if (existsSync(fichier)) return { type: 'audio/mpeg', data: readFileSync(fichier) };
+    if (!cle('elevenlabs')) return null;
+    let attente = voix.get(fichier);
+    if (!attente) {
+      attente = prononcer(texte, fichier)
+        .catch(() => null)
+        .finally(() => voix.delete(fichier));
+      voix.set(fichier, attente);
+    }
+    return attente;
+  }
+
+  async function bruit(nom: string): Promise<string | null> {
+    const query = Object.hasOwn(TOUS_LES_BRUITS, nom) ? TOUS_LES_BRUITS[nom]! : null;
+    if (!query) return null;
+    const trouve = cle('freesound') ? await sonFreesound(query).then(pret, () => null) : null;
+    if (trouve) return trouve.id;
+    const libre = SONS_LIBRES.find((x) => x.bruit === nom);
+    return (libre && (await pret({ id: retenir(adresseSon(libre.fichier)) }))?.id) ?? null;
   }
 
   const essais: Record<ServiceWeb, () => Promise<string>> = {
@@ -292,12 +343,68 @@ export function createMediasWeb(opts: {
       const bruit = cle('freesound') ? await sonFreesound(query).then(pret, () => null) : null;
       return bruit ? { ...bruit, solution } : sonLibre();
     },
+    bruit,
+    bruitsConnus: () =>
+      cle('freesound') ? Object.keys(TOUS_LES_BRUITS) : SONS_LIBRES.flatMap((x) => (x.bruit ? [x.bruit] : [])),
     async vraiBruit(nom) {
-      const query = Object.hasOwn(VRAIS_BRUITS, nom) ? VRAIS_BRUITS[nom]! : null;
-      if (!query) return null;
-      const bruit = cle('freesound') ? await sonFreesound(query).then(pret, () => null) : null;
-      const libre = SONS_LIBRES.find((x) => x.bruit === nom);
-      return contenu(bruit?.id ?? (libre ? retenir(adresseSon(libre.fichier)) : ''));
+      return contenu((await bruit(nom)) ?? '');
+    },
+    async voix(texte) {
+      const propre = texte.replace(/\s+/g, ' ').trim().slice(0, 600);
+      if (!propre || !(cle('elevenlabs') || existsSync(cheminVoix(propre)))) return null;
+      const neuf = !existsSync(cheminVoix(propre));
+      const jour = new Date().toDateString();
+      if (budget.jour !== jour) budget = { jour, reste: CARACTERES_PAR_JOUR };
+      if (neuf && propre.length > budget.reste) return null;
+      if (neuf) budget.reste -= propre.length;
+      if (!(await direTexte(propre))) return null;
+      return retenir(`voix:${propre}`);
+    },
+    async filmConnu(): Promise<FilmWeb | null> {
+      if (!cle('tmdb')) return null;
+      try {
+        const data = (await tmdb('/discover/movie', {
+          language: 'fr-FR',
+          include_adult: 'false',
+          sort_by: 'vote_count.desc',
+          page: String(1 + Math.floor(random() * 6)),
+        })) as { results?: Array<Record<string, unknown>> };
+        const films = (data.results ?? []).flatMap((f) => lireFilm(f, 0) ?? []);
+        return pioche(films, random) ?? null;
+      } catch {
+        return null;
+      }
+    },
+    async vedettes(combien) {
+      if (!cle('tmdb')) return [];
+      const pages = await Promise.allSettled(
+        [1, 2, 3, 4].map((page) => tmdb('/person/popular', { language: 'fr-FR', page: String(page) })),
+      );
+      const gens = pages.flatMap((p) =>
+        p.status === 'fulfilled' ? ((p.value as { results?: Array<Record<string, unknown>> }).results ?? []) : [],
+      );
+      const toutes = gens.flatMap((g): VedetteWeb[] => {
+        const films = (Array.isArray(g.known_for) ? (g.known_for as Array<Record<string, unknown>>) : [])
+          // Un nom inconnu en France ferait une manche ennuyeuse : on garde ceux dont les films ont vraiment été vus.
+          .filter((f) => typeof f.vote_count === 'number' && f.vote_count > 3000)
+          .map((f) => (typeof f.title === 'string' ? f.title : f.name))
+          .filter((t): t is string => typeof t === 'string');
+        if (g.adult === true || typeof g.name !== 'string' || films.length < 2) return [];
+        const photo =
+          typeof g.profile_path === 'string' && /^\/[\w-]+\.jpg$/.test(g.profile_path) ? g.profile_path : null;
+        return [
+          {
+            nom: g.name,
+            films,
+            femme: g.gender === 1,
+            photo: photo && retenir(`https://image.tmdb.org/t/p/w342${photo}`),
+          },
+        ];
+      });
+      const sorties: VedetteWeb[] = [];
+      while (sorties.length < combien && toutes.length > 0)
+        sorties.push(toutes.splice(Math.floor(random() * toutes.length), 1)[0]!);
+      return sorties;
     },
     async film(): Promise<FilmWeb | null> {
       if (!cle('tmdb')) return null;
@@ -311,41 +418,13 @@ export function createMediasWeb(opts: {
           'vote_count.gte': '25',
           page: String(1 + Math.floor(random() * 12)),
         })) as { results?: Array<Record<string, unknown>> };
-        const films = (data.results ?? []).flatMap((f): FilmWeb[] => {
-          const [titre, resume, image, date] = [f.title, f.overview, f.backdrop_path, f.release_date];
-          if (typeof titre !== 'string' || typeof resume !== 'string' || resume.length < 70 || resume.length > 420)
-            return [];
-          return [
-            {
-              titre,
-              resume,
-              annee: typeof date === 'string' ? date.slice(0, 4) : '',
-              image:
-                typeof image === 'string' && /^\/[\w-]+\.jpg$/.test(image)
-                  ? retenir(`https://image.tmdb.org/t/p/w1280${image}`)
-                  : null,
-            },
-          ];
-        });
+        const films = (data.results ?? []).flatMap((f) => lireFilm(f, 70) ?? []);
         return pioche(films, random) ?? null;
       } catch {
         return null;
       }
     },
-    async dire(texte) {
-      const nom = createHash('sha256').update(texte).digest('hex').slice(0, 24);
-      const fichier = path.join(opts.dossier, `${nom}.mp3`);
-      if (existsSync(fichier)) return { type: 'audio/mpeg', data: readFileSync(fichier) };
-      if (!cle('elevenlabs')) return null;
-      let attente = voix.get(nom);
-      if (!attente) {
-        attente = prononcer(texte, fichier)
-          .catch(() => null)
-          .finally(() => voix.delete(nom));
-        voix.set(nom, attente);
-      }
-      return attente;
-    },
+    dire: direTexte,
     async tester(service) {
       if (!cle(service)) return { ok: false, message: 'Aucune clé enregistrée.' };
       try {
