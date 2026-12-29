@@ -156,6 +156,9 @@ def main() -> None:
     key("BACK", wait=2)
     native_text("Quitter l’écran de la salle", 15)
     shot("retour")
+    # La lecture de l'écran (uiautomator) pose un repère d'accessibilité : fermer la fenêtre avant qu'il soit retiré
+    # fait planter Android lui-même (ViewRootImpl.setAccessibilityFocus), sans rapport avec l'application.
+    time.sleep(3)
     key("BACK", wait=1)
 
     # Relance : le serveur est retenu, la page revient sans question.
