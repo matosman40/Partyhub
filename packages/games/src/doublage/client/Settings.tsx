@@ -11,20 +11,27 @@ const VOIX: Array<{ value: string | number; label: string }> = [
   { value: 1, label: 'Solo' },
   { value: 2, label: 'Duo' },
   { value: 3, label: 'Trio' },
-  { value: 4, label: 'Quatuor' },
 ];
 
 export const TYPES_DE_VIDEO = [
   { value: 'tout', label: 'Un peu de tout' },
-  { value: 'film', label: '🎬 Film' },
-  { value: 'animation', label: '🐭 Animation' },
-  { value: 'tv', label: '📺 Télé' },
+  { value: 'film', label: '🎬 Vieux film' },
+  { value: 'animation', label: '🐭 Dessin animé' },
+  { value: 'tv', label: '📺 Pub et télé' },
 ];
 
 export function DoublageSettingsForm({ settings, disabled, onChange }: SettingsProps) {
   const regle = (cle: string) => (value: number | boolean | string) => onChange({ ...settings, [cle]: value });
   return (
     <div className="settings dt-settings">
+      <ReglageBoutons
+        id="db-realisateur"
+        label="Un joueur choisit l’extrait"
+        value={settings.realisateur}
+        options={OUI_NON}
+        disabled={disabled}
+        onChange={regle('realisateur')}
+      />
       <ReglageBoutons<string | number>
         id="db-voix"
         label="Voix par scène"

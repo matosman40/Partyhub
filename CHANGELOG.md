@@ -4,6 +4,19 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.49.0] - 2026-12-30
+
+### Ajouté
+
+- Nouveau jeu, La phrase qui tue : la TV commence une phrase, chacun la finit, les réponses passent sans nom et l’on vote. Faire l’unanimité, c’est le coup fatal.
+- Nouveau jeu, Le bluff collectif : une question improbable, chacun invente une réponse crédible, et il faut retrouver la vraie.
+- Doublage sauvage : un joueur, le réalisateur, choisit dans deux listes l’extrait (vieux film, dessin animé, pub et télé) et le type de scène : journal télévisé, émission, publicité, interview, film porno en parodie, défaite sportive, téléachat, interrogatoire, rupture, enterrement, médecin, débat politique, téléréalité, cuisine, horreur, ou une surprise. Chacun son tour.
+- Doublage sauvage : seule la première réplique est écrite, les comédiens inventent le reste. Le bouton « Souffler » dépanne.
+
+### Modifié
+
+- Doublage sauvage : extraits de douze secondes au plus, avec une ou deux répliques par personne. 135 extraits au lieu de 72.
+
 ## [0.48.0] - 2026-12-29
 
 ### Ajouté

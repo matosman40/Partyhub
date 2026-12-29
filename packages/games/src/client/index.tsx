@@ -250,6 +250,22 @@ export const clientViews: Record<string, GameClientViews> = {
     ]);
     return { Settings: SousTitresSettingsForm, Host: SousTitresHost, Player: SousTitresPlayer };
   }),
+  'phrase-qui-tue': lazyViews(async () => {
+    const [{ PhraseHost }, { PhrasePlayer }, { PhraseSettingsForm }] = await Promise.all([
+      import('../phrase-qui-tue/client/HostScreen.js'),
+      import('../phrase-qui-tue/client/PlayerScreen.js'),
+      import('../phrase-qui-tue/client/Settings.js'),
+    ]);
+    return { Settings: PhraseSettingsForm, Host: PhraseHost, Player: PhrasePlayer };
+  }),
+  'bluff-collectif': lazyViews(async () => {
+    const [{ BluffHost }, { BluffPlayer }, { BluffSettingsForm }] = await Promise.all([
+      import('../bluff-collectif/client/HostScreen.js'),
+      import('../bluff-collectif/client/PlayerScreen.js'),
+      import('../bluff-collectif/client/Settings.js'),
+    ]);
+    return { Settings: BluffSettingsForm, Host: BluffHost, Player: BluffPlayer };
+  }),
   'nimporte-quoi': lazyViews(async () => {
     const [{ NimporteQuoiHost }, { NimporteQuoiPlayer }, { NimporteQuoiSettingsForm }] = await Promise.all([
       import('../nimporte-quoi/client/HostScreen.js'),

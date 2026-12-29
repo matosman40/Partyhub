@@ -1288,6 +1288,11 @@ const SCENES: Record<string, Scene> = {
   'grand-doublage': cimetiere(580, []),
   'qui-suis-je-cinema': cimetiere(880, []),
   'enquete-impossible': cimetiere(1080, []),
+  'phrase-qui-tue': cimetiere(1020, [
+    [180, 1],
+    [1320, 0.9],
+  ]),
+  'bluff-collectif': cimetiere(480, []),
   'nimporte-quoi': cimetiere(640, []),
   'telephone-dessine': cimetiere(300, []),
   'dessinateur-bourre': cimetiere(450, []),

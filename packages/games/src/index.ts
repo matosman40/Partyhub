@@ -47,6 +47,8 @@ import { grandDoublage } from './grand-doublage/module.js';
 import { quiSuisJeCinema } from './qui-suis-je-cinema/module.js';
 import { enqueteImpossible } from './enquete-impossible/module.js';
 import { nimporteQuoi } from './nimporte-quoi/module.js';
+import { phraseQuiTue } from './phrase-qui-tue/module.js';
+import { bluffCollectif } from './bluff-collectif/module.js';
 import { telephoneDessine } from './telephone-dessine/module.js';
 import { dessinateurBourre } from './dessinateur-bourre/module.js';
 import { bruitages } from './bruitages/module.js';
@@ -74,6 +76,8 @@ export const gameRegistry: GameModule[] = [
   fauxSousTitres,
   voMassacree,
   nimporteQuoi,
+  phraseQuiTue,
+  bluffCollectif,
   enqueteImpossible,
   quiSuisJeCinema,
   grandDoublage,
@@ -151,6 +155,8 @@ export { grandDoublage } from './grand-doublage/module.js';
 export { quiSuisJeCinema } from './qui-suis-je-cinema/module.js';
 export { enqueteImpossible } from './enquete-impossible/module.js';
 export { nimporteQuoi } from './nimporte-quoi/module.js';
+export { phraseQuiTue } from './phrase-qui-tue/module.js';
+export { bluffCollectif } from './bluff-collectif/module.js';
 export { adresseMedia, setMediasWeb } from './web/medias.js';
 export type { FilmWeb, ImageWeb, MediasWeb, SonWeb, VedetteWeb } from './web/medias.js';
 export { ANNONCES, VRAIS_BRUITS, type MomentAnnonce } from './web/annonces.js';
