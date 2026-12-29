@@ -4,6 +4,7 @@ import {
   loadSoundSettings,
   profileMusicFactor,
   musicFile,
+  useActiveMusicDoux,
   useActiveMusicFile,
   useActiveMusicSlot,
   useMuted,
@@ -25,7 +26,8 @@ export function MusicPlayer() {
   const file = useActiveMusicFile();
   const url = slot && sounds ? musicFile(slot, sounds.music[slot], file) : null;
   // Pendant la partie, la musique passe derrière les voix.
-  const duck = slot === 'partie' ? 0.55 : 1;
+  const doux = useActiveMusicDoux();
+  const duck = slot === 'partie' ? (doux ? 0.25 : 0.55) : 1;
   const volume = slot && sounds ? (sounds.musicVolume[slot] / 100) * profileMusicFactor() * duck : 0.5;
 
   useEffect(() => {

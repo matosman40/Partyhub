@@ -224,10 +224,11 @@ export interface LobbyView {
 
 /**
  * Micro en direct : le téléphone et la TV se mettent d’accord par ces messages, puis la voix va de l’un à l’autre sans
- * passer par le serveur. `pret` : le micro est ouvert ; `appel` : la TV demande qui a un micro ouvert.
+ * passer par le serveur. `pret` : le micro est ouvert ; `appel` : la TV demande qui a un micro ouvert ;
+ * `relais` : elle n’entend rien par la ligne directe, le téléphone doit passer par le serveur.
  */
 export interface MicroSignal {
-  type: 'pret' | 'appel' | 'offre' | 'reponse' | 'chemin' | 'fin';
+  type: 'pret' | 'appel' | 'offre' | 'reponse' | 'chemin' | 'fin' | 'relais';
   /** Description ou chemin réseau, tels que le navigateur les donne. */
   corps?: string;
 }
@@ -398,6 +399,8 @@ export interface ClientToServerEvents {
   'player:voice': (p: { id: string }, ack: Ack) => void;
   /** Micro en direct. Sans `vers`, tous les écrans principaux ; sinon celui qui a écrit. */
   'player:micro': (p: { vers?: string; signal: MicroSignal }) => void;
+  /** Voix en direct par le serveur : son 16 bits, `hz` échantillons par seconde. Sans accusé, jamais gardée. */
+  'player:son': (p: { son: ArrayBuffer; hz: number }) => void;
   /** Selfie du joueur, montré à la place de son avatar le temps de la salle ; null le retire. */
   'player:selfie': (p: { image: string | null }, ack: Ack) => void;
   /** Capteurs du téléphone : pas d’accusé, relayé seulement aux écrans pendant une partie. */
@@ -425,5 +428,7 @@ export interface ServerToClientEvents {
   'room:voice': (e: VoiceEvent) => void;
   /** Micro en direct. `de` : le joueur (reçu par la TV), ou l’écran (reçu par le téléphone). */
   'room:micro': (e: { de: string; signal: MicroSignal }) => void;
+  /** Voix d’un joueur, reçue par les écrans principaux seulement. */
+  'room:son': (e: { de: string; son: ArrayBuffer; hz: number }) => void;
   'room:sensor': (e: SensorEvent) => void;
 }

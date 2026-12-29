@@ -84,8 +84,13 @@ export function ObserverPage() {
 
   // Un invité à distance n’entend pas la TV : son écran joue la musique et les bruitages.
   const seul = estADistance();
-  const music = musicForRoom(view?.lobby.status, view?.lobby.game.id, view?.lobby.game.category);
-  useMusicSlot(seul && view && !view.lobby.paused ? music.slot : null, music.file);
+  const music = musicForRoom(
+    view?.lobby.status,
+    view?.lobby.game.id,
+    view?.lobby.game.category,
+    phaseOf(view?.game?.public),
+  );
+  useMusicSlot(seul && view && !view.lobby.paused ? music.slot : null, music.file, music.doux);
   useGameCues(seul ? (view?.lobby.status ?? null) : null, seul ? phaseOf(view?.game?.public) : null);
 
   if (closed) {

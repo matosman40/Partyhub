@@ -3829,3 +3829,29 @@ html.is-tv .stage .lobby-heads.is-large:has(> :nth-child(4)) .lobby-head-face {
   flex: none;
   min-width: 0;
 }
+
+/* Effets de voix : une seule ligne qui défile, pour garder les paroles à l’écran. */
+.karaoke-effets {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.2rem 0 0.5rem;
+  overflow-x: auto;
+}
+
+.karaoke-effets button {
+  flex: none;
+  min-height: 48px;
+  padding: 0.4rem 0.9rem;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
+}
+
+.karaoke-effets button[aria-pressed='true'] {
+  border-color: #ffd23f;
+  background: #ffd23f;
+  color: #14122e;
+}

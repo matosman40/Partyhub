@@ -27,6 +27,15 @@ describe('Musique de la salle', () => {
     expect(musicForRoom('in_game', 'karaoke', 'quiz').slot).toBeNull();
     expect(musicForRoom('in_game', 'pkg-cartes', 'cartes').slot).toBeNull();
   });
+  it('met un fond discret quand on écrit ou vote, et se tait quand une voix ou une vidéo joue', () => {
+    expect(musicForRoom('in_game', 'nimporte-quoi', 'quiz', 'ecriture')).toMatchObject({ slot: 'partie', doux: true });
+    expect(musicForRoom('in_game', 'nimporte-quoi', 'quiz', 'montre').slot).toBeNull();
+    expect(musicForRoom('in_game', 'karaoke', 'quiz', 'pick').slot).toBe('partie');
+    for (const phase of ['load', 'repete', 'sing', 'replay'])
+      expect(musicForRoom('in_game', 'karaoke', 'quiz', phase).slot, phase).toBeNull();
+    for (const phase of ['studio', 'ecoute'])
+      expect(musicForRoom('in_game', 'bruitages', 'quiz', phase).slot).toBeNull();
+  });
   it('laisse toujours passer le choix de l’administrateur', () => {
     expect(musicFile('partie', MUSIC_DEFAULTS.partie, '/sons/x.mp3')).toBe('/sons/x.mp3');
     expect(musicFile('partie', '/api/assets/1', '/sons/x.mp3')).toBe('/api/assets/1');

@@ -136,10 +136,11 @@ export function TvPage() {
   }, [code, hostToken]);
 
   // Musique de la salle : salon, partie (selon le jeu), résultats. En pause, tout se tait.
-  const music = musicForRoom(view?.lobby.status, view?.lobby.game.id, view?.lobby.game.category);
+  const phase = phaseOf(view?.game?.public);
+  const music = musicForRoom(view?.lobby.status, view?.lobby.game.id, view?.lobby.game.category, phase);
   // Pendant qu’un cri est rejoué, la musique se tait aussi.
-  const listening = phaseOf(view?.game?.public) === 'ecoute';
-  useMusicSlot(view?.lobby.paused || listening ? null : music.slot, music.file);
+  const listening = phase === 'ecoute';
+  useMusicSlot(view?.lobby.paused || listening ? null : music.slot, music.file, music.doux);
   // Sons du jeu importé (paquet) : bruitages et musique de partie pendant la partie.
   usePackageSounds(view?.lobby.game.id ?? null, view?.lobby.status === 'in_game');
   // Bruitages de partie (début, bilan, fin) : tous les jeux qui annoncent leur étape en profitent.

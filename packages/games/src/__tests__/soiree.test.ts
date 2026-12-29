@@ -206,6 +206,14 @@ describe('Karaoké', () => {
       t = must(agir(t, singer, 'decaler', b, { ms: -500 }));
       expect(t.decalage).toBe(50_000 - 35_000 + REFLEXE_MS - 500);
     });
+    it('chacun choisit l’effet de sa voix, même pendant la chanson', () => {
+      const { b, s, singer, autres } = chante(240);
+      let t = must(agir(s, singer, 'effet', b, { effet: 'demon' }));
+      t = must(agir(t, autres[0]!, 'effet', b, { effet: 'helium' }));
+      expect(karaoke.getHostState(t)).toMatchObject({ effets: { [singer.id]: 'demon', [autres[0]!.id]: 'helium' } });
+      expect(karaoke.getPlayerState(t, singer.id)).toMatchObject({ effet: 'demon' });
+      expect(agir(t, singer, 'effet', b, { effet: 'pirate' }).ok).toBe(false);
+    });
     it('essaie d’office une autre version quand YouTube refuse la vidéo', () => {
       const o = open({});
       const hit = (videoId: string, source: 'youtube' | 'dailymotion' = 'youtube') => ({ ...youtube, source, videoId });

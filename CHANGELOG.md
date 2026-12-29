@@ -4,12 +4,19 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
-## [0.47.1] - 2026-12-29
+## [0.48.0] - 2026-12-29
+
+### Ajouté
+
+- Karaoké : effets de voix en direct, chacun le sien, à changer même pendant la chanson : grave, aiguë, hélium, démon, robot, mégaphone, cathédrale, chœur et trois grammes.
+- Fond sonore discret pendant l’écriture, les choix et les votes, dans N’importe quoi, Qui suis-je ? Version cinéma, Le réalisateur fou, Bruitages, les jeux de doublage et le karaoké. Il se tait dès qu’une voix ou une vidéo joue.
+- Karaoké : niveau de la voix automatique. Un micro faible est amplifié pour passer par-dessus la musique.
 
 ### Corrigé
 
 - Salon : le QR code s’affiche dès que l’accès Cloudflare est ouvert, avec l’adresse temporaire. L’adresse fixe prend sa place toute seule quand elle est connue de tous les serveurs de Cloudflare (un téléphone pouvait tomber sur « La fête n’est pas ouverte »), et elle est relancée au lieu d’être abandonnée pour la soirée.
 - Cloudflare en panne : la raison s’affiche avec le code de la maison, au lieu d’une attente sans fin, et les reprises s’espacent.
+- Karaoké, voix absente de la TV : quand le téléphone et la TV ne se joignent pas directement, ou que la TV ne reçoit que du silence, la voix passe d’office par le serveur. Le bouton muet de la TV ne coupe plus les chanteurs.
 - Accès Cloudflare perdu après une coupure : PartyHub vérifie chaque minute, de l’extérieur, que l’adresse mène bien au serveur, et la rouvre toute seule. L’administration affiche le vrai résultat au lieu de « répond ».
 - « Garder l’adresse ouverte en permanence » est visible dès le haut de la page « Invités à distance », sans mot de passe à choisir.
 
