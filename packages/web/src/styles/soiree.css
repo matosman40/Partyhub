@@ -148,6 +148,53 @@
   opacity: 0.75;
 }
 
+/* Sous la vidéo, jamais dessus : beaucoup de vidéos de karaoké montrent déjà leurs paroles en bas de l’image. */
+.karaoke-host .karaoke-paroles.is-grandes {
+  width: min(100%, 150vh);
+  padding: 0.35em 0.8em;
+  border-radius: 18px;
+  background: rgba(8, 6, 24, 0.9);
+  font-size: clamp(1.6rem, 5.4vh, 3.6rem);
+}
+
+.karaoke-paroles .is-loin {
+  opacity: 0.45;
+}
+
+.karaoke-screen.a-paroles {
+  width: min(100%, 74vh);
+}
+
+/* Un fichier audio n’a pas d’image : les paroles prennent la place. */
+.karaoke-screen.is-son.a-paroles {
+  width: min(100%, 60vh);
+  height: 14vh;
+  aspect-ratio: auto;
+}
+
+.karaoke-host .is-son-seul ~ .karaoke-paroles.is-grandes {
+  padding-block: 0.8em;
+  font-size: clamp(2rem, 8vh, 5rem);
+}
+
+.karaoke-calage {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.karaoke-caler {
+  width: 100%;
+  text-align: center;
+}
+
+.karaoke-caler summary {
+  min-height: 44px;
+  padding: 0.6rem;
+  cursor: pointer;
+}
+
 .karaoke-screen .karaoke-paroles {
   position: absolute;
   z-index: 2;

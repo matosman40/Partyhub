@@ -3,6 +3,8 @@
 export interface DailymotionState {
   playerIsPlaybackAllowed?: boolean;
   playerPlaybackPermissionReason?: string;
+  /** Position dans la vidéo, en secondes. */
+  videoTime?: number;
 }
 
 export interface DailymotionPlayer {

@@ -8,7 +8,7 @@ import { CurseursVolumes } from './Volumes.js';
 import { recordVoice, type VoiceRecording } from '../../client/voice.js';
 import { RAYONS, type Titre } from '../chansons.js';
 import { aToucher, type KaraokeLigne } from '../paroles.js';
-import { Paroles } from './Paroles.js';
+import { Paroles, usePosition } from './Paroles.js';
 import { parseSongLink, type KaraokeGenre, type KaraokeSource } from '../source.js';
 
 interface Hit {
@@ -23,7 +23,7 @@ const SOURCE_LABELS: Record<KaraokeSource, string> = {
   extrait: 'Extrait de 30 s',
   dailymotion: 'Dailymotion',
   youtube: 'YouTube',
-  fichier: 'Vos vidéos',
+  fichier: 'Vos chansons',
 };
 
 const GENRES: Record<KaraokeGenre, string> = {
@@ -58,6 +58,7 @@ function formatTime(total: number): string {
 /** Téléphone : chercher ou coller une vidéo et chanter le passage, puis noter les autres. */
 export function KaraokePlayer({ publicState: pub, playerState: me, send, now }: PlayerViewProps) {
   const remaining = useRemaining(pub?.endsAt, now);
+  const position = usePosition(pub?.origine, now);
   const [query, setQuery] = useState('');
   const [rayon, setRayon] = useState<string>(RAYONS[0]!.id);
   const [rayonsOuverts, setRayonsOuverts] = useState(false);
@@ -309,7 +310,7 @@ export function KaraokePlayer({ publicState: pub, playerState: me, send, now }: 
     <section className="karaoke-play fade-in">
       <h2 className="karaoke-title">{pub.phase === 'sing' ? 'Chantez !' : 'Tenez-vous prêt'}</h2>
       <EtatDuMicro etat={micro.etat} erreur={micro.erreur} ouvrir={() => void micro.ouvrir()} />
-      {pub.phase === 'sing' && <LignesPhone me={me} ecoule={(pub.segmentSeconds ?? 0) * 1000 - remaining} />}
+      <LignesPhone me={me} ecoule={position} chante={pub.phase === 'sing'} send={send} />
       <CurseursVolumes volumes={pub.volumes} envoyer={(v) => void run('volumes', v, 'Volume refusé.')} />
       {me?.isSinger && pub.phase === 'sing' && (
         <button type="button" className="btn" disabled={busy} onClick={() => void run('terminer', {}, 'Refusé.')}>
@@ -463,8 +464,8 @@ export function KaraokePlayer({ publicState: pub, playerState: me, send, now }: 
 
         {!chosen && !hits && files.length > 0 && (
           <>
-            <h3 className="karaoke-title">Vos vidéos</h3>
-            <ul className="karaoke-hits" aria-label="Vos vidéos de karaoké">
+            <h3 className="karaoke-title">Vos chansons</h3>
+            <ul className="karaoke-hits" aria-label="Vos chansons de karaoké">
               {files.map((file) => (
                 <li key={file.videoId}>
                   <button
@@ -588,7 +589,7 @@ export function KaraokePlayer({ publicState: pub, playerState: me, send, now }: 
 
   const paroles = (me?.paroles ?? []) as KaraokeLigne[];
   const decalage = (me?.decalage ?? null) as number | null;
-  const ecoule = (pub.segmentSeconds ?? 0) * 1000 - remaining;
+  const ecoule = position;
 
   if (pub.phase === 'repete') {
     if (!me?.isSinger) {
@@ -790,8 +791,63 @@ function EtatDuMicro({ etat, erreur, ouvrir }: { etat: EtatMicro; erreur: string
   );
 }
 
-function LignesPhone({ me, ecoule }: { me: PlayerViewProps['playerState']; ecoule: number }) {
+/** Paroles sur le téléphone du chanteur : la phrase en cours, et de quoi les remettre d’accord avec la musique. */
+function LignesPhone({
+  me,
+  ecoule,
+  chante,
+  send,
+}: {
+  me: PlayerViewProps['playerState'];
+  ecoule: number;
+  chante: boolean;
+  send: PlayerViewProps['send'];
+}) {
   const lignes = (me?.paroles ?? []) as KaraokeLigne[];
-  if (lignes.length === 0 || me?.decalage === null || me?.decalage === undefined) return null;
-  return <Paroles lignes={lignes} decalage={me.decalage as number} ecoule={ecoule} />;
+  if (lignes.length === 0) {
+    return (
+      <p className="muted small" role="status">
+        {me?.parolesCherchees ? 'Paroles introuvables pour cette chanson.' : 'Recherche des paroles…'}
+      </p>
+    );
+  }
+  if (!chante) return <p className="notice">Paroles prêtes ✔</p>;
+  const decalage = me?.decalage as number | null | undefined;
+  return (
+    <>
+      {decalage !== null && decalage !== undefined && (
+        <Paroles lignes={lignes} decalage={decalage} ecoule={ecoule} grandes />
+      )}
+      <div className="karaoke-calage" role="group" aria-label="Avancer ou retarder les paroles">
+        <button type="button" className="btn" onClick={() => void send('decaler', { ms: -500 })}>
+          Trop en avance
+        </button>
+        <button type="button" className="btn" onClick={() => void send('decaler', { ms: 500 })}>
+          Trop en retard
+        </button>
+      </div>
+      <details className="karaoke-caler">
+        <summary>Paroles décalées ? Touchez la phrase que vous entendez</summary>
+        <ul className="karaoke-lignes" aria-label="Paroles">
+          {lignes.map((l, n) =>
+            l.texte ? (
+              <li key={n}>
+                <button type="button" onClick={() => void send('caler', { ligne: n })}>
+                  {l.texte}
+                </button>
+              </li>
+            ) : null,
+          )}
+        </ul>
+        {me?.autresParoles && (
+          <button type="button" className="btn" onClick={() => void send('autres-paroles', {})}>
+            Ce ne sont pas les bonnes paroles
+          </button>
+        )}
+      </details>
+      <button type="button" className="link-btn" onClick={() => void send('paroles-tv', { oui: !me?.parolesTv })}>
+        {me?.parolesTv ? 'Cacher les paroles sur la TV' : 'Montrer les paroles sur la TV'}
+      </button>
+    </>
+  );
 }

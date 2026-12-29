@@ -3,6 +3,7 @@ import { allowedIn, createDailymotion } from '../dailymotion.js';
 import { adresseExtrait, createExtraits, lireLrc, origine } from '../extraits.js';
 import { createKaraokeVideos } from '../karaoke-videos.js';
 import { createYoutube } from '../youtube.js';
+import { classer, createParolesWeb, nettoyerTitre, repartir } from '../paroles-web.js';
 
 const reply = (status: number, body: unknown = {}) =>
   vi.fn(async (_url: string) => new Response(JSON.stringify(body), { status }));
@@ -54,13 +55,15 @@ describe('Dailymotion', () => {
 describe('Vidéos du karaoké', () => {
   const library = () => [
     { id: 'a'.repeat(32), kind: 'video', name: 'Été indien.mp4' },
-    { id: 'b'.repeat(32), kind: 'audio', name: 'indien.mp3' },
+    { id: 'b'.repeat(32), kind: 'audio', name: 'Joe - Taxi.mp3' },
+    { id: 'c'.repeat(32), kind: 'image', name: 'indien.png' },
   ];
   const noKey = createYoutube(() => '', as(reply(200)));
-  it('propose les vidéos de la médiathèque, sans les autres fichiers', () => {
+  it('propose les chansons de la médiathèque, sans les images', () => {
     const videos = createKaraokeVideos(library, panne(), createDailymotion(as(reply(500))), noKey);
     expect(videos.files()).toEqual([
       { source: 'fichier', videoId: 'a'.repeat(32), title: 'Été indien', channel: 'Médiathèque' },
+      { source: 'fichier', videoId: 'b'.repeat(32), title: 'Joe - Taxi', channel: 'Médiathèque', genre: 'chanson' },
     ]);
   });
   it('met la médiathèque en premier, même sans internet', async () => {
@@ -75,6 +78,68 @@ describe('Vidéos du karaoké', () => {
     const offline = createKaraokeVideos(library, panne(), createDailymotion(as(reply(500))), noKey);
     expect(await offline.search('indien')).toMatchObject({ ok: true, value: [{ source: 'fichier' }] });
     expect(await offline.search('sardou')).toMatchObject({ ok: false });
+  });
+});
+
+describe('Paroles d’après le titre de la vidéo', () => {
+  const demande = {
+    source: 'youtube' as const,
+    videoId: 'N6KvA-_up_w',
+    title: 'KARAOKE MICHEL SARDOU - Les lacs du Connemara (HD)',
+    channel: 'KaRaoKe WoRLD',
+    durationSec: 350,
+    query: null,
+  };
+  const r = (trackName: string, artistName: string, duration: number, synchro: string | null, plainLyrics = '') => ({
+    trackName,
+    artistName,
+    duration,
+    syncedLyrics: synchro,
+    plainLyrics,
+  });
+  it('nettoie le titre', () => {
+    expect(nettoyerTitre(demande.title)).toBe('MICHEL SARDOU Les lacs du Connemara');
+    expect(nettoyerTitre('Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)')).toBe(
+      'Rick Astley Never Gonna Give You Up',
+    );
+    expect(nettoyerTitre('Karaoké')).toBe('Karaoké');
+  });
+  it('préfère le bon artiste, des paroles minutées et la bonne durée, et écarte les autres chansons', () => {
+    const versions = classer(
+      [
+        r('Autre chanson', 'Michel Sardou', 350, '[00:01.00]non'),
+        r('Les lacs du Connemara', 'Un inconnu', 350, '[00:02.00]reprise'),
+        r('Les Lacs Du Connemara', 'Michel Sardou', 250, '[00:03.00]courte'),
+        r('Les lacs du Connemara', 'Michel Sardou', 349, '[00:04.00]bonne'),
+        r('Les lacs du Connemara', 'Michel Sardou', 350, null, 'sans minutage'),
+      ],
+      demande,
+    );
+    expect(versions[0]![0]!.texte).toBe('bonne');
+    expect(versions.flat().some((l) => l.texte === 'non')).toBe(false);
+    expect(versions.length).toBe(4);
+  });
+  it('répartit des paroles sans minutage, dans l’ordre et dans la chanson', () => {
+    const lignes = repartir('un\n\ndeux plus long\ntrois', 200);
+    expect(lignes.map((l) => l.texte)).toEqual(['un', 'deux plus long', 'trois']);
+    expect(lignes[0]!.t).toBe(14_000);
+    expect(lignes.every((l, i) => i === 0 || l.t > lignes[i - 1]!.t) && lignes[2]!.t < 186_000).toBe(true);
+  });
+  it('essaie plusieurs recherches, retient la réponse, et dit quand le service est en panne', async () => {
+    const vus: string[] = [];
+    const fn = vi.fn(async (u: string) => {
+      const q = new URL(u).searchParams.get('q')!;
+      vus.push(q);
+      const trouve = q === 'Les lacs du Connemara';
+      return new Response(JSON.stringify(trouve ? [r(q, 'Michel Sardou', 350, '[00:04.00]la la')] : []));
+    });
+    const chercher = createParolesWeb(fn as unknown as typeof fetch);
+    expect((await chercher(demande))[0]).toEqual([{ t: 4000, texte: 'la la' }]);
+    expect(vus[0]).toBe('MICHEL SARDOU Les lacs du Connemara');
+    const n = vus.length;
+    await chercher(demande);
+    expect(vus.length).toBe(n);
+    await expect(createParolesWeb(as(reply(500)))(demande)).rejects.toThrow();
   });
 });
 

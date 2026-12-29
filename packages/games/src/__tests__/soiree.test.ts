@@ -165,6 +165,75 @@ describe('Karaoké', () => {
       expect(karaoke.getPublicState(t)).toMatchObject({ volumes: { voix: 90, musique: 40, echo: 25 } });
       expect(agir(t, singer, 'volumes', b, { voix: 900 }).ok).toBe(false);
     });
+    /** Réponse du serveur à la recherche des paroles. */
+    const avecParoles = (s: KaraokeState, b: { ctx: GameContext }, versions: object[][]) => {
+      const job = s.requests.find((r) => r.kind === 'karaoke-paroles')!;
+      return karaoke.completeJob!(s, job.id, { ok: true, value: { ok: true, value: versions } }, b.ctx);
+    };
+    const texte = [
+      { t: 31_000, texte: 'un' },
+      { t: 40_000, texte: 'deux' },
+      { t: 50_000, texte: 'trois' },
+    ];
+    it('cherche les paroles de toute vidéo, les montre sur la TV et les suit avec la position de l’image', () => {
+      const { b, s, singer } = chante(240);
+      expect(s.requests.at(-1)).toMatchObject({
+        kind: 'karaoke-paroles',
+        demande: { title: 'Titre', durationSec: 240 },
+      });
+      let t = avecParoles(s, b, [texte, [{ t: 0, texte: 'autre' }]]);
+      expect(karaoke.getHostState(t)).toMatchObject({ paroles: texte, decalage: 0 });
+      expect(karaoke.getPlayerState(t, singer.id)).toMatchObject({ paroles: texte, autresParoles: true });
+      const ici = (x: KaraokeState) => ligneA(x.paroles, x.decalage!, b.ctx.now() - x.origine!);
+      // La chanson part de sa trentième seconde.
+      t = b.run(t, 2000);
+      expect(ici(t)).toBe(0);
+      // La vidéo a attendu dix secondes : la TV le dit, les paroles attendent avec elle.
+      t = b.run(t, 10_000);
+      t = must(karaoke.handleHostAction!(t, 'video-position', { key: t.playback, ms: 32_000 }, b.ctx));
+      expect(ici(t)).toBe(0);
+      t = must(agir(t, singer, 'autres-paroles', b));
+      expect(t.paroles[0]!.texte).toBe('autre');
+      t = must(agir(t, singer, 'paroles-tv', b, { oui: false }));
+      expect(karaoke.getHostState(t)).toMatchObject({ paroles: [] });
+    });
+    it('recale les paroles d’un doigt pendant la chanson', () => {
+      const { b, s, singer, autres } = chante(240);
+      let t = b.run(avecParoles(s, b, [texte]), 5000);
+      expect(agir(t, autres[0]!, 'caler', b, { ligne: 2 }).ok).toBe(false);
+      t = must(agir(t, singer, 'caler', b, { ligne: 2 }));
+      expect(t.decalage).toBe(50_000 - 35_000 + REFLEXE_MS);
+      t = must(agir(t, singer, 'decaler', b, { ms: -500 }));
+      expect(t.decalage).toBe(50_000 - 35_000 + REFLEXE_MS - 500);
+    });
+    it('essaie d’office une autre version quand YouTube refuse la vidéo', () => {
+      const o = open({});
+      const hit = (videoId: string, source: 'youtube' | 'dailymotion' = 'youtube') => ({ ...youtube, source, videoId });
+      let s: KaraokeState = {
+        ...o.state,
+        trouves: [hit('AAAAAAAAAAA'), hit('BBBBBBBBBBB'), hit('x2p20ai', 'dailymotion')],
+      };
+      s = must(karaoke.handleAction(s, o.singer, 'sing', { ...hit('AAAAAAAAAAA'), startSec: 0 }, o.b.ctx));
+      const refus = () =>
+        (s = must(karaoke.handleHostAction!(s, 'video-refusee', { key: s.playback, code: 150 }, o.b.ctx)));
+      expect(refus()).toMatchObject({ phase: 'load', song: { videoId: 'BBBBBBBBBBB' } });
+      expect(refus()).toMatchObject({ phase: 'load', song: { videoId: 'x2p20ai', source: 'dailymotion' } });
+      expect(refus().phase).toBe('pick');
+      expect(s.notice).toContain('code 150');
+    });
+    it('chante un MP3 de la médiathèque, sans image', () => {
+      const o = open({});
+      const file = {
+        source: 'fichier' as const,
+        videoId: 'a'.repeat(32),
+        title: 'Artiste - Titre',
+        channel: 'Médiathèque',
+      };
+      let s: KaraokeState = { ...o.state, files: [{ ...file, genre: 'chanson' }] };
+      s = must(karaoke.handleAction(s, o.singer, 'sing', { ...file, startSec: 0 }, o.b.ctx));
+      expect(host(s).media!.source).toMatchObject({ type: 'asset', mediaKind: 'audio' });
+      expect(s.requests.at(-1)!.demande).toMatchObject({ title: 'Artiste - Titre', channel: '' });
+    });
     it('se joue seul, sur plusieurs chansons', () => {
       const { b, s, singer } = chante(200, { tours: 2 }, players.slice(0, 1));
       expect(s.order).toEqual([singer.id, singer.id]);
@@ -217,7 +286,7 @@ describe('Karaoké', () => {
     s = must(karaoke.handleAction(s, o.singer, 'sing', { ...choix, startSec: 0 }, o.b.ctx));
     const job = karaoke.pendingJob!(s)!;
     expect(job.kind).toBe('karaoke-paroles');
-    s = karaoke.completeJob!(s, job.id, { ok: true, value: { ok: true, value: lignes } }, o.b.ctx);
+    s = karaoke.completeJob!(s, job.id, { ok: true, value: { ok: true, value: [lignes] } }, o.b.ctx);
     const joue = (x: KaraokeState) =>
       must(karaoke.handleHostAction!(x, 'video-joue', { key: host(x).media!.key }, o.b.ctx));
     return { ...o, s, joue };

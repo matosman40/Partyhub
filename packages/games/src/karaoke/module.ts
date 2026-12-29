@@ -38,7 +38,7 @@ const REPLAY_PAUSE_MS = 400;
 const REVEAL_MS = 8000;
 const POINTS_PER_STAR = 10;
 /** Une publicité peut passer avant la chanson : au-delà, la vidéo est considérée comme refusée. */
-const LOAD_MS = 75_000;
+const LOAD_MS = 60_000;
 /** Un extrait officiel dure trente secondes. */
 const EXTRAIT_SEC = 29;
 /** Chanson dont on ne connaît pas la durée : la TV dit quand elle est finie, ceci n’est qu’un filet. */
@@ -99,7 +99,22 @@ const calerSchema = z.object({ ligne: z.number().int().min(0).max(500) });
 const niveau = z.number().int().min(0).max(100);
 const volumesSchema = z.object({ voix: niveau, musique: niveau, echo: niveau }).partial().strict();
 
-const playbackSchema = z.object({ key: z.number().int().min(0) });
+const playbackSchema = z.object({
+  key: z.number().int().min(0),
+  /** Code donné par le lecteur quand il refuse (150 : lecture interdite sur ce site). */
+  code: z.number().int().min(0).max(9999).optional(),
+});
+/** Où en est la vidéo, en millisecondes depuis son début : les paroles suivent l’image, pas une horloge à côté. */
+const positionSchema = z.object({
+  key: z.number().int().min(0),
+  ms: z.number().min(0).max(36_000_000),
+});
+const decalerSchema = z.object({ ms: z.number().int().min(-10_000).max(10_000) });
+const montrerSchema = z.object({ oui: z.boolean() });
+/** En dessous, c’est le trajet du message, pas un vrai retard. */
+const ECART_MIN_MS = 250;
+/** Versions essayées d’office quand une vidéo ne se lance pas, avant de rendre la main au chanteur. */
+const MAX_RELAIS = 3;
 
 export type KaraokePhase = 'ready' | 'pick' | 'load' | 'repete' | 'sing' | 'replay' | 'vote' | 'reveal' | 'final';
 
@@ -138,14 +153,25 @@ export interface KaraokeVideo extends KaraokeHit {
   durationSec: number | null;
 }
 
+/** Ce que l’on sait d’une chanson dont on cherche les paroles. */
+export interface DemandeParoles {
+  source: KaraokeSource;
+  videoId: string;
+  title: string;
+  channel: string;
+  durationSec: number | null;
+  /** Ce que le chanteur avait tapé : souvent plus propre que le titre de la vidéo. */
+  query: string | null;
+}
+
 /** Accès aux vidéos, branché par le serveur : la médiathèque, Dailymotion et YouTube (sa clé reste chez lui). */
 export interface KaraokeVideos {
   search(query: string): Promise<KaraokeLookup<KaraokeHit[]>>;
   video(source: KaraokeSource, videoId: string): Promise<KaraokeLookup<KaraokeVideo>>;
   /** Vidéos de la médiathèque, proposées avant les autres. */
   files(): KaraokeHit[];
-  /** Paroles minutées d’un extrait ; vide quand il n’y en a pas. */
-  paroles?(videoId: string): Promise<KaraokeLigne[]>;
+  /** Paroles minutées, la meilleure version d’abord ; vide quand il n’y en a pas. */
+  paroles?(demande: DemandeParoles): Promise<KaraokeLigne[][]>;
 }
 
 let provider: KaraokeVideos | null = null;
@@ -166,6 +192,7 @@ interface KaraokeRequest {
   query: string | null;
   source: KaraokeSource | null;
   videoId: string | null;
+  demande?: DemandeParoles;
 }
 
 /** Dernière réponse à un joueur : résultats, vidéo vérifiée, ou erreur à afficher. */
@@ -189,9 +216,22 @@ export interface KaraokeState {
   playback: number;
   /** L’extrait a déjà été écouté : la prochaine lecture est la bonne. */
   repete: boolean;
-  /** Paroles minutées de l’extrait choisi. */
+  /** Paroles minutées de la chanson choisie. */
   paroles: KaraokeLigne[];
-  /** Instant de la chanson où l’extrait commence (ms) ; null tant que le chanteur ne l’a pas calé. */
+  /** Autres versions des paroles, quand la première ne convient pas. */
+  versions: KaraokeLigne[][];
+  /** La recherche des paroles a répondu (même pour dire qu’il n’y en a pas). */
+  parolesCherchees: boolean;
+  /** Les paroles s’affichent aussi sur la TV. Une vidéo de karaoké les montre parfois déjà. */
+  parolesTv: boolean;
+  /** Instant (horloge de la partie) où la vidéo en était à zéro ; null tant qu’elle ne joue pas. */
+  origine: number | null;
+  /** Dernière recherche du chanteur, et les vidéos entières qu’elle a trouvées. */
+  demande: string | null;
+  trouves: KaraokeHit[];
+  /** Vidéos déjà essayées d’office après un refus. */
+  relais: number;
+  /** Écart entre la vidéo et les paroles (ms) ; null pour un extrait que le chanteur n’a pas encore calé. */
   decalage: number | null;
   /** Vidéos refusées pendant ce passage : elles ne sont plus proposées. */
   refused: string[];
@@ -276,6 +316,12 @@ function openPick(s: KaraokeState, ctx: GameContext): KaraokeState {
     song: null,
     repete: false,
     paroles: [],
+    versions: [],
+    parolesCherchees: false,
+    origine: null,
+    demande: null,
+    trouves: [],
+    relais: 0,
     decalage: null,
     clip: null,
     choeur: [],
@@ -308,18 +354,36 @@ function openLoad(s: KaraokeState, song: KaraokeSong, ctx: GameContext): Karaoke
   return { ...s, phase: 'load', song, playback: s.playback + 1, notice: null, endsAt: ctx.now() + ms };
 }
 
-/** Calages déjà faits, par extrait : la deuxième fois, on chante sans repasser par l’écoute. */
+/** Calages déjà faits, par vidéo : la deuxième fois, les paroles tombent juste tout de suite. */
 const calages = new Map<string, number>();
+const cleCalage = (song: { source: KaraokeSource; videoId: string }) => `${song.source}:${song.videoId}`;
+function retenirCalage(s: KaraokeState): void {
+  if (!s.song || s.decalage === null) return;
+  calages.set(cleCalage(s.song), s.decalage);
+  if (calages.size > 300) calages.delete(calages.keys().next().value!);
+}
 
-/** Nouvelle chanson : pour un extrait, on demande aussi ses paroles. */
+/** Position dans la vidéo, en millisecondes. */
+const positionDe = (s: KaraokeState, now: number): number => (s.origine === null ? 0 : now - s.origine);
+/** La lecture vient de commencer, au début choisi par le chanteur. */
+const depart = (s: KaraokeState, ctx: GameContext): number => ctx.now() - (s.song?.startSec ?? 0) * 1000;
+
+/** Nouvelle chanson : la vidéo se lance pendant que le serveur cherche les paroles. */
 function openSong(s: KaraokeState, song: KaraokeSong, ctx: GameContext): KaraokeState {
-  const decalage = song.source === 'extrait' ? (calages.get(song.videoId) ?? null) : null;
+  const decalage = calages.get(cleCalage(song)) ?? (song.source === 'extrait' ? null : 0);
   const next = openLoad(
-    { ...s, paroles: [], decalage, repete: song.source !== 'extrait' || decalage !== null },
+    {
+      ...s,
+      paroles: [],
+      versions: [],
+      parolesCherchees: false,
+      origine: null,
+      decalage,
+      repete: song.source !== 'extrait' || decalage !== null,
+    },
     song,
     ctx,
   );
-  if (song.source !== 'extrait') return next;
   const request: KaraokeRequest = {
     id: `k-${s.nextJob}`,
     kind: 'karaoke-paroles',
@@ -328,6 +392,15 @@ function openSong(s: KaraokeState, song: KaraokeSong, ctx: GameContext): Karaoke
     query: null,
     source: song.source,
     videoId: song.videoId,
+    demande: {
+      source: song.source,
+      videoId: song.videoId,
+      title: song.title,
+      // « Médiathèque » n’est pas un artiste.
+      channel: song.source === 'fichier' ? '' : song.channel,
+      durationSec: song.durationSec,
+      query: song.source === 'fichier' ? null : s.demande,
+    },
   };
   return { ...next, nextJob: s.nextJob + 1, requests: [...s.requests, request] };
 }
@@ -337,16 +410,13 @@ function openRepete(s: KaraokeState, ctx: GameContext): KaraokeState {
   ctx.cancel(LOAD_TIMEOUT);
   const segment = dureeSec(s) * 1000;
   ctx.schedule(REPETE_NEXT, segment);
-  return { ...s, phase: 'repete', endsAt: ctx.now() + segment };
+  return { ...s, phase: 'repete', origine: depart(s, ctx), endsAt: ctx.now() + segment };
 }
 
 /** L’écoute est finie : la même vidéo repart du début, cette fois pour chanter. */
 function closeRepete(s: KaraokeState, ctx: GameContext): KaraokeState {
   if (!s.song) return reveal(s, ctx);
-  if (s.decalage !== null) {
-    calages.set(s.song.videoId, s.decalage);
-    if (calages.size > 300) calages.delete(calages.keys().next().value!);
-  }
+  retenirCalage(s);
   return openLoad({ ...s, repete: true }, s.song, ctx);
 }
 
@@ -356,7 +426,7 @@ function openSing(s: KaraokeState, ctx: GameContext): KaraokeState {
   const segment = dureeSec(s) * 1000;
   // En direct, rien à attendre du téléphone à la fin.
   ctx.schedule(SING_TIMEOUT, segment + (enDirect(s) ? 500 : SING_GRACE_MS));
-  return { ...s, phase: 'sing', endsAt: ctx.now() + segment };
+  return { ...s, phase: 'sing', origine: depart(s, ctx), endsAt: ctx.now() + segment };
 }
 
 /** Mots pour retrouver la même chanson ailleurs. */
@@ -364,7 +434,7 @@ const recherche = (song: { title: string; channel: string; source: KaraokeSource
   (song.source === 'extrait' ? `${song.channel} ${song.title}` : song.title).slice(0, 80);
 
 /** Retour au choix après une vidéo qui ne se lance pas. `refused` : on cherche d’autres versions de la chanson. */
-function backToPick(s: KaraokeState, refused: boolean, ctx: GameContext): KaraokeState {
+function backToPick(s: KaraokeState, refused: boolean, ctx: GameContext, raison = ''): KaraokeState {
   ctx.cancel(LOAD_TIMEOUT);
   ctx.cancel(REPETE_NEXT);
   ctx.cancel(SING_TIMEOUT);
@@ -380,7 +450,7 @@ function backToPick(s: KaraokeState, refused: boolean, ctx: GameContext): Karaok
     song: null,
     refused: list,
     notice: refused
-      ? `« ${song.title} » ne se lance pas sur l’écran. Prenez une autre version ou une autre chanson.`
+      ? `« ${song.title} » ne se lance pas sur l’écran${raison}. Prenez une autre version ou une autre chanson.`
       : null,
     answers: {},
     endsAt: ctx.now() + REPICK_MS,
@@ -398,11 +468,38 @@ function backToPick(s: KaraokeState, refused: boolean, ctx: GameContext): Karaok
   return { ...queueLookup(next, request), lookups };
 }
 
+/**
+ * La vidéo ne se lance pas : la même chanson existe presque toujours ailleurs. On essaie d’office la version suivante,
+ * et l’on ne rend la main au chanteur que si aucune ne marche.
+ */
+function relayer(s: KaraokeState, ctx: GameContext, code?: number): KaraokeState {
+  const song = s.song;
+  const refused = song ? [...s.refused, song.videoId] : s.refused;
+  const suivante =
+    song && s.relais < MAX_RELAIS && refused.length < MAX_REFUSALS
+      ? s.trouves.find((hit) => !refused.includes(hit.videoId))
+      : undefined;
+  if (!suivante) return backToPick(s, true, ctx, code ? ` (code ${code})` : '');
+  return openSong(
+    { ...s, refused, relais: s.relais + 1 },
+    {
+      source: suivante.source,
+      videoId: suivante.videoId,
+      title: suivante.title,
+      channel: suivante.channel,
+      startSec: 0,
+      genre: null,
+      durationSec: null,
+    },
+    ctx,
+  );
+}
+
 function openReplay(s: KaraokeState, clip: string, ctx: GameContext): KaraokeState {
   ctx.cancel(SING_TIMEOUT);
   const segment = s.settings.segmentSeconds * 1000;
   ctx.schedule(REPLAY_NEXT, segment + REPLAY_PAUSE_MS);
-  return { ...s, phase: 'replay', clip, endsAt: ctx.now() + segment };
+  return { ...s, phase: 'replay', clip, origine: depart(s, ctx), endsAt: ctx.now() + segment };
 }
 
 function openVote(s: KaraokeState, ctx: GameContext): KaraokeState {
@@ -480,8 +577,8 @@ export async function runKaraokeJob(job: GameJob): Promise<KaraokeLookup<unknown
     return { ok: true, value: (provider?.files() ?? []).slice(0, KARAOKE_MAX_FILES) };
   }
   if (job.kind === 'karaoke-paroles') {
-    const { videoId } = (job.input ?? {}) as { videoId?: unknown };
-    return { ok: true, value: (await provider?.paroles?.(String(videoId ?? ''))) ?? [] };
+    const { demande } = (job.input ?? {}) as { demande?: DemandeParoles };
+    return { ok: true, value: demande ? ((await provider?.paroles?.(demande)) ?? []) : [] };
   }
   const input = (job.input ?? {}) as { query?: unknown; source?: unknown; videoId?: unknown };
   if (!provider) {
@@ -510,7 +607,7 @@ function noticeFor() {
       'La formule « Enregistré », dans les réglages, garde le jeu d’avant : un passage court, puis le rejeu de la voix.',
       'Le chanteur choisit une chanson dans la liste ou en cherche une.',
       'Première écoute : l’extrait passe à l’écran, et le chanteur touche la phrase qu’il entend. Les paroles se calent.',
-      'L’extrait repart, voix d’origine baissée : chantez en suivant les paroles.',
+      'Chanson entière : les paroles défilent sur la TV et le téléphone. Décalées ? Touchez la phrase en cours.',
       'Le téléphone enregistre votre voix pendant le passage.',
       'La voix est rejouée sur l’écran, pendant que le clip est muet. Les autres joueurs notent de 1 à 5 étoiles.',
       'Chaque étoile de moyenne vaut 10 points, soit 50 points au maximum.',
@@ -520,7 +617,7 @@ function noticeFor() {
       'Les chansons entières viennent de YouTube : il faut une clé gratuite, dans Administration → Système.',
       'Le micro capte aussi la musique de la salle : tenez le téléphone près de la bouche.',
       'Les enregistrements ne sont pas conservés : chaque voix disparaît au passage suivant.',
-      'Vos propres vidéos de karaoké (MP4 ou WebM) se chantent aussi : ajoutez-les dans la médiathèque de l’administration.',
+      'Vos propres fichiers se chantent aussi (MP3, MP4…) : ajoutez-les à la médiathèque, nommés « Artiste - Titre ».',
       'Une vidéo qui refuse de se lancer ? Le jeu propose aussitôt d’autres versions de la chanson.',
     ],
   };
@@ -546,6 +643,8 @@ function publicView(s: KaraokeState) {
     choeur: s.choeur.map((id) => s.players[id] ?? '?'),
     micros: s.settings.micros,
     volumes: s.volumes,
+    origine: s.origine,
+    essai: s.relais,
     singerName: singer !== undefined ? (s.players[singer] ?? '?') : '',
     song: s.song ? { title: s.song.title, channel: s.song.channel } : null,
     endsAt: s.endsAt,
@@ -576,7 +675,10 @@ function mediaSource(song: KaraokeSong) {
     const mediaKind = song.genre === 'clip' ? ('video' as const) : ('audio' as const);
     return { type: 'asset' as const, assetId: song.videoId, mediaKind, url: `/api/karaoke/extraits/${song.videoId}` };
   }
-  if (song.source === 'fichier') return { type: 'asset' as const, assetId: song.videoId, mediaKind: 'video' as const };
+  if (song.source === 'fichier') {
+    const mediaKind = song.genre === 'chanson' ? ('audio' as const) : ('video' as const);
+    return { type: 'asset' as const, assetId: song.videoId, mediaKind };
+  }
   return { type: song.source, videoId: song.videoId };
 }
 
@@ -607,7 +709,8 @@ function hostView(s: KaraokeState) {
     muted: s.phase === 'replay',
     // La voix d’origine ne couvre pas le chanteur ; une version instrumentale n’en a pas.
     voixBaissee: s.repete && s.song?.source === 'extrait' && s.song.genre !== 'instrumental',
-    paroles: onScreen && s.decalage !== null ? s.paroles : [],
+    paroles: onScreen && s.parolesTv && s.decalage !== null ? s.paroles : [],
+    sansParoles: s.parolesCherchees && s.paroles.length === 0,
     decalage: s.decalage,
     clip: s.phase === 'replay' ? s.clip : null,
     /** Joueurs dont la TV fait entendre le micro. */
@@ -645,6 +748,12 @@ export const karaoke: GameModule<KaraokeState, KaraokeSettings> = {
     commencer: emptySchema,
     /** Pendant l’écoute : le chanteur touche la phrase qu’il entend, puis lance le passage. */
     caler: calerSchema,
+    /** Avancer ou retarder un peu les paroles. */
+    decaler: decalerSchema,
+    /** Ce ne sont pas les bonnes : version suivante. */
+    'autres-paroles': emptySchema,
+    /** Paroles sur la TV, ou seulement sur le téléphone. */
+    'paroles-tv': montrerSchema,
     chanter: emptySchema,
     /** La vidéo ne se lance pas : le chanteur revient au choix. */
     changer: emptySchema,
@@ -666,6 +775,7 @@ export const karaoke: GameModule<KaraokeState, KaraokeSettings> = {
     'video-joue': playbackSchema,
     'video-refusee': playbackSchema,
     'video-finie': playbackSchema,
+    'video-position': positionSchema,
     volumes: volumesSchema,
   },
 
@@ -673,6 +783,14 @@ export const karaoke: GameModule<KaraokeState, KaraokeSettings> = {
     if (type === 'volumes') {
       const volumes = volumesSchema.safeParse(payload);
       return volumes.success ? ok({ ...s, volumes: { ...s.volumes, ...volumes.data } }) : fail('Volume invalide');
+    }
+    if (type === 'video-position') {
+      const lu = positionSchema.safeParse(payload);
+      if (!lu.success) return fail('Données invalides');
+      if (lu.data.key !== s.playback || s.origine === null || !['repete', 'sing', 'replay'].includes(s.phase))
+        return ok(s);
+      const origine = ctx.now() - lu.data.ms;
+      return ok(Math.abs(origine - s.origine) < ECART_MIN_MS ? s : { ...s, origine });
     }
     const parsed = playbackSchema.safeParse(payload);
     if (!parsed.success) return fail('Données invalides');
@@ -682,7 +800,7 @@ export const karaoke: GameModule<KaraokeState, KaraokeSettings> = {
       if (s.phase !== 'load') return ok(s);
       return ok(s.repete ? openSing(s, ctx) : openRepete(s, ctx));
     }
-    if (type === 'video-refusee') return ok(s.phase === 'load' ? backToPick(s, true, ctx) : s);
+    if (type === 'video-refusee') return ok(s.phase === 'load' ? relayer(s, ctx, parsed.data.code) : s);
     if (type === 'video-finie') {
       if (s.phase === 'repete') return ok(closeRepete(s, ctx));
       return ok(s.phase === 'sing' && enDirect(s) ? openVote({ ...s, clip: null }, ctx) : s);
@@ -705,6 +823,13 @@ export const karaoke: GameModule<KaraokeState, KaraokeSettings> = {
       playback: 0,
       repete: false,
       paroles: [],
+      versions: [],
+      parolesCherchees: false,
+      parolesTv: true,
+      origine: null,
+      demande: null,
+      trouves: [],
+      relais: 0,
       decalage: null,
       refused: [],
       notice: null,
@@ -766,8 +891,17 @@ export const karaoke: GameModule<KaraokeState, KaraokeSettings> = {
       const answer = s.answers[p.id];
       const verifie = answer?.kind === 'check' && answer.video.videoId === parsed.data.videoId ? answer.video : null;
       if (parsed.data.source === 'extrait' && !verifie) return fail('Choisissez d’abord cette chanson');
+      const fichier = s.files.find((file) => file.videoId === parsed.data.videoId);
       return ok(
-        openSong(s, { ...parsed.data, genre: verifie?.genre ?? null, durationSec: verifie?.durationSec ?? null }, ctx),
+        openSong(
+          { ...s, relais: 0 },
+          {
+            ...parsed.data,
+            genre: verifie?.genre ?? fichier?.genre ?? null,
+            durationSec: verifie?.durationSec ?? null,
+          },
+          ctx,
+        ),
       );
     }
 
@@ -802,6 +936,35 @@ export const karaoke: GameModule<KaraokeState, KaraokeSettings> = {
       return ok(openSing({ ...s, repete: true }, ctx));
     }
 
+    if (type === 'decaler' || type === 'autres-paroles' || type === 'paroles-tv') {
+      if (p.id !== singer && !s.choeur.includes(p.id)) return fail('Seuls les chanteurs règlent les paroles');
+      if (type === 'paroles-tv') {
+        const lu = montrerSchema.safeParse(payload);
+        return lu.success ? ok({ ...s, parolesTv: lu.data.oui }) : fail('Réglage invalide');
+      }
+      if (type === 'autres-paroles') {
+        if (s.versions.length < 2) return fail('Pas d’autre version des paroles');
+        const n = (s.versions.indexOf(s.paroles) + 1) % s.versions.length;
+        return ok({ ...s, paroles: s.versions[n]! });
+      }
+      const lu = decalerSchema.safeParse(payload);
+      if (!lu.success || s.decalage === null) return fail('Paroles pas encore calées');
+      const next = { ...s, decalage: s.decalage + lu.data.ms };
+      retenirCalage(next);
+      return ok(next);
+    }
+
+    // Pendant la chanson aussi : toucher la phrase qu’on entend recale les paroles, sur la TV et les téléphones.
+    if (type === 'caler' && s.phase === 'sing') {
+      if (p.id !== singer && !s.choeur.includes(p.id)) return fail('Seuls les chanteurs calent les paroles');
+      const lu = calerSchema.safeParse(payload);
+      const ligne = lu.success ? s.paroles[lu.data.ligne] : undefined;
+      if (!ligne) return fail('Phrase inconnue');
+      const next = { ...s, decalage: caler(ligne, positionDe(s, ctx.now())) };
+      retenirCalage(next);
+      return ok(next);
+    }
+
     if (type === 'caler' || type === 'chanter') {
       if (s.phase !== 'repete') return fail('L’écoute est terminée');
       if (p.id !== singer) return fail('Seul le chanteur cale les paroles');
@@ -809,8 +972,7 @@ export const karaoke: GameModule<KaraokeState, KaraokeSettings> = {
       const parsed = calerSchema.safeParse(payload);
       const ligne = parsed.success ? s.paroles[parsed.data.ligne] : undefined;
       if (!ligne) return fail('Phrase inconnue');
-      const ecoule = dureeSec(s) * 1000 - Math.max(0, s.endsAt - ctx.now());
-      return ok({ ...s, decalage: caler(ligne, ecoule) });
+      return ok({ ...s, decalage: caler(ligne, positionDe(s, ctx.now())) });
     }
 
     if (type === 'changer') {
@@ -866,7 +1028,7 @@ export const karaoke: GameModule<KaraokeState, KaraokeSettings> = {
         if (!parsed.success) return fail('Tapez au moins deux caractères.');
         return ok(
           queueLookup(
-            { ...s, notice: null },
+            { ...s, notice: null, demande: parsed.data.query, relais: 0 },
             { kind: 'karaoke-search', playerId: p.id, query: parsed.data.query, source: null, videoId: null },
           ),
         );
@@ -900,7 +1062,9 @@ export const karaoke: GameModule<KaraokeState, KaraokeSettings> = {
       input:
         request.kind === 'karaoke-search'
           ? { query: request.query }
-          : { source: request.source, videoId: request.videoId },
+          : request.demande
+            ? { demande: request.demande }
+            : { source: request.source, videoId: request.videoId },
     };
   },
 
@@ -917,16 +1081,23 @@ export const karaoke: GameModule<KaraokeState, KaraokeSettings> = {
     if (request.kind === 'karaoke-paroles') {
       const result = outcome.ok ? (outcome.value as KaraokeLookup<unknown> | null) : null;
       if (!result?.ok || !Array.isArray(result.value) || s.song?.videoId !== request.videoId) return next;
-      return { ...next, paroles: result.value as KaraokeLigne[] };
+      const versions = (result.value as KaraokeLigne[][]).filter((v) => Array.isArray(v) && v.length > 0);
+      return { ...next, versions, paroles: versions[0] ?? [], parolesCherchees: true };
     }
     // Réponse tardive : le passage a changé, ou le choix est terminé.
     if (request.turn !== s.index || s.phase !== 'pick') return next;
-    return { ...next, answers: { ...next.answers, [request.playerId]: answerOf(request, outcome, s.refused) } };
+    const answer = answerOf(request, outcome, s.refused);
+    // Les chansons entières trouvées serviront de relais si la vidéo choisie ne se lance pas.
+    const trouves =
+      answer.kind === 'search'
+        ? answer.hits.filter((hit) => hit.source === 'youtube' || hit.source === 'dailymotion')
+        : next.trouves;
+    return { ...next, trouves, answers: { ...next.answers, [request.playerId]: answer } };
   },
 
   onTimer(s, key, ctx) {
     if (key === PICK_TIMEOUT && s.phase === 'pick') return reveal(s, ctx);
-    if (key === LOAD_TIMEOUT && s.phase === 'load') return backToPick(s, true, ctx);
+    if (key === LOAD_TIMEOUT && s.phase === 'load') return relayer(s, ctx);
     if (key === REPETE_NEXT && s.phase === 'repete') return closeRepete(s, ctx);
     if (key === SING_TIMEOUT && s.phase === 'sing') return openVote({ ...s, clip: null }, ctx);
     if (key === REPLAY_NEXT && s.phase === 'replay') return openVote(s, ctx);
@@ -975,10 +1146,13 @@ export const karaoke: GameModule<KaraokeState, KaraokeSettings> = {
       notice: choosing ? s.notice : null,
       // Le chanteur a les paroles sur son téléphone, calées ou non.
       paroles:
-        (singerOf(s) === playerId || s.choeur.includes(playerId)) && (s.phase === 'repete' || s.phase === 'sing')
+        (singerOf(s) === playerId || s.choeur.includes(playerId)) && ['load', 'repete', 'sing'].includes(s.phase)
           ? s.paroles
           : [],
       decalage: s.decalage,
+      parolesCherchees: s.parolesCherchees,
+      parolesTv: s.parolesTv,
+      autresParoles: s.versions.length > 1,
     };
   },
 
