@@ -5,7 +5,7 @@ import type { DoublagePhase } from '../module.js';
 import { Bande } from './Bande.js';
 import { useChargement } from './chargement.js';
 import { useImages, usePosition } from './horloge.js';
-import { repliqueA, type Extrait, type Video, type Voix } from './types.js';
+import { insecable, repliqueA, type Extrait, type Video, type Voix } from './types.js';
 import { jouerFond, jouerVoix, lireFond, type PisteVoix } from './voix.js';
 
 interface FilmProps {
@@ -18,6 +18,8 @@ interface FilmProps {
   charge: boolean;
   endsAt: number;
   now: number;
+  /** Rejeu avec les répliques en sous-titres, à la place de la bande. */
+  sousTitres?: boolean;
   onAction?: (type: string, payload?: unknown) => Promise<{ ok: boolean; error?: string }>;
 }
 
@@ -28,10 +30,22 @@ const DERIVE_S = 0.3;
  * Le film sur l’écran principal. La même vidéo sert à la projection, au doublage et au rejeu : elle est déjà en mémoire
  * quand les comédiens parlent, et rien ne se recharge entre deux passages.
  */
-export function Film({ phase, scene, video, voix, fond, charge, endsAt, now, onAction }: FilmProps) {
+export function Film({
+  phase,
+  scene,
+  video,
+  voix,
+  fond,
+  charge,
+  endsAt,
+  now,
+  sousTitres = false,
+  onAction,
+}: FilmProps) {
   const el = useRef<HTMLVideoElement | null>(null);
   const cadre = useRef<HTMLDivElement | null>(null);
   const compte = useRef<HTMLParagraphElement | null>(null);
+  const ligne = useRef<HTMLParagraphElement | null>(null);
   const paused = useContext(PauseContext);
   const [bloque, setBloque] = useState(false);
   const agir = useRef(onAction);
@@ -50,6 +64,20 @@ export function Film({ phase, scene, video, voix, fond, charge, endsAt, now, onA
   const lire = useRef(() => position.current());
 
   useChargement(el, video, onAction);
+
+  // Les dessins animés et les films récents sont en écran large : le cadre prend leur forme.
+  useEffect(() => {
+    const v = el.current;
+    if (!v) return;
+    const cadrer = () => {
+      const forme = v.videoWidth / v.videoHeight;
+      if (cadre.current && forme > 0)
+        cadre.current.style.aspectRatio = String(Math.min(16 / 9, Math.max(4 / 3, forme)));
+    };
+    cadrer();
+    v.addEventListener('loadedmetadata', cadrer);
+    return () => v.removeEventListener('loadedmetadata', cadrer);
+  }, []);
 
   // Projection : le vrai son, une fois.
   useEffect(() => {
@@ -167,6 +195,10 @@ export function Film({ phase, scene, video, voix, fond, charge, endsAt, now, onA
     }
     const i = repliqueA(scene.repliques, lire.current());
     if (cadre.current) cadre.current.dataset.parle = i >= 0 ? scene.repliques[i]!.role : '';
+    if (ligne.current) {
+      const texte = i >= 0 ? insecable(scene.repliques[i]!.texte) : '';
+      if (ligne.current.textContent !== texte) ligne.current.textContent = texte;
+    }
   });
 
   useEffect(() => {
@@ -182,6 +214,7 @@ export function Film({ phase, scene, video, voix, fond, charge, endsAt, now, onA
     <>
       <div className={`db-cadre is-${phase}`} ref={cadre} data-parle="">
         <video ref={el} src={video.url} preload="auto" playsInline disablePictureInPicture tabIndex={-1} />
+        {sousTitres && <p className="fst-ligne" ref={ligne} aria-live="off" />}
         <p className="db-compte" ref={compte} aria-hidden="true" />
         {direct && <p className="db-voyant">Ça enregistre</p>}
         {rejeu && (
@@ -189,7 +222,7 @@ export function Film({ phase, scene, video, voix, fond, charge, endsAt, now, onA
         )}
         {bloque && <p className="db-voyant is-rejeu">Touchez l’écran pour le son</p>}
       </div>
-      {defile && <Bande scene={scene} position={lire.current} actif={!paused} />}
+      {defile && !sousTitres && <Bande scene={scene} position={lire.current} actif={!paused} />}
     </>
   );
 }

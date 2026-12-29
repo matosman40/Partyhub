@@ -204,6 +204,7 @@ const QUIET_GAMES: ReadonlySet<string> = new Set([
   'karaoke',
   'doublage',
   'faux-sous-titres',
+  'vo-massacree',
   'bruitages',
   'imite-moi',
   'boum',

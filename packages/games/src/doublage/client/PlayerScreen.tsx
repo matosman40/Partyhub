@@ -220,7 +220,7 @@ function Loge({
 }
 
 /** Essai du micro, avant la prise : on voit tout de suite si la voix passe. */
-function Niveau({ micro }: { micro: { current: MediaStream | null } }) {
+export function Niveau({ micro }: { micro: { current: MediaStream | null } }) {
   const barre = useRef<HTMLSpanElement | null>(null);
   const [entendu, setEntendu] = useState<'attente' | 'oui' | 'non'>('attente');
   const flux = micro.current;
@@ -250,7 +250,7 @@ function Niveau({ micro }: { micro: { current: MediaStream | null } }) {
 }
 
 /** Pendant la prise : l’écran entier dit s’il faut parler, se taire, ou se préparer. */
-function Prompteur({
+export function Prompteur({
   scene,
   role,
   endsAt,

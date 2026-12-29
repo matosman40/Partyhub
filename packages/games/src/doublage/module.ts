@@ -91,7 +91,7 @@ const pretSchema = z.object({
   textes: z.array(z.string().trim().max(TEXTE_MAX)).max(16),
   micro: z.boolean(),
 });
-const voixSchema = z.object({
+export const voixSchema = z.object({
   dataUrl: z.string().max(VOIX_MAX_CHARS).regex(SON, 'Son invalide'),
   /** Début de l’enregistrement, en millisecondes depuis la première image (négatif s’il commence avant). */
   debut: z.number().min(-20_000).max(60_000),
@@ -101,7 +101,7 @@ const voixSchema = z.object({
 const noteSchema = z.object({ etoiles: z.number().int().min(1).max(5), voix: z.enum(['A', 'B', 'C', 'D']).optional() });
 const cleSchema = z.object({ cle: z.number().int().min(0) });
 
-interface Voix {
+export interface Voix {
   dataUrl: string;
   debut: number;
 }
@@ -661,7 +661,7 @@ export const doublage: GameModule<DoublageState, DoublageSettings> = {
     id: 'doublage',
     name: 'Doublage sauvage',
     description:
-      'Seul ou jusqu’à quatre, doublez un film, un dessin animé ou une vieille pub avec le téléphone pour micro, puis l’extrait repasse avec vos voix. Humour noir et mauvaise foi, réservé aux adultes.',
+      'Seul ou jusqu’à quatre, doublez un film, un dessin animé ou une vieille pub, téléphone pour micro. L’extrait repasse avec vos voix. Humour noir, réservé aux adultes.',
     icon: '🎬',
     category: 'quiz',
     version: '2.0.0',

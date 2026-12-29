@@ -39,6 +39,7 @@ const PARTY_PICKS = [
   'sur-le-front',
   'doublage',
   'faux-sous-titres',
+  'vo-massacree',
   'telephone-dessine',
   'dessinateur-bourre',
   'bruitages',

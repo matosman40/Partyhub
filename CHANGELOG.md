@@ -4,6 +4,19 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.40.0] - 2026-12-29
+
+### Ajouté
+
+- VO massacrée, de 1 à 8 joueurs : chaque équipe écrit de faux sous-titres, puis les équipes échangent leurs textes et doublent celui des autres. On note le texte d’un côté, les voix de l’autre.
+- Doublage sauvage : solo, duo, trio ou quatuor. Seul, on joue tous les personnages, l’un après l’autre, et la TV mélange les voix.
+- Doublage sauvage : type de vidéo au choix, film, dessin animé ou télé. Dix-huit nouvelles scènes, avec leurs textes.
+
+### Modifié
+
+- Les vidéos en écran large remplissent le cadre du doublage.
+- Page d’accueil du dépôt refaite, avec l’application Android TV en tête.
+
 ## [0.39.0] - 2026-12-29
 
 ### Ajouté

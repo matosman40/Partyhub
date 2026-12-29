@@ -1280,6 +1280,7 @@ const SCENES: Record<string, Scene> = {
   'cave-odile': cimetiere(820, []),
   doublage: cimetiere(700, []),
   'faux-sous-titres': cimetiere(900, []),
+  'vo-massacree': cimetiere(820, []),
   'telephone-dessine': cimetiere(300, []),
   'dessinateur-bourre': cimetiere(450, []),
   bruitages: cimetiere(600, []),

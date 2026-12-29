@@ -38,6 +38,7 @@ import { ethylotest } from './ethylotest/module.js';
 import { caveOdile } from './cave-odile/module.js';
 import { doublage } from './doublage/module.js';
 import { fauxSousTitres } from './faux-sous-titres/module.js';
+import { voMassacree } from './vo-massacree/module.js';
 import { telephoneDessine } from './telephone-dessine/module.js';
 import { dessinateurBourre } from './dessinateur-bourre/module.js';
 import { bruitages } from './bruitages/module.js';
@@ -63,6 +64,7 @@ export const gameRegistry: GameModule[] = [
   caveOdile,
   doublage,
   fauxSousTitres,
+  voMassacree,
   telephoneDessine,
   dessinateurBourre,
   bruitages,
@@ -125,6 +127,7 @@ export { ethylotest } from './ethylotest/module.js';
 export { caveOdile } from './cave-odile/module.js';
 export { doublage } from './doublage/module.js';
 export { fauxSousTitres } from './faux-sous-titres/module.js';
+export { voMassacree } from './vo-massacree/module.js';
 export { telephoneDessine } from './telephone-dessine/module.js';
 export { dessinateurBourre } from './dessinateur-bourre/module.js';
 export { bruitages } from './bruitages/module.js';

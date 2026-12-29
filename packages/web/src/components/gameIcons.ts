@@ -24,6 +24,7 @@ const GAME_ICON_IDS = new Set([
   'cave-odile',
   'doublage',
   'faux-sous-titres',
+  'vo-massacree',
   'telephone-dessine',
   'dessinateur-bourre',
   'bruitages',

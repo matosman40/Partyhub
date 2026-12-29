@@ -3074,6 +3074,11 @@
   height: 31vh;
 }
 
+/* Le présentateur se tient à droite : le tableau lui laisse la place, aucun score n’est caché. */
+.a-animateur > .mj-sondage {
+  max-width: calc(100% - 34vh);
+}
+
 .a-animateur > .animateur.is-savante {
   height: 42vh;
 }
@@ -3109,4 +3114,90 @@
   bottom: -1.2em;
   left: 0.3em;
   width: 5em;
+}
+
+/* ---- VO massacrée ---- */
+
+.vom.is-rediffusion .db-cadre {
+  height: min(66vh, 50cqw);
+}
+
+.vom-equipes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(0.8rem, 2.5vw, 2rem);
+  justify-content: center;
+}
+
+.vom-equipe {
+  display: flex;
+  gap: 1rem;
+  padding: 0.8rem 1.2rem;
+  border: 4px solid var(--db-c, #ffd23f);
+  border-radius: 18px;
+  background: rgba(12, 10, 31, 0.82);
+}
+
+.vom-equipe p {
+  display: grid;
+  gap: 0.3rem;
+  justify-items: center;
+  margin: 0;
+  font-size: clamp(1rem, 2.8vh, 1.5rem);
+}
+
+.vom-bilan {
+  display: grid;
+  gap: 0.7rem;
+  width: min(100%, 62rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vom-bilan li {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.6rem 1.1rem;
+  border-radius: 14px;
+  background: rgba(12, 10, 31, 0.86);
+  font-size: clamp(1rem, 2.6vh, 1.5rem);
+  text-align: left;
+}
+
+.vom-bilan p {
+  margin: 0;
+}
+
+.vom-bilan .is-gagnant {
+  color: #ffd23f;
+  font-weight: 800;
+}
+
+.vom-replique {
+  font-style: italic;
+}
+
+.vom-moi > span {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.vom-version {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.8rem;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.vom-version p {
+  margin: 0;
+}
+
+.vom-note {
+  display: grid;
+  gap: 0.3rem;
 }
