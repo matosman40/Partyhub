@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gainVoix, presser, siffle } from '../client/micro-direct.js';
-import { adresseCadre, lireMessage } from '../media-quiz/client/youtube-cadre.js';
+import { adresseCadre, adresseSansDomaine, lireMessage } from '../media-quiz/client/youtube-cadre.js';
 
 describe('micro en direct', () => {
   const PAS = 48_000 / 2048;
@@ -47,7 +47,10 @@ describe('cadre YouTube', () => {
   it('comprend la lecture, la fin et le refus, et ignore le reste', () => {
     expect(lireMessage('{"event":"onStateChange","info":1}')).toEqual({ etat: 1 });
     expect(lireMessage('{"event":"infoDelivery","info":{"playerState":0}}')).toEqual({ etat: 0 });
-    expect(lireMessage('{"event":"onError","info":150}')).toEqual({ erreur: true });
+    expect(lireMessage('{"event":"onError","info":150}')).toEqual({ erreur: true, code: 150 });
+    expect(lireMessage('{"event":"infoDelivery","info":{"currentTime":12.5}}')).toEqual({ position: 12.5 });
+    expect(['192.168.1.156', '[::1]', 'localhost', 'nas.local'].every(adresseSansDomaine)).toBe(true);
+    expect(adresseSansDomaine('partyhub40.pages.dev')).toBe(false);
     for (const autre of ['{"event":"onReady"}', 'pas du json', 'null', 12, { event: 'onError' }]) {
       expect(lireMessage(autre)).toEqual({});
     }

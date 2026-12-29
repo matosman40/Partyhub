@@ -94,6 +94,13 @@ export class TunnelService {
     };
   }
 
+  /** Adresses par lesquelles ce serveur est joignable maintenant. Celle du tunnel marche toujours en premier. */
+  publiques(): string[] {
+    if (this.state !== 'on') return [];
+    const fixe = this.fixe && !this.fixeErreur ? this.fixe : null;
+    return [fixe, this.url].filter((a): a is string => Boolean(a));
+  }
+
   private get fixe(): string | null {
     return this.options.kv.getKv(KEY_FIXE) || null;
   }

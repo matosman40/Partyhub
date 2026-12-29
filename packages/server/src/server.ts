@@ -11,6 +11,7 @@ import { gameRegistry, setKaraokeVideos, setMediasWeb } from '@partyhub/games';
 import { createYoutube } from './youtube.js';
 import { createDailymotion } from './dailymotion.js';
 import { createExtraits } from './extraits.js';
+import { createParolesWeb } from './paroles-web.js';
 import { createMediasWeb } from './medias-web.js';
 import { createKaraokeVideos } from './karaoke-videos.js';
 import { MIGRATED_BUILTIN_IDS, resolveGame } from './games-registry.js';
@@ -189,6 +190,7 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
       extraits,
       createDailymotion(),
       createYoutube(() => serverSettings.valeur('YOUTUBE_API_KEY') || (config.youtubeKey ?? '')),
+      createParolesWeb(),
     ),
   );
   const packageSources = new PackageSourceService(store, packages, { token: config.githubToken, code: codeGames });

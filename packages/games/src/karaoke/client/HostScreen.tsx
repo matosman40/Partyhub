@@ -4,7 +4,7 @@ import type { HostViewProps } from '../../client/types.js';
 import { useRemaining } from '../../client/hooks.js';
 import type { KaraokeLigne } from '../paroles.js';
 import type { KaraokeVolumes } from '../module.js';
-import { Paroles } from './Paroles.js';
+import { Paroles, usePosition } from './Paroles.js';
 import { useMicrosRecus } from '../../client/micro-direct.js';
 import { BoutonsVolume } from './Volumes.js';
 import { MediaStage, type HostMedia } from '../../media-quiz/client/MediaStage.js';
@@ -27,6 +27,7 @@ export function KaraokeHost({ publicState: pub, hostState, now, onAction }: Host
   useEffect(() => {
     if (bilan) play(abandon ? 'trombone' : 'applaudir');
   }, [bilan, abandon]);
+  const ecoule = usePosition(pub?.origine, now);
   const volumes = pub?.volumes ?? { voix: 60, musique: 80, echo: 25 };
   const entendus = useMicrosRecus((hostState?.enChant ?? []) as string[], volumes);
   if (!pub) return null;
@@ -67,8 +68,7 @@ export function KaraokeHost({ publicState: pub, hostState, now, onAction }: Host
   const local = media?.source.type === 'asset';
   const sansImage = media?.source.type === 'asset' && media.source.mediaKind === 'audio';
   const paroles = (hostState?.paroles ?? []) as KaraokeLigne[];
-  const ecoule = pub.segmentSeconds * 1000 - remaining;
-  const calees = pub.phase !== 'load' && paroles.length > 0 && hostState?.decalage !== null;
+  const calees = pub.phase !== 'load' && pub.phase !== 'pick' && paroles.length > 0 && hostState?.decalage !== null;
 
   return (
     <section className="karaoke-host fade-in">
@@ -92,9 +92,11 @@ export function KaraokeHost({ publicState: pub, hostState, now, onAction }: Host
       )}
 
       {onScreen && (
-        <div className="karaoke-scene">
+        <div className={`karaoke-scene ${sansImage ? 'is-son-seul' : ''}`}>
           {reglable && <BoutonsVolume cle="voix" volumes={volumes} envoyer={regler} />}
-          <div className={`karaoke-screen ${sansImage ? 'is-son' : ''} ${calees ? 'a-paroles' : ''}`}>
+          <div
+            className={`karaoke-screen ${sansImage ? 'is-son' : ''} ${onScreen && paroles.length > 0 ? 'a-paroles' : ''}`}
+          >
             <MediaStage
               media={media}
               active={onScreen}
@@ -106,18 +108,24 @@ export function KaraokeHost({ publicState: pub, hostState, now, onAction }: Host
               volume={enDirect ? volumes.musique : 100}
               onEnded={(key) => void onAction?.('video-finie', { key })}
               onPlaying={(key) => void onAction?.('video-joue', { key })}
-              onRefused={(key) => void onAction?.('video-refusee', { key })}
+              onRefused={(key, code) => void onAction?.('video-refusee', { key, ...(code ? { code } : {}) })}
+              onPosition={(key, ms) => void onAction?.('video-position', { key, ms })}
             />
-            {calees && <Paroles lignes={paroles} decalage={hostState.decalage} ecoule={ecoule} />}
           </div>
           {reglable && <BoutonsVolume cle="musique" volumes={volumes} envoyer={regler} />}
         </div>
       )}
+      {onScreen && calees && <Paroles lignes={paroles} decalage={hostState.decalage} ecoule={ecoule} grandes />}
+      {onScreen && hostState?.sansParoles && <p className="muted">Paroles introuvables pour cette chanson.</p>}
 
       {pub.phase === 'load' && (
         <p className="karaoke-line">
-          {local ? 'La chanson arrive.' : 'La chanson arrive, parfois après une publicité.'} {pub.singerName},
-          tenez-vous prêt !
+          {pub.essai > 0
+            ? 'Cette version est bloquée, on en essaie une autre.'
+            : local
+              ? 'La chanson arrive.'
+              : 'La chanson arrive, parfois après une publicité.'}{' '}
+          {pub.singerName}, tenez-vous prêt !
         </p>
       )}
 

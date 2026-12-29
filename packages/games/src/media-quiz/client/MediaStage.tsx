@@ -84,7 +84,9 @@ interface MediaStageProps {
   /** L’extrait joue vraiment (après une publicité éventuelle). Reçoit la clé du média. */
   onPlaying?: (key: number) => void;
   /** Le service de vidéo refuse l’extrait. Reçoit la clé du média. */
-  onRefused?: (key: number) => void;
+  onRefused?: (key: number, code?: number) => void;
+  /** Position dans la vidéo (ms), donnée toutes les quelques secondes pendant la lecture. */
+  onPosition?: (key: number, ms: number) => void;
   /** La vidéo est arrivée à sa fin, avant la durée prévue. Reçoit la clé du média. */
   onEnded?: (key: number) => void;
   /** Volume de la vidéo, de 0 à 100. */
@@ -94,6 +96,7 @@ interface MediaStageProps {
 /* ---------- Lecteur ---------- */
 
 const REFUSED = 'Cette vidéo ne peut pas être lue (privée, supprimée ou non autorisée).';
+const POSITION_MS = 3000;
 /** Sans script, le lecteur ne dit pas quand il joue : on compte ce délai après l’affichage du cadre. */
 const EMBED_START_MS = 3000;
 /** Au-delà, YouTube attend sans doute un geste. */
@@ -110,6 +113,7 @@ export function MediaStage({
   replayable = true,
   onPlaying,
   onRefused,
+  onPosition,
   onEnded,
   volume = 100,
 }: MediaStageProps) {
@@ -123,8 +127,8 @@ export function MediaStage({
   const yt = useRef<CadreYouTube | null>(null);
   const dm = useRef<DailymotionPlayer | null>(null);
   const stopTimer = useRef<number | undefined>(undefined);
-  const callbacks = useRef({ onPlaying, onRefused, onEnded });
-  callbacks.current = { onPlaying, onRefused, onEnded };
+  const callbacks = useRef({ onPlaying, onRefused, onEnded, onPosition });
+  callbacks.current = { onPlaying, onRefused, onEnded, onPosition };
   const volumeNow = useRef(volume);
   volumeNow.current = volume;
   const mutedNow = useRef(muted);
@@ -157,11 +161,17 @@ export function MediaStage({
       scheduleStop();
       callbacks.current.onPlaying?.(media.key);
     };
-    const refuse = (message: string) => {
+    let dite = 0;
+    const position = (secondes: number | undefined) => {
+      if (cancelled || !announced || secondes === undefined || performance.now() - dite < POSITION_MS) return;
+      dite = performance.now();
+      callbacks.current.onPosition?.(media.key, Math.max(0, Math.round(secondes * 1000)));
+    };
+    const refuse = (message: string, code?: number) => {
       if (cancelled) return;
       setNeedsTap(false);
       setError(message);
-      callbacks.current.onRefused?.(media.key);
+      callbacks.current.onRefused?.(media.key, code);
     };
     const ended = () => {
       if (!cancelled && announced) callbacks.current.onEnded?.(media.key);
@@ -182,6 +192,8 @@ export function MediaStage({
       if (voixBaissee) baisserVoix(el);
       el.addEventListener('playing', playing);
       el.addEventListener('error', onFail);
+      const onTime = () => position(el.currentTime);
+      el.addEventListener('timeupdate', onTime);
       el.addEventListener('ended', ended);
       if (el.error) onFail();
       if (el.readyState >= 1) onReady();
@@ -192,6 +204,7 @@ export function MediaStage({
         el.removeEventListener('loadedmetadata', onReady);
         el.removeEventListener('playing', playing);
         el.removeEventListener('error', onFail);
+        el.removeEventListener('timeupdate', onTime);
         el.removeEventListener('ended', ended);
       };
     }
@@ -220,6 +233,7 @@ export function MediaStage({
           const { VIDEO_PLAYING, VIDEO_TIMECHANGE, VIDEO_END, PLAYER_ERROR, PLAYER_PLAYBACKPERMISSION } = api.events;
           // Une publicité envoie ses propres événements : ceux-ci ne concernent que la chanson.
           for (const event of [VIDEO_PLAYING, VIDEO_TIMECHANGE]) if (event) player.on(event, playing);
+          if (VIDEO_TIMECHANGE) player.on(VIDEO_TIMECHANGE, (state) => position(state?.videoTime));
           if (VIDEO_END) player.on(VIDEO_END, ended);
           player.setVolume?.(volumeNow.current / 100);
           if (PLAYER_ERROR) player.on(PLAYER_ERROR, () => refuse(REFUSED));
@@ -254,7 +268,8 @@ export function MediaStage({
         pret: () => player.volume(volumeNow.current),
         joue: playing,
         fini: ended,
-        refuse: () => refuse(REFUSED),
+        refuse: (code) => refuse(code ? `${REFUSED} Code YouTube : ${code}.` : REFUSED, code),
+        position,
       },
     );
     yt.current = player;

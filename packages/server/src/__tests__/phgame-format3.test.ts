@@ -50,8 +50,8 @@ function issuesOf(bytes: Uint8Array): string[] {
 }
 
 describe('format 3 : recettes', () => {
-  it('le moteur annonce la version 0.45.1 et le module recette', () => {
-    expect(PARTYHUB_ENGINE.version).toBe('0.45.1');
+  it('le moteur annonce la version 0.46.0 et le module recette', () => {
+    expect(PARTYHUB_ENGINE.version).toBe('0.46.0');
     expect(PARTYHUB_ENGINE.modules).toContain('recipe');
     expect(PHGAME_FORMAT_VERSION).toBe(4);
   });

@@ -26,6 +26,7 @@ import { PROPOSAL_MAX_PENDING, PROPOSAL_MAX_PER_DAY, type BoumBankService } from
 import { ANNONCES, IMPORT_MAX_BYTES, isBankType, type MomentAnnonce } from '@partyhub/games';
 import { z } from 'zod';
 import type { Extraits } from '../extraits.js';
+import { CSP_LECTEUR, PAGE_LECTEUR, SCRIPT_LECTEUR } from './lecteur-youtube.js';
 import { CLE_DU_SERVICE, type FichierWeb, type MediasServeur, type ServiceWeb } from '../medias-web.js';
 import type { AssetService } from '../assets/service.js';
 import { PackageExportError, type PackageService } from '../packages/service.js';
@@ -257,11 +258,24 @@ export function createApp(deps: AppDeps): express.Express {
       // Une URL blob ne peut être créée que par ce site ; elle n’autorise pas de script ni de contenu externe.
       "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; " +
         "script-src 'self' https://www.youtube.com https://geo.dailymotion.com; " +
-        "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://geo.dailymotion.com https://www.dailymotion.com; " +
+        "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://geo.dailymotion.com https://www.dailymotion.com " +
+        // Le lecteur YouTube passe par l’adresse publique de PartyHub : voir lecteur-youtube.ts.
+        'https://*.pages.dev https://*.workers.dev https://*.trycloudflare.com; ' +
         "media-src 'self' data: blob: https://upload.wikimedia.org; connect-src 'self' ws: wss: https://www.youtube.com https://geo.dailymotion.com; object-src 'none'; " +
         "base-uri 'self'; frame-ancestors 'self'",
     );
     next();
+  });
+
+  app.get('/lecteur-youtube', (_req, res) => {
+    res.removeHeader('X-Frame-Options');
+    res.setHeader('Content-Security-Policy', CSP_LECTEUR);
+    res.setHeader('Cache-Control', 'no-cache');
+    res.type('html').send(PAGE_LECTEUR);
+  });
+  app.get('/lecteur-youtube.js', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.type('js').send(SCRIPT_LECTEUR);
   });
 
   // --- API publique ---------------------------------------------------------
@@ -270,6 +284,12 @@ export function createApp(deps: AppDeps): express.Express {
 
   api.get('/health', (_req, res) => {
     res.json({ ok: true });
+  });
+
+  /** Adresses publiques de ce serveur, pour le lecteur YouTube de la TV : la fixe, puis celle du moment. */
+  api.get('/lecteur-youtube', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ bases: deps.tunnel?.()?.publiques() ?? [] });
   });
 
   /** Fonctions facultatives du serveur, selon sa configuration. Aucun secret. */
