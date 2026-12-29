@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameContext, PlayerRef } from '@partyhub/shared';
 import { directionsAt } from '../client/Croix.js';
 import { bombesParty, type BombesPartyState } from '../bombes-party/module.js';
-import { CHANSONS } from '../karaoke/chansons.js';
+import { CHANSONS, RAYONS } from '../karaoke/chansons.js';
 import { karaoke, runKaraokeJob, setKaraokeVideos, type KaraokeState } from '../karaoke/module.js';
 import { aToucher, caler, ligneA, REFLEXE_MS } from '../karaoke/paroles.js';
 import { parseSongLink, validSongId } from '../karaoke/source.js';
@@ -103,18 +103,87 @@ describe('Bombes party : direction maintenue', () => {
 describe('Karaoké', () => {
   const players = crew(3);
   const song = { source: 'dailymotion', videoId: 'x2p20ai', title: 'Les lacs du Connemara', channel: '', startSec: 60 };
-  function open() {
-    const b = bench<KaraokeState>(karaoke, players);
-    const state = must(karaoke.start(karaoke.initialize(karaoke.defaultSettings, players, b.ctx), b.ctx));
+  function open(reglages: Partial<KaraokeState['settings']> = { formule: 'rejeu' }, qui = players) {
+    const b = bench<KaraokeState>(karaoke, qui);
+    const settings = { ...karaoke.defaultSettings, ...reglages };
+    const state = must(karaoke.start(karaoke.initialize(settings, qui, b.ctx), b.ctx));
     const singer = players.find((p) => p.id === state.order[0])!;
     return { b, state, singer };
   }
   const host = (s: KaraokeState) =>
     karaoke.getHostState(s) as { media: { key: number; source: object } | null; muted: boolean };
 
+  describe('en direct', () => {
+    const youtube = { source: 'youtube' as const, videoId: 'N6KvA-_up_w', title: 'Titre', channel: 'Chaîne' };
+    /** Chanson entière, vérifiée par le serveur, qui joue sur la TV. */
+    function chante(durationSec: number | null, reglages: Partial<KaraokeState['settings']> = {}, qui = players) {
+      const o = open(reglages, qui);
+      const video = { ...youtube, durationSec };
+      let s: KaraokeState = { ...o.state, answers: { [o.singer.id]: { kind: 'check', video } } };
+      s = must(karaoke.handleAction(s, o.singer, 'sing', { ...youtube, startSec: 30 }, o.b.ctx));
+      s = must(karaoke.handleHostAction!(s, 'video-joue', { key: s.playback }, o.b.ctx));
+      expect(s.phase).toBe('sing');
+      return { ...o, s, autres: qui.filter((p) => p.id !== o.singer.id) };
+    }
+    const agir = (s: KaraokeState, p: PlayerRef, type: string, b: { ctx: GameContext }, payload: unknown = {}) =>
+      karaoke.handleAction(s, p, type, payload, b.ctx);
+
+    it('laisse passer la chanson entière, et note dès que la TV annonce la fin', () => {
+      const { b, s, singer, autres } = chante(240);
+      expect(host(s).media).toMatchObject({ startSec: 30, durationSec: 222 });
+      let t = b.run(s, 200_000);
+      expect(t.phase).toBe('sing');
+      expect(agir(t, singer, 'recording', b, { dataUrl: 'data:audio/webm;base64,AAAA' }).ok).toBe(false);
+      expect(must(karaoke.handleHostAction!(t, 'video-finie', { key: t.playback - 1 }, b.ctx)).phase).toBe('sing');
+      t = must(karaoke.handleHostAction!(t, 'video-finie', { key: t.playback }, b.ctx));
+      expect(t.phase).toBe('vote');
+      for (const p of autres) t = must(agir(t, p, 'rate', b, { stars: 4 }));
+      expect(t.points[singer.id]).toBe(40);
+    });
+    it('ne reste jamais bloqué si la TV ne dit pas que la chanson est finie', () => {
+      const { b, s } = chante(null);
+      expect(b.run(s, 500_000).phase).not.toBe('sing');
+    });
+    it('ouvre un second micro en duo, pas un troisième, et partage les points', () => {
+      const { b, s, singer, autres } = chante(200, { micros: 2 });
+      const [duo, public_] = autres as [PlayerRef, PlayerRef];
+      let t = must(agir(s, duo, 'rejoindre', b));
+      expect(karaoke.getHostState(t)).toMatchObject({ enChant: [singer.id, duo.id] });
+      expect(agir(t, public_, 'rejoindre', b).ok).toBe(false);
+      expect(agir(t, duo, 'terminer', b).ok).toBe(false);
+      t = must(agir(t, singer, 'terminer', b));
+      expect(agir(t, duo, 'rate', b, { stars: 5 }).ok).toBe(false);
+      t = must(agir(t, public_, 'rate', b, { stars: 5 }));
+      expect(t.points).toMatchObject({ [singer.id]: 50, [duo.id]: 25 });
+      // Au passage suivant, chacun a reposé son micro.
+      expect(b.run(t, 10_000).choeur).toEqual([]);
+    });
+    it('règle la voix, la musique et l’écho depuis un téléphone ou la TV', () => {
+      const { b, s, singer } = chante(200);
+      let t = must(agir(s, singer, 'volumes', b, { voix: 90 }));
+      t = must(karaoke.handleHostAction!(t, 'volumes', { musique: 40 }, b.ctx));
+      expect(karaoke.getPublicState(t)).toMatchObject({ volumes: { voix: 90, musique: 40, echo: 25 } });
+      expect(agir(t, singer, 'volumes', b, { voix: 900 }).ok).toBe(false);
+    });
+    it('se joue seul, sur plusieurs chansons', () => {
+      const { b, s, singer } = chante(200, { tours: 2 }, players.slice(0, 1));
+      expect(s.order).toEqual([singer.id, singer.id]);
+      let t = must(agir(s, singer, 'terminer', b));
+      expect(t).toMatchObject({ phase: 'reveal', average: null });
+      t = b.run(t, 10_000);
+      expect(t).toMatchObject({ phase: 'pick', index: 1 });
+    });
+  });
+
   it('propose des vidéos distinctes et valides', () => {
     expect(new Set(CHANSONS.map((c) => c.videoId)).size).toBe(CHANSONS.length);
     for (const c of CHANSONS) expect(validSongId(c.source, c.videoId)).toBe(true);
+  });
+  it('range une centaine de titres par rayon, sans doublon ni ligne mal écrite', () => {
+    const tous = RAYONS.flatMap((r) => r.titres);
+    expect(tous.length).toBeGreaterThanOrEqual(100);
+    expect(new Set(tous.map((t) => `${t.channel} ${t.title}`.toLowerCase())).size).toBe(tous.length);
+    for (const t of tous) expect(t.channel && t.title).toBeTruthy();
   });
   it('retrouve une chanson de la liste dont l’extrait a disparu', async () => {
     const { source, videoId, title, channel } = CHANSONS[0]!;

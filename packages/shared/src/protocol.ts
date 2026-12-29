@@ -206,6 +206,16 @@ export interface LobbyView {
   grille: EtatGrille | null;
 }
 
+/**
+ * Micro en direct : le téléphone et la TV se mettent d’accord par ces messages, puis la voix va de l’un à l’autre sans
+ * passer par le serveur. `pret` : le micro est ouvert ; `appel` : la TV demande qui a un micro ouvert.
+ */
+export interface MicroSignal {
+  type: 'pret' | 'appel' | 'offre' | 'reponse' | 'chemin' | 'fin';
+  /** Description ou chemin réseau, tels que le navigateur les donne. */
+  corps?: string;
+}
+
 /** Invités à distance : adresse publique temporaire ouverte par Cloudflare. */
 export interface TunnelView {
   /** Faux si l’installation ne contient pas l’outil de Cloudflare. */
@@ -324,6 +334,7 @@ export interface ClientToServerEvents {
   'host:addBot': (ack: Ack) => void;
   /** Lit l’état des invités à distance ; avec `on`, ouvre ou ferme l’adresse publique. */
   'host:tunnel': (p: { on?: boolean }, ack: Ack<{ tunnel: TunnelView }>) => void;
+  'host:micro': (p: { playerId: string; signal: MicroSignal }) => void;
   'host:removeBot': (p: { playerId: string }, ack: Ack) => void;
   'host:chat': (p: { text: string }, ack: Ack) => void;
   'host:reaction': (p: { emoji: string }, ack: Ack) => void;
@@ -347,6 +358,8 @@ export interface ClientToServerEvents {
   'player:lobby-mood': (p: LobbyMoodChoice, ack: Ack) => void;
   'player:grille': (p: ActionGrille, ack: Ack) => void;
   'player:voice': (p: { id: string }, ack: Ack) => void;
+  /** Micro en direct. Sans `vers`, tous les écrans principaux ; sinon celui qui a écrit. */
+  'player:micro': (p: { vers?: string; signal: MicroSignal }) => void;
   /** Selfie du joueur, montré à la place de son avatar le temps de la salle ; null le retire. */
   'player:selfie': (p: { image: string | null }, ack: Ack) => void;
   /** Capteurs du téléphone : pas d’accusé, relayé seulement aux écrans pendant une partie. */
@@ -371,5 +384,7 @@ export interface ServerToClientEvents {
   'room:lobby-mood': (e: LobbyMoodEvent) => void;
   'room:lobby-position': (e: LobbyPositionEvent) => void;
   'room:voice': (e: VoiceEvent) => void;
+  /** Micro en direct. `de` : le joueur (reçu par la TV), ou l’écran (reçu par le téléphone). */
+  'room:micro': (e: { de: string; signal: MicroSignal }) => void;
   'room:sensor': (e: SensorEvent) => void;
 }

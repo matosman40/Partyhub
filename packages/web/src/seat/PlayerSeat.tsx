@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   PLATEAU_TEST_ID,
   PROFILE_SESSION_EXPIRED,
@@ -11,11 +11,18 @@ import {
 import { createSocket, type AppSocket } from '../realtime.js';
 import { newId } from '../api.js';
 import { viewsFor } from '../games.js';
-import { AvatarsContext, GrilleControleur, PauseContext, SensorSenderContext } from '@partyhub/games/client';
+import {
+  AvatarsContext,
+  GrilleControleur,
+  MicroContext,
+  PauseContext,
+  SensorSenderContext,
+} from '@partyhub/games/client';
 import { PlayerAvatar } from '../components/PlayerAvatar.js';
 import { ChatPanel, EmoteBar } from '../components/Social.js';
 import { Link } from 'react-router-dom';
 import { VoiceBar } from './VoiceBar.js';
+import { microDuJoueur } from '../micro.js';
 import { ExpressionRow } from './ExpressionRow.js';
 import { CreateProfileForm } from '../profile/CreateProfileForm.js';
 import { ConnectingNotice } from '../components/ConnectingNotice.js';
@@ -123,6 +130,7 @@ export function PlayerSeat({
   onProfileRejected,
 }: PlayerSeatProps) {
   const [socket] = useState<AppSocket>(() => createSocket());
+  const micro = useMemo(() => microDuJoueur(socket), [socket]);
   // Lu par les callbacks de connexion, qui sont figés au premier rendu : toujours le profil courant.
   const profileRef = useRef({ profileId, profileToken });
   profileRef.current = { profileId, profileToken };
@@ -775,16 +783,18 @@ export function PlayerSeat({
               {lobby.status === 'ended' && <MyResult lobby={lobby} playerId={you.id} />}
               <GameViewBoundary gameId={lobby.game.id} publicState={game.public}>
                 <Suspense fallback={<p className="muted">Chargement du jeu…</p>}>
-                  <SensorSenderContext.Provider value={sendSensor}>
-                    <views.Player
-                      publicState={game.public}
-                      playerState={game.player}
-                      playerId={you.id}
-                      now={view.now}
-                      send={send}
-                      connected={connected}
-                    />
-                  </SensorSenderContext.Provider>
+                  <MicroContext.Provider value={micro}>
+                    <SensorSenderContext.Provider value={sendSensor}>
+                      <views.Player
+                        publicState={game.public}
+                        playerState={game.player}
+                        playerId={you.id}
+                        now={view.now}
+                        send={send}
+                        connected={connected}
+                      />
+                    </SensorSenderContext.Provider>
+                  </MicroContext.Provider>
                 </Suspense>
               </GameViewBoundary>
               <PendingNotice gameId={lobby.game.id} publicState={game.public} />

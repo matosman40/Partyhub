@@ -1,5 +1,5 @@
 /** Réglage à choix courts, en boutons : plus rapide qu’une liste à la télécommande. */
-export function ReglageBoutons({
+export function ReglageBoutons<V extends string | number | boolean>({
   id,
   label,
   value,
@@ -10,9 +10,9 @@ export function ReglageBoutons({
   id: string;
   label: string;
   value: unknown;
-  options: Array<{ value: number | boolean; label: string }>;
+  options: Array<{ value: V; label: string }>;
   disabled: boolean;
-  onChange: (value: number | boolean) => void;
+  onChange: (value: V) => void;
 }) {
   return (
     <>

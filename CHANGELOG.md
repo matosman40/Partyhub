@@ -4,6 +4,21 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.39.0] - 2026-12-29
+
+### Ajouté
+
+- Karaoké en direct : le téléphone sert de micro sans fil et la voix sort de la TV, avec un léger écho. Seul, en duo ou jusqu’à six chanteurs.
+- Volumes de la voix, de la musique et de l’écho, réglables sur le téléphone ; voix et musique aussi à la télécommande.
+- Chansons entières : elles viennent de YouTube avec une clé gratuite, ou d’un lien collé. Sans clé, les extraits de 30 secondes restent là.
+- Plus de cent titres rangés en cinq rayons : tubes, années 80-90, variété, fête et international.
+- Réglages du karaoké : en direct ou enregistré, nombre de micros, nombre de chansons par joueur. Le jeu se joue aussi seul.
+
+### Modifié
+
+- Les vidéos YouTube utilisent un lecteur plus simple, qui se lance mieux sur une TV.
+- L’ancien karaoké (un passage court, puis le rejeu de la voix) est devenu la formule « Enregistré ».
+
 ## [0.38.0] - 2026-12-29
 
 ### Ajouté

@@ -3,11 +3,20 @@ import { play } from '../../client/audio.js';
 import type { HostViewProps } from '../../client/types.js';
 import { useRemaining } from '../../client/hooks.js';
 import type { KaraokeLigne } from '../paroles.js';
+import type { KaraokeVolumes } from '../module.js';
 import { Paroles } from './Paroles.js';
+import { useMicrosRecus } from '../../client/micro-direct.js';
+import { BoutonsVolume } from './Volumes.js';
 import { MediaStage, type HostMedia } from '../../media-quiz/client/MediaStage.js';
 
 function seconds(ms: number): number {
   return Math.ceil(ms / 1000);
+}
+
+/** Durée restante : « 2:05 », ou les secondes seules sous la minute. */
+function duree(ms: number): string {
+  const s = seconds(ms);
+  return s < 60 ? `${s} s` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
 /** Écran principal : le passage avec le son, la voix rejouée sans l’image, puis la note du public. */
@@ -18,13 +27,17 @@ export function KaraokeHost({ publicState: pub, hostState, now, onAction }: Host
   useEffect(() => {
     if (bilan) play(abandon ? 'trombone' : 'applaudir');
   }, [bilan, abandon]);
+  const volumes = pub?.volumes ?? { voix: 60, musique: 80, echo: 25 };
+  const entendus = useMicrosRecus((hostState?.enChant ?? []) as string[], volumes);
   if (!pub) return null;
 
   if (pub.phase === 'ready') {
     return (
       <section className="karaoke-host card fade-in">
         <h2>{pub.name}</h2>
-        <p className="muted">Chacun chante un passage à tour de rôle. Les téléphones cherchent les chansons.</p>
+        <p className="muted">
+          Chacun chante à tour de rôle. Les téléphones cherchent les chansons et servent de micro.
+        </p>
       </section>
     );
   }
@@ -48,7 +61,10 @@ export function KaraokeHost({ publicState: pub, hostState, now, onAction }: Host
   const onScreen = ['load', 'repete', 'sing', 'replay'].includes(pub.phase);
   const media = (hostState?.media ?? null) as HostMedia | null;
 
-  const direct = media?.source.type === 'asset';
+  const enDirect = pub.formule === 'direct';
+  const reglable = enDirect && pub.phase === 'sing' && Boolean(onAction);
+  const regler = (v: Partial<KaraokeVolumes>) => void onAction?.('volumes', v);
+  const local = media?.source.type === 'asset';
   const sansImage = media?.source.type === 'asset' && media.source.mediaKind === 'audio';
   const paroles = (hostState?.paroles ?? []) as KaraokeLigne[];
   const ecoule = pub.segmentSeconds * 1000 - remaining;
@@ -60,7 +76,7 @@ export function KaraokeHost({ publicState: pub, hostState, now, onAction }: Host
         <span className="muted small">
           Passage {pub.index + 1} sur {pub.total}
         </span>
-        <h2>{pub.singerName}</h2>
+        <h2>{[pub.singerName, ...(pub.choeur ?? [])].join(' et ')}</h2>
         {pub.song && (
           <p className="karaoke-song">
             <strong>{pub.song.title}</strong>
@@ -76,25 +92,31 @@ export function KaraokeHost({ publicState: pub, hostState, now, onAction }: Host
       )}
 
       {onScreen && (
-        <div className={`karaoke-screen ${sansImage ? 'is-son' : ''} ${calees ? 'a-paroles' : ''}`}>
-          <MediaStage
-            media={media}
-            active={onScreen}
-            kind="film"
-            picture={!sansImage}
-            voixBaissee={Boolean(hostState?.voixBaissee)}
-            replayable={false}
-            muted={Boolean(hostState?.muted)}
-            onPlaying={(key) => void onAction?.('video-joue', { key })}
-            onRefused={(key) => void onAction?.('video-refusee', { key })}
-          />
-          {calees && <Paroles lignes={paroles} decalage={hostState.decalage} ecoule={ecoule} />}
+        <div className="karaoke-scene">
+          {reglable && <BoutonsVolume cle="voix" volumes={volumes} envoyer={regler} />}
+          <div className={`karaoke-screen ${sansImage ? 'is-son' : ''} ${calees ? 'a-paroles' : ''}`}>
+            <MediaStage
+              media={media}
+              active={onScreen}
+              kind="film"
+              picture={!sansImage}
+              voixBaissee={Boolean(hostState?.voixBaissee)}
+              replayable={false}
+              muted={Boolean(hostState?.muted)}
+              volume={enDirect ? volumes.musique : 100}
+              onEnded={(key) => void onAction?.('video-finie', { key })}
+              onPlaying={(key) => void onAction?.('video-joue', { key })}
+              onRefused={(key) => void onAction?.('video-refusee', { key })}
+            />
+            {calees && <Paroles lignes={paroles} decalage={hostState.decalage} ecoule={ecoule} />}
+          </div>
+          {reglable && <BoutonsVolume cle="musique" volumes={volumes} envoyer={regler} />}
         </div>
       )}
 
       {pub.phase === 'load' && (
         <p className="karaoke-line">
-          {direct ? 'La chanson arrive.' : 'La chanson arrive, parfois après une publicité.'} {pub.singerName},
+          {local ? 'La chanson arrive.' : 'La chanson arrive, parfois après une publicité.'} {pub.singerName},
           tenez-vous prêt !
         </p>
       )}
@@ -115,7 +137,16 @@ export function KaraokeHost({ publicState: pub, hostState, now, onAction }: Host
 
       {pub.phase === 'sing' && (
         <p className="karaoke-line">
-          {pub.singerName} chante, les autres aussi <span className="karaoke-count">{seconds(remaining)} s</span>
+          {enDirect ? (
+            <>
+              {entendus.length > 0 ? '🎤 En direct' : 'Le micro arrive…'}
+              {pub.dureeConnue && <span className="karaoke-count"> {duree(remaining)}</span>}
+            </>
+          ) : (
+            <>
+              {pub.singerName} chante, les autres aussi <span className="karaoke-count">{seconds(remaining)} s</span>
+            </>
+          )}
         </p>
       )}
 
@@ -133,7 +164,7 @@ export function KaraokeHost({ publicState: pub, hostState, now, onAction }: Host
           {pub.abandoned ? (
             <p>Pas de chanson cette fois : aucun point.</p>
           ) : pub.average === null ? (
-            <p>Pas de note pour ce passage.</p>
+            <p>{pub.playerCount > 1 ? 'Pas de note pour ce passage.' : 'Bravo ! La salle est debout.'}</p>
           ) : (
             <p>
               Moyenne : {pub.average.toFixed(1).replace('.', ',')} sur 5 · <strong>+{pub.gained} points</strong> pour{' '}

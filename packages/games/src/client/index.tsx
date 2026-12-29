@@ -5,6 +5,8 @@ import type { GameClientViews } from './types.js';
 export type { GameClientViews, HostViewProps, PlayerViewProps, SettingsProps } from './types.js';
 export { Avatar, Podium } from './ui.js';
 export { Animateur, DECORS, DecorObjets, Objet, PERSONNAGES, Personnage, Savante } from './Objet.js';
+export { MicroContext } from './micro-direct.js';
+export type { MicroLien } from './micro-direct.js';
 export { AvatarsContext, MoodsContext } from './avatar-context.js';
 export type { AvatarData } from './avatar-context.js';
 export { Character } from './character.js';
@@ -176,18 +178,12 @@ export const clientViews: Record<string, GameClientViews> = {
     };
   }),
   karaoke: lazyViews(async () => {
-    const [{ KaraokeHost }, { KaraokePlayer }] = await Promise.all([
+    const [{ KaraokeHost }, { KaraokePlayer }, { KaraokeSettingsForm }] = await Promise.all([
       import('../karaoke/client/HostScreen.js'),
       import('../karaoke/client/PlayerScreen.js'),
+      import('../karaoke/client/Settings.js'),
     ]);
-    return {
-      Settings: fieldSettings([
-        { key: 'segmentSeconds', label: 'Secondes par passage', min: 6, max: 25 },
-        { key: 'pickSeconds', label: 'Secondes pour choisir', min: 20, max: 180 },
-      ]),
-      Host: KaraokeHost,
-      Player: KaraokePlayer,
-    };
+    return { Settings: KaraokeSettingsForm, Host: KaraokeHost, Player: KaraokePlayer };
   }),
   'humour-noir': recipeViews,
   'derniere-tournee': lazyViews(async () => {

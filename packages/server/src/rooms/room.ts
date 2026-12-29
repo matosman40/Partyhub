@@ -327,6 +327,10 @@ export class Room {
     return [...this.screens];
   }
 
+  playerSocketIds(playerId: string): string[] {
+    return [...(this.players.get(playerId)?.sockets ?? [])];
+  }
+
   /** Profil lié à un joueur, ou null pour un invité. */
   profileOf(playerId: string): string | null {
     return this.players.get(playerId)?.profileId ?? null;

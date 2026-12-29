@@ -3,6 +3,7 @@ import { Suspense, lazy, useEffect, useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { ChampionshipSettings, ChatMessage, HostRoomView } from '@partyhub/shared';
 import { DEVICE_KIND_LABELS } from '@partyhub/shared';
+import { microsDeLaTv } from '../micro.js';
 import { getSocket } from '../realtime.js';
 import { viewsFor } from '../games.js';
 import { PlayerAvatar } from '../components/PlayerAvatar.js';
@@ -28,6 +29,7 @@ import { read3DPreference, supportsWebGL, write3DPreference } from '../three/pre
 import {
   DecorObjets,
   AvatarsContext,
+  MicroContext,
   BotsContext,
   MoodsContext,
   PauseContext,
@@ -66,6 +68,7 @@ export function TvPage() {
   // Le profil actif de cet appareil joue la place « Jouer depuis cet écran » : même personnage partout.
   const seatProfile = useActiveProfile();
 
+  const [micros] = useState(() => microsDeLaTv(getSocket()));
   const [view, setView] = useState<HostRoomView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [closed, setClosed] = useState<string | null>(null);
@@ -194,7 +197,9 @@ export function TvPage() {
         {views && game && (
           <GameViewBoundary gameId={lobby.game.id} publicState={game.public}>
             <Suspense fallback={<p className="muted">Chargement du jeu…</p>}>
-              <views.Host publicState={game.public} hostState={game.host} now={view.now} onAction={sendGameAction} />
+              <MicroContext.Provider value={micros}>
+                <views.Host publicState={game.public} hostState={game.host} now={view.now} onAction={sendGameAction} />
+              </MicroContext.Provider>
             </Suspense>
           </GameViewBoundary>
         )}
