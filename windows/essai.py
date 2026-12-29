@@ -15,7 +15,10 @@ with sync_playwright() as p:
         f.wait_for_timeout(500)
         tels.append(f)
     assert tels[0].evaluate('isSecureContext && !!navigator.mediaDevices'), 'micro indisponible : contexte non sûr'
-    tv = ctx(viewport=dict(width=1280, height=720), user_agent='Mozilla/5.0 (Linux; Android 12) Chrome/120 Android TV PartyHubTV/1.0').new_page()
+    ecran = ctx(viewport=dict(width=1280, height=720), user_agent='Mozilla/5.0 (Linux; Android 12) Chrome/120 Android TV PartyHubTV/1.0')
+    # Ce que l'application Android TV ajoute à la page.
+    ecran.add_init_script(open('android-tv/app/src/main/assets/tv.js', encoding='utf-8').read())
+    tv = ecran.new_page()
     tv.goto(B)
     tv.wait_for_timeout(1500)
     tv.keyboard.press('Enter')
