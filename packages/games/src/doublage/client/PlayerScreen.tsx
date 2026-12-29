@@ -35,13 +35,15 @@ export function DoublagePlayer({ publicState, playerState, now, send }: PlayerVi
   const { scene } = pub;
 
   if (pub.phase === 'vote' && me.jury) return <Vote scene={scene} me={me} send={send} />;
-  if (me.role && pub.phase === 'casting') return <Affectation scene={scene} role={me.role} style={pub.style} />;
+  if (me.role && pub.phase === 'casting')
+    return <Affectation scene={scene} role={me.role} solo={pub.solo} style={pub.style} />;
   if (me.role && (pub.phase === 'projection' || pub.phase === 'preparation')) {
     return (
       <Loge
         key={pub.index}
         scene={scene}
         role={me.role}
+        miens={me.roles}
         style={pub.style}
         pret={me.pret}
         send={send}
@@ -54,7 +56,17 @@ export function DoublagePlayer({ publicState, playerState, now, send }: PlayerVi
     );
   }
   if (me.role && pub.phase === 'doublage') {
-    return <Prompteur scene={scene} role={me.role} endsAt={pub.endsAt} now={now} micro={micro} send={send} />;
+    return (
+      <Prompteur
+        key={pub.prise?.numero ?? 0}
+        scene={scene}
+        role={me.role}
+        endsAt={pub.endsAt}
+        now={now}
+        micro={micro}
+        send={send}
+      />
+    );
   }
 
   const lignes: Partial<Record<DoublagePublic['phase'], string>> = {
@@ -69,21 +81,32 @@ export function DoublagePlayer({ publicState, playerState, now, send }: PlayerVi
         🍿
       </p>
       <h2>{scene.titre}</h2>
-      <p>{lignes[pub.phase] ?? `${liste(scene.roles.map((r) => r.name))} passent au micro. Vous êtes le jury.`}</p>
+      <p>
+        {lignes[pub.phase] ?? `Au micro : ${liste([...new Set(scene.roles.map((r) => r.name))])}. Vous êtes le jury.`}
+      </p>
       <p className="muted">{me.points} points</p>
     </section>
   );
 }
 
-function Affectation({ scene, role, style }: { scene: Extrait; role: Role; style: string }) {
+function Affectation({ scene, role, solo, style }: { scene: Extrait; role: Role; solo: boolean; style: string }) {
   const moi = scene.roles.find((r) => r.role === role)!;
   return (
     <section className={`player-game fade-in tl-phone db-tel is-${role}`}>
       <p className="tl-icone" aria-hidden="true">
         🎬
       </p>
-      <h2>Vous doublez : {moi.personnage}</h2>
-      <p className="db-pastille">Votre couleur</p>
+      {solo ? (
+        <>
+          <h2>Seul en scène</h2>
+          <p>Vous jouez tout le monde, un personnage à la fois : {liste(scene.roles.map((r) => r.personnage))}.</p>
+        </>
+      ) : (
+        <>
+          <h2>Vous doublez : {moi.personnage}</h2>
+          <p className="db-pastille">Votre couleur</p>
+        </>
+      )}
       {style && <p className="tl-secret">{style}</p>}
     </section>
   );
@@ -93,6 +116,7 @@ function Affectation({ scene, role, style }: { scene: Extrait; role: Role; style
 function Loge({
   scene,
   role,
+  miens: mesRoles,
   style,
   pret,
   send,
@@ -101,6 +125,7 @@ function Loge({
 }: {
   scene: Extrait;
   role: Role;
+  miens: Role[];
   style: string;
   pret: boolean;
   send: Send;
@@ -129,7 +154,7 @@ function Loge({
       );
       return;
     }
-    const miens = scene.repliques.flatMap((r, i) => (r.role === role ? [textes[i] ?? r.texte] : []));
+    const miens = scene.repliques.flatMap((r, i) => (mesRoles.includes(r.role) ? [textes[i] ?? r.texte] : []));
     const res = await send('pret', { textes: miens, micro: avecMicro });
     setBusy(false);
     if (!res.ok) setError(res.error ?? 'Refusé');
@@ -150,15 +175,18 @@ function Loge({
   }
   return (
     <section className={`player-game fade-in tl-phone db-tel is-${role}`}>
-      <h2>{moi.personnage}</h2>
+      <h2>{mesRoles.length > 1 ? 'Votre spectacle solo' : moi.personnage}</h2>
       {style && <p className="tl-secret">{style}</p>}
       <p className="muted">Touchez une réplique pour la réécrire.</p>
       <ol className="db-texte">
         {scene.repliques.map((r, i) =>
-          r.role === role ? (
-            <li key={i} className="is-moi">
+          mesRoles.includes(r.role) ? (
+            <li key={i} className={`is-moi is-${r.role}`}>
               <label>
-                <span>Vous · {Math.max(1, Math.round((r.fin - r.debut) / 1000))} s</span>
+                <span>
+                  {mesRoles.length > 1 ? scene.roles.find((x) => x.role === r.role)?.personnage : 'Vous'} ·{' '}
+                  {Math.max(1, Math.round((r.fin - r.debut) / 1000))} s
+                </span>
                 <textarea
                   rows={(textes[i] ?? r.texte).length > 62 ? 4 : 2}
                   maxLength={TEXTE_MAX}
@@ -192,7 +220,7 @@ function Loge({
 }
 
 /** Essai du micro, avant la prise : on voit tout de suite si la voix passe. */
-function Niveau({ micro }: { micro: { current: MediaStream | null } }) {
+export function Niveau({ micro }: { micro: { current: MediaStream | null } }) {
   const barre = useRef<HTMLSpanElement | null>(null);
   const [entendu, setEntendu] = useState<'attente' | 'oui' | 'non'>('attente');
   const flux = micro.current;
@@ -222,7 +250,7 @@ function Niveau({ micro }: { micro: { current: MediaStream | null } }) {
 }
 
 /** Pendant la prise : l’écran entier dit s’il faut parler, se taire, ou se préparer. */
-function Prompteur({
+export function Prompteur({
   scene,
   role,
   endsAt,
@@ -274,7 +302,7 @@ function Prompteur({
       }
     }, 60);
     prise.fin
-      .then((dataUrl) => (quitte ? null : send('voix', { dataUrl, debut: Math.round(debut) })))
+      .then((dataUrl) => (quitte ? null : send('voix', { dataUrl, debut: Math.round(debut), role })))
       .then((res) => {
         if (!res) return;
         setEnvoi(res.ok ? 'fait' : 'rate');
@@ -306,7 +334,7 @@ function Prompteur({
         <h2>C’est dans la boîte</h2>
         <p>
           {envoi === 'rate'
-            ? 'Votre voix n’a pas pu être envoyée. L’autre passera quand même.'
+            ? 'Votre voix n’a pas pu être envoyée. Le film passera quand même.'
             : envoi === 'fait'
               ? 'Voix envoyée. Regardez la TV.'
               : 'Le film se monte…'}
@@ -316,6 +344,7 @@ function Prompteur({
   }
   return (
     <section className={`player-game tl-phone db-prompteur is-${role} ${aMoi ? 'is-parle' : ''}`}>
+      <p className="db-incarne">{scene.roles.find((r) => r.role === role)?.personnage}</p>
       <h2 className="db-ordre" role="status">
         {aMoi
           ? 'Parlez !'
@@ -323,7 +352,7 @@ function Prompteur({
             ? vue.attente <= 3
               ? `À vous dans ${vue.attente}`
               : enCours
-                ? `${scene.roles.find((r) => r.role === enCours.role)!.name} parle`
+                ? `${scene.roles.find((r) => r.role === enCours.role)!.personnage} parle`
                 : 'Silence'
             : 'Plus rien à dire'}
       </h2>
@@ -341,7 +370,7 @@ function Vote({ scene, me, send }: { scene: Extrait; me: DoublagePrivate; send: 
   const [error, setError] = useState<string | null>(null);
   const [voix, setVoix] = useState<Role | null>(null);
   const [busy, setBusy] = useState(false);
-  const autres = scene.roles.filter((r) => r.role !== me.role);
+  const autres = scene.roles.filter((r, i, tous) => r.role !== me.role && tous.findIndex((x) => x.id === r.id) === i);
   const juge = autres.length > 1;
   if (me.note !== null) {
     return (
@@ -376,7 +405,13 @@ function Vote({ scene, me, send }: { scene: Extrait; me: DoublagePrivate; send: 
           </div>
         </>
       )}
-      <h2>{juge ? 'Et la scène ?' : `Notez ${liste(autres.map((r) => r.name))}`}</h2>
+      <h2>
+        {juge
+          ? 'Et la scène ?'
+          : autres.length > 0
+            ? `Notez ${liste(autres.map((r) => r.name))}`
+            : 'Notez-vous, honnêtement'}
+      </h2>
       <div className="db-votes">
         {mots.map((mot, i) => (
           <button

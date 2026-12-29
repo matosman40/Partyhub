@@ -10,6 +10,7 @@ export const EVENING_ORDER = [
   'mort-de-rire',
   'doublage',
   'faux-sous-titres',
+  'vo-massacree',
   'telephone-dessine',
   'dessinateur-bourre',
   'bruitages',

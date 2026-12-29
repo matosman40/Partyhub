@@ -250,6 +250,14 @@ export const clientViews: Record<string, GameClientViews> = {
     ]);
     return { Settings: SousTitresSettingsForm, Host: SousTitresHost, Player: SousTitresPlayer };
   }),
+  'vo-massacree': lazyViews(async () => {
+    const [{ VoMassacreeHost }, { VoMassacreePlayer }, { VoMassacreeSettingsForm }] = await Promise.all([
+      import('../vo-massacree/client/HostScreen.js'),
+      import('../vo-massacree/client/PlayerScreen.js'),
+      import('../vo-massacree/client/Settings.js'),
+    ]);
+    return { Settings: VoMassacreeSettingsForm, Host: VoMassacreeHost, Player: VoMassacreePlayer };
+  }),
   'telephone-dessine': lazyViews(async () => {
     const [{ TelephoneHost }, { TelephonePlayer }, { TelephoneSettingsForm }] = await Promise.all([
       import('../telephone-dessine/client/HostScreen.js'),

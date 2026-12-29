@@ -1,23 +1,70 @@
-# PartyHub
+<div align="center">
 
-Plateforme de jeux de soirée sur navigateur. L'écran principal (TV ou ordinateur) affiche la partie ;
-chaque joueur rejoint avec son téléphone, sans rien installer ni créer de compte.
+# 🎉 PartyHub
 
-Extrait des jeux fournis (le catalogue complet est sur l'accueil ; architecture modulaire, un dossier par jeu, voir [docs/ADDING-A-GAME.md](docs/ADDING-A-GAME.md)) :
+**Des jeux de soirée sur la TV, chacun avec son téléphone.**
+On scanne un QR code et on joue : rien à installer pour les invités, aucun compte à créer.
 
-Sur une installation neuve, les jeux intégrés sont désactivés : l'administrateur les active un par un, ou avec `BUILTIN_GAMES=on`. Une installation existante garde ses réglages. Les jeux installés depuis une source GitHub ou un paquet sont actifs.
+[![Télécharger l’application Android TV](https://img.shields.io/badge/📺_Android_TV-Télécharger_l’APK-FFD23F?style=for-the-badge&labelColor=14122E)](https://github.com/matosman40/Partyhub/releases/download/tv-v1.0.0/PartyHub-TV.apk)
+[![Installer le serveur](https://img.shields.io/badge/🐳_Serveur-Docker_ou_CasaOS-3247E0?style=for-the-badge&labelColor=14122E)](#installation-docker-compose-casaos)
+[![Dernière version](https://img.shields.io/github/v/release/matosman40/Partyhub?style=for-the-badge&label=Version&labelColor=14122E&color=FF4F8B)](https://github.com/matosman40/Partyhub/releases/latest)
 
-| Jeu                        | Catégorie | Principe                                                                                                              |
-| -------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------- |
-| 🧠 **Quiz Party**          | Quiz      | Questions à choix multiples, points et bonus de rapidité. Les mots-clés de chacun peuvent devenir les questions (IA). |
-| 🧩 **Phrases à trous**     | Quiz      | L’IA écrit des phrases à trou. Chacun pose une carte dans le trou, puis tout le monde vote anonymement.               |
-| 💭 **Association express** | Quiz      | Écrivez le premier mot qui vous vient, puis votez anonymement pour le plus drôle.                                     |
-| 👉 **Plutôt qui ?**        | Quiz      | « Qui est le plus susceptible de… ? » Votez en secret et suivez la majorité.                                          |
-| 🕵️ **L’Imposteur**         | Rôle      | Un imposteur ignore le mot secret : donnez des indices, puis démasquez-le.                                            |
-| 🃏 **Plus ou moins**       | Cartes    | Un paquet de 52 cartes : la suivante sera-t-elle plus haute ou plus basse ?                                           |
-| ⚡ **Réflexe**             | Ambiance  | Attendez le vert, puis touchez le plus vite possible.                                                                 |
-| 🃏 **Rami 51**             | Cartes    | Ouvrez à 51 points, posez vos combinaisons, videz votre main le premier.                                              |
-| 🎴 **Tarot**               | Cartes    | Enchères, chien, écart et plis à quatre joueurs.                                                                      |
+![Le salon d’une partie : QR code et joueurs](docs/images/salon.webp)
+
+</div>
+
+## En trois étapes
+
+1. **Installez le serveur** sur une machine de la maison (CasaOS, NAS, mini-PC) : [une commande suffit](#installation-docker-compose-casaos).
+2. **Sur la TV**, installez l’application Android TV ci-dessous, ou ouvrez simplement l’adresse du serveur dans un navigateur.
+3. **Chacun scanne le QR code** affiché à l’écran, et la partie commence.
+
+## 📺 L’application Android TV
+
+|                    |                                                                                                                                                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Téléchargement** | [**PartyHub-TV.apk**](https://github.com/matosman40/Partyhub/releases/download/tv-v1.0.0/PartyHub-TV.apk) (environ 60 Ko) · [empreinte SHA-256](https://github.com/matosman40/Partyhub/releases/download/tv-v1.0.0/PartyHub-TV.apk.sha256) |
+| **Compatible**     | Android TV, Google TV et boîtiers Android, à partir d’Android 6                                                                                                                                                                            |
+| **Sur la TV**      | Avec l’application **Downloader**, saisissez l’adresse du fichier, puis acceptez les applications inconnues                                                                                                                                |
+
+L’application est minuscule parce qu’elle n’embarque aucun jeu : elle ouvre votre serveur en plein écran, à la télécommande.
+Les nouveaux jeux arrivent donc sans la mettre à jour. Le détail est dans [android-tv/README.md](android-tv/README.md).
+
+## 🍻 Les jeux de soirée
+
+| Jeu                                                                                                                                        | Joueurs | L’idée                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ----------------------------------------------------------------------------------------- |
+| 🍻 **La Dernière Tournée**                                                                                                                 | 2 à 8   | Le jeu d’apéro de la Faucheuse : photos, cris, aveux et réflexes                          |
+| 🎤 **Karaoké**                                                                                                                             | 1 à 12  | Chansons entières, téléphone en guise de micro, voix sur la TV, seul ou à plusieurs       |
+| 🎬 **Doublage sauvage**                                                                                                                    | 1 à 12  | Doublez un film, un dessin animé ou une vieille pub : solo, duo, trio ou quatuor          |
+| 📼 **VO massacrée**                                                                                                                        | 1 à 8   | Écrivez de faux sous-titres, que l’autre équipe devra doubler                             |
+| 💬 **Faux sous-titres**                                                                                                                    | 3 à 8   | Chacun traduit le même extrait, à sa façon                                                |
+| 📊 **Le grand sondage**                                                                                                                    | 3 à 12  | Retrouvez les réponses les plus citées. Trois erreurs, et l’autre équipe vole la cagnotte |
+| 🤯 **Le cerveau collectif**                                                                                                                | 3 à 8   | Une énigme, et chacun n’a qu’un morceau de la réponse                                     |
+| 🫵 **Le défi synchronisé**                                                                                                                 | 3 à 10  | La même consigne pour tous, en secret, puis tout est révélé                               |
+| ☎️ **Le téléphone dessiné**                                                                                                                | 3 à 10  | Une phrase, un dessin, une phrase, un désastre                                            |
+| 🖍️ **Dessinateur bourré**                                                                                                                  | 3 à 10  | Dessinez les yeux fermés, votre équipe devine                                             |
+| 📢 **Bruits de bouche**                                                                                                                    | 3 à 8   | Imitez la chasse d’eau ou la roulette du dentiste                                         |
+| 🤥 **Vrai ou mytho**                                                                                                                       | 3 à 10  | Une anecdote : vraie, ou totalement inventée ?                                            |
+| 🎩 **Trois manches**                                                                                                                       | 3 à 12  | Le même personnage à faire deviner en mimant, en parlant, puis en un mot                  |
+| 📷 **La photo impossible**                                                                                                                 | 3 à 10  | Soixante secondes pour photographier l’improbable                                         |
+| 🔞 **Zéro Dignité**                                                                                                                        | 3 à 10  | Le plus trash de la maison                                                                |
+| 🤳 **Sur le front**, 🥔 **La Patate chaude**, ⚰️ **Mort de rire**, 💀 **Humour noir**, 🥴 **L’Éthylotest de la honte**, 🕵️ **L’Imposteur** | 2 à 12  | Et de quoi finir la nuit                                                                  |
+
+Le catalogue compte aussi des jeux de cartes (Tarot, Rami 51, Président, Poker), des quiz, des mots croisés, un escape
+game et un magasin de jeux. L’IA est facultative : avec une clé Gemini gratuite, elle invente de nouvelles cartes.
+
+<div align="center">
+
+![Le grand sondage et son présentateur](docs/images/grand-sondage.webp)
+
+![Trois écrans de téléphone](docs/images/telephones.webp)
+
+</div>
+
+> [!NOTE]
+> Sur une installation neuve, les jeux intégrés sont désactivés : l’administrateur les active un par un, ou tous avec
+> `BUILTIN_GAMES=on`. Plusieurs jeux de soirée sont réservés aux adultes. L’alcool n’est jamais obligatoire.
 
 ## Fonctionnalités
 
@@ -30,7 +77,9 @@ Sur une installation neuve, les jeux intégrés sont désactivés : l'administra
 - Administration protégée par mot de passe : activer ou désactiver les jeux, consulter les salles,
   supprimer les salles inactives, régler les limites.
 - Persistance SQLite (réglages, jeux activés, statistiques) dans un volume Docker.
-- Aucun service externe, aucune clé API : tout fonctionne sur le réseau local.
+- Tout tient sur le réseau local, sans clé ni compte. Quelques jeux lisent des vidéos ou des chansons sur internet, et des
+  clés gratuites (YouTube, Gemini) ajoutent des chansons entières et des cartes inédites.
+- Invités à distance, si vous le voulez, par un tunnel Cloudflare gratuit : [docs/REMOTE-ACCESS.md](docs/REMOTE-ACCESS.md).
 
 ## Installation (Docker Compose, CasaOS)
 
