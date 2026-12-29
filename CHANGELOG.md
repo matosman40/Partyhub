@@ -4,6 +4,19 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.46.0] - 2026-12-29
+
+### Ajouté
+
+- Karaoké : les paroles s’affichent en grand sur la TV et sur le téléphone du chanteur pour toutes les chansons, YouTube et Dailymotion compris, d’après le titre de la vidéo. Elles suivent la position réelle de la vidéo.
+- Paroles décalées ou mauvaise version : deux boutons pour les avancer ou les retarder, la phrase entendue à toucher, et une autre version au besoin. Le calage est retenu pour la fois suivante.
+- Vos chansons en MP3 : ajoutées à la médiathèque, nommées « Artiste - Titre », elles se chantent avec leurs paroles.
+
+### Corrigé
+
+- Karaoké : les vidéos YouTube se lancent sur une TV ouverte par une adresse locale (192.168…). YouTube y refusait les vraies chansons ; le lecteur passe par l’adresse Cloudflare du serveur.
+- Une vidéo qui ne se lance pas est remplacée d’office par une autre version de la même chanson, et le code d’erreur de YouTube est affiché.
+
 ## [0.45.1] - 2026-12-29
 
 ### Corrigé
