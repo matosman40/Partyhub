@@ -128,7 +128,8 @@ describe('Salon : accès par Cloudflare', () => {
       />,
     );
   it('ne parle plus de certificat une fois l’adresse ouverte', () => {
-    const html = salon(vue('on'), 'https://fete.pages.dev/j/5363');
+    // Les coupures permises dans l’adresse ne comptent pas.
+    const html = salon(vue('on'), 'https://fete.pages.dev/j/5363').replaceAll('<wbr/>', '');
     expect(html).toContain('https://fete.pages.dev/j/5363');
     expect(html).not.toMatch(/certificat/i);
     expect(html).toContain('amis absents');

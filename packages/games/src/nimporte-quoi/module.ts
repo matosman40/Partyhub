@@ -6,7 +6,8 @@ import { mediasWeb, type FilmWeb, type ImageWeb, type SonWeb } from '../web/medi
 import { IDEES, IMAGES, SONS } from './textes.js';
 
 /**
- * N’importe quoi : internet lance un truc, à vous d’inventer la suite. Trois épreuves qui tournent.
+ * N’importe quoi : internet lance un truc, à vous d’inventer la suite. Le nombre de manches de chaque épreuve se règle ;
+ * d’origine, trois extraits vidéo et un son, dans le désordre.
  * - image : un GIF ou une photo sans contexte, chacun écrit la légende ;
  * - son : un bruit étrange, chacun explique ce qui se passe ;
  * - film : le titre d’un film que personne n’a vu, chacun invente le résumé, et le vrai se cache dans le lot.
@@ -19,7 +20,9 @@ export const EPREUVES = ['image', 'son', 'film'] as const;
 export type Epreuve = (typeof EPREUVES)[number];
 
 export const nimporteQuoiSettingsSchema = z.object({
-  manches: z.number().int().min(3).max(9).default(6),
+  videos: z.number().int().min(0).max(6).default(3),
+  sons: z.number().int().min(0).max(4).default(1),
+  films: z.number().int().min(0).max(4).default(0),
 });
 export type NimporteQuoiSettings = z.infer<typeof nimporteQuoiSettingsSchema>;
 
@@ -38,7 +41,7 @@ const VOTE_MS = 40_000;
 const BILAN_MS = 11_000;
 export const POINTS_VOTE = 50;
 export const POINTS_VRAI = 100;
-/** Recherches vides d’affilée avant de renoncer : une de chaque épreuve, deux fois. */
+/** Recherches vides d’affilée avant de renoncer. */
 const ECHECS_MAX = 6;
 
 const texteSchema = z.object({ texte: z.string().trim().min(2).max(TEXTE_MAX.film) });
@@ -50,8 +53,8 @@ export interface NimporteQuoiState {
   players: Record<string, string>;
   points: Record<string, number>;
   manche: number;
-  /** Prochaine épreuve à chercher. */
-  tour: number;
+  /** Épreuves de la partie, dans l’ordre. */
+  programme: Epreuve[];
   recherche: { id: string; epreuve: Epreuve } | null;
   /** Trouvaille prête pour la manche suivante. */
   reserve: Trouvaille | null;
@@ -81,15 +84,28 @@ function go(s: NimporteQuoiState, phase: NimporteQuoiPhase, ms: number, ctx: Gam
   return { ...s, phase, endsAt: ms > 0 ? ctx.now() + ms : 0, dureeMs: ms };
 }
 
+/** Les épreuves demandées, mélangées. Tout à zéro : une partie ordinaire. */
+function programmeDe({ videos, sons, films }: NimporteQuoiSettings, ctx: GameContext): Epreuve[] {
+  const n = videos + sons + films > 0 ? { image: videos, son: sons, film: films } : { image: 3, son: 1, film: 0 };
+  return shuffle(
+    EPREUVES.flatMap((e) => Array.from({ length: n[e] }, () => e)),
+    ctx.random,
+  );
+}
+
 /** Lance la recherche de la prochaine trouvaille, sauf si elle est déjà là ou en route. */
 function chercher(s: NimporteQuoiState, ctx: GameContext): NimporteQuoiState {
   if (s.reserve || s.recherche) return s;
-  const epreuve = EPREUVES[s.tour % EPREUVES.length]!;
-  return { ...s, tour: s.tour + 1, recherche: { id: `web-${ctx.now()}-${s.tour}`, epreuve } };
+  const voulue = s.programme[s.manche];
+  if (!voulue) return s;
+  // L’épreuve prévue est tentée deux fois de suite, puis les autres la remplacent.
+  const essais = [voulue, voulue, ...EPREUVES.filter((e) => e !== voulue)];
+  const epreuve = essais[s.echecs % essais.length]!;
+  return { ...s, recherche: { id: `web-${ctx.now()}-${s.manche}-${s.echecs}`, epreuve } };
 }
 
 function ouvrir(prev: NimporteQuoiState, ctx: GameContext): NimporteQuoiState {
-  if (prev.manche >= prev.settings.manches) return go(prev, 'final', 0, ctx);
+  if (prev.manche >= prev.programme.length) return go(prev, 'final', 0, ctx);
   if (!prev.reserve) return go(chercher(prev, ctx), 'recherche', RECHERCHE_MS, ctx);
   const { epreuve } = prev.reserve;
   const pile = freshDeck(`nimporte-quoi:${epreuve}`, [...IDEES[epreuve]], ctx.random);
@@ -181,7 +197,7 @@ function publicView(s: NimporteQuoiState) {
     mode: 'nimporte-quoi' as const,
     phase: s.phase,
     manche: s.manche,
-    total: s.settings.manches,
+    total: s.programme.length,
     epreuve: t?.epreuve ?? null,
     image: t?.epreuve === 'image' ? t.image : null,
     /** Sans la solution, qui n’arrive qu’au bilan. */
@@ -226,20 +242,20 @@ export const nimporteQuoi: GameModule<NimporteQuoiState, NimporteQuoiSettings> =
     id: 'nimporte-quoi',
     name: 'N’importe quoi',
     description:
-      'Internet envoie une image absurde, un bruit suspect ou un film que personne n’a vu. Inventez la légende, l’explication ou le résumé, puis votez. Réservé aux adultes.',
+      'Internet envoie trois extraits vidéo absurdes et un bruit suspect. Inventez la légende ou l’explication, puis votez. Réservé aux adultes.',
     icon: '🌐',
     category: 'quiz',
     version: '1.0.0',
     apiVersion: 1,
     minPlayers: 3,
     maxPlayers: 10,
-    durationMin: 15,
+    durationMin: 10,
     notice: {
       goal: 'Faire rire les autres, ou leur faire croire n’importe quoi.',
       steps: [
-        'Image : la TV montre un GIF ou une photo sans contexte. Écrivez la pire légende.',
+        'Vidéo : la TV montre un court extrait sans contexte. Écrivez la pire légende.',
         'Son : la TV passe un bruit étrange. Expliquez ce qui est en train d’arriver.',
-        'Film : voici le titre d’un vrai film oublié. Inventez son résumé, le vrai se glisse parmi les vôtres.',
+        'Film (à activer dans les réglages) : voici le titre d’un vrai film oublié. Inventez son résumé, le vrai se glisse parmi les vôtres.',
         'Tout est lu à l’écran sans dire qui a écrit quoi, puis chacun vote. 50 points par vote reçu.',
         'Pour un film, retrouver le vrai résumé rapporte 100 points.',
       ],
@@ -262,7 +278,7 @@ export const nimporteQuoi: GameModule<NimporteQuoiState, NimporteQuoiSettings> =
       players: directory(players),
       points: Object.fromEntries(players.map((p) => [p.id, 0])),
       manche: 0,
-      tour: 0,
+      programme: [],
       recherche: null,
       reserve: null,
       echecs: 0,
@@ -294,8 +310,7 @@ export const nimporteQuoi: GameModule<NimporteQuoiState, NimporteQuoiSettings> =
   start(s, ctx) {
     if (s.phase !== 'ready') return fail('La partie a déjà commencé');
     if (ids(s).length < 3) return fail('Il faut au moins trois joueurs');
-    // L’ordre des épreuves change d’une partie à l’autre.
-    return ok(ouvrir({ ...s, tour: Math.floor(ctx.random() * EPREUVES.length) }, ctx));
+    return ok(ouvrir({ ...s, programme: programmeDe(s.settings, ctx) }, ctx));
   },
 
   handleAction(s, p, type, payload, ctx) {

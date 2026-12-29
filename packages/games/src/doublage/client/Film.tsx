@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import { isMuted, onMuteChange, play, soundOutput } from '../../client/audio.js';
 import { PauseContext } from '../../client/hooks.js';
 import type { DoublagePhase } from '../module.js';
+import { ecrireSurUneLigne } from '../../client/une-ligne.js';
 import { Bande } from './Bande.js';
 import { useChargement } from './chargement.js';
 import { useImages, usePosition } from './horloge.js';
@@ -197,7 +198,7 @@ export function Film({
     if (cadre.current) cadre.current.dataset.parle = i >= 0 ? scene.repliques[i]!.role : '';
     if (ligne.current) {
       const texte = i >= 0 ? insecable(scene.repliques[i]!.texte) : '';
-      if (ligne.current.textContent !== texte) ligne.current.textContent = texte;
+      ecrireSurUneLigne(ligne.current, texte);
     }
   });
 

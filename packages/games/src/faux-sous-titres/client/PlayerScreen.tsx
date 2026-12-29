@@ -17,12 +17,12 @@ export function SousTitresPlayer({ publicState, playerState, send }: PlayerViewP
   if (pub.phase === 'ecriture' && !me.rendu) return <Pupitre key={pub.manche} pub={pub} me={me} send={send} />;
   if (pub.phase === 'vote' && me.vote === null) return <Vote pub={pub} me={me} send={send} />;
   const mots: Partial<Record<SousTitresPublic['phase'], [string, string]>> = {
-    ecriture: ['C’est envoyé', 'On attend les traducteurs les plus lents.'],
+    ecriture: ['C’est envoyé', 'On attend les auteurs les plus lents.'],
     diffusion: ['Regardez la TV', 'Votre version passe dans le lot. Ne riez pas trop fort à la vôtre.'],
     vote: ['Vote enregistré', 'Le verdict arrive.'],
     bilan: ['Le verdict', `${me.points} points pour vous.`],
   };
-  const [titre, texte] = mots[pub.phase] ?? ['Regardez la TV', 'Essayez de comprendre. Ou pas.'];
+  const [titre, texte] = mots[pub.phase] ?? ['Regardez la TV', 'Il manque une réplique. Ce sera la vôtre.'];
   return (
     <section className="player-game fade-in tl-phone">
       <p className="tl-icone" aria-hidden="true">
@@ -35,52 +35,53 @@ export function SousTitresPlayer({ publicState, playerState, send }: PlayerViewP
 }
 
 function Pupitre({ pub, me, send }: { pub: SousTitresPublic; me: SousTitresPrivate; send: Send }) {
-  const [lignes, setLignes] = useState<string[]>(() => pub.repliques.map(() => ''));
-  const [appuis, setAppuis] = useState<number[]>(() => pub.repliques.map(() => 0));
+  const [texte, setTexte] = useState('');
+  const [appuis, setAppuis] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const ecrire = (i: number, texte: string) => setLignes((l) => l.map((x, j) => (j === i ? texte : x)));
   return (
     <section className="player-game fade-in tl-phone">
-      <h2>Vos sous-titres</h2>
-      <p className="muted">Une ligne par réplique. Une ligne vide reste muette.</p>
-      <ol className="db-texte fst-lignes">
-        {pub.repliques.map((r, i) => (
-          <li key={i} className="is-moi">
-            <label>
-              <span>
-                Réplique {i + 1} · {Math.max(1, Math.round((r.fin - r.debut) / 1000))} s
-              </span>
-              <textarea
-                rows={2}
-                maxLength={LIGNE_MAX}
-                value={lignes[i]}
-                placeholder="Il ou elle dit…"
-                onChange={(e) => ecrire(i, e.target.value)}
-              />
-            </label>
-            <button
-              type="button"
-              className="btn small"
-              onClick={() => {
-                const jeu = me.idees[appuis[i]! % Math.max(1, me.idees.length)];
-                ecrire(i, jeu?.[i] ?? '');
-                setAppuis((l) => l.map((x, j) => (j === i ? x + 1 : x)));
-              }}
-            >
-              Souffler
-            </button>
+      <h2>La réplique qui manque</h2>
+      <ol className="fst-dialogue">
+        {pub.donnes.map((t, i) => (
+          <li key={i} className={i === pub.trou ? 'is-trou' : undefined}>
+            {i === pub.trou ? (
+              <>
+                <label>
+                  <span>À vous</span>
+                  <textarea
+                    rows={2}
+                    maxLength={LIGNE_MAX}
+                    value={texte}
+                    placeholder="Il ou elle dit…"
+                    onChange={(e) => setTexte(e.target.value.replace(/\n/g, ' '))}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="btn small"
+                  onClick={() => {
+                    setTexte(me.idees[appuis % Math.max(1, me.idees.length)] ?? '');
+                    setAppuis(appuis + 1);
+                  }}
+                >
+                  Souffler
+                </button>
+              </>
+            ) : (
+              `« ${t} »`
+            )}
           </li>
         ))}
       </ol>
       <button
         type="button"
         className="tl-gros db-pret"
-        disabled={busy || lignes.every((l) => l.trim() === '')}
+        disabled={busy || texte.trim() === ''}
         onClick={() => {
           setBusy(true);
           setError(null);
-          void send('lignes', { lignes }).then((r) => {
+          void send('texte', { texte }).then((r) => {
             setBusy(false);
             if (!r.ok) setError(r.error ?? 'Refusé');
           });
@@ -101,9 +102,9 @@ function Vote({ pub, me, send }: { pub: SousTitresPublic; me: SousTitresPrivate;
   const [error, setError] = useState<string | null>(null);
   return (
     <section className="player-game fade-in tl-phone">
-      <h2>La meilleure traduction ?</h2>
+      <h2>La meilleure réplique ?</h2>
       <div className="db-votes fst-votes">
-        {pub.versions.map((lignes, i) => (
+        {pub.versions.map((texte, i) => (
           <button
             key={i}
             type="button"
@@ -117,7 +118,7 @@ function Vote({ pub, me, send }: { pub: SousTitresPublic; me: SousTitresPrivate;
             }}
           >
             <strong>{i === me.maVersion ? 'La vôtre' : `Version ${i + 1}`}</strong>
-            <span>{lignes.filter(Boolean).slice(0, 2).join(' / ')}</span>
+            <span>« {texte} »</span>
           </button>
         ))}
       </div>
