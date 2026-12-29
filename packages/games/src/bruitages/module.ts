@@ -303,6 +303,7 @@ export const bruitages: GameModule<BruitagesState, BruitagesSettings> = {
   onTimer: (s, key, ctx) => (key === SUITE ? avance(s, ctx) : s),
   nextRound: avance,
   end: (s, ctx) => passer(s, 'final', 0, ctx),
+  sonsPourTous: true,
   getPublicState: publicView,
   getPlayerState: privateView,
   /** Le son ne va qu’à la TV, un seul à la fois. */

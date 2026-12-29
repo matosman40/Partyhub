@@ -56,11 +56,14 @@ export function Sons({
   sources,
   ensemble = false,
   vitesse = 1,
+  maxMs = SON_MAX_MS,
   onJoue,
 }: {
   sources: readonly string[];
   ensemble?: boolean;
   vitesse?: number;
+  /** Un son plus long est coupé. */
+  maxMs?: number;
   onJoue?: (n: number) => void;
 }) {
   const rappel = useRef(onJoue);
@@ -79,7 +82,7 @@ export function Sons({
     const jouer = (a: HTMLAudioElement) => void a.play().catch(() => undefined);
     if (ensemble) {
       pistes.forEach(jouer);
-      id = window.setTimeout(() => pistes.forEach((a) => a.pause()), SON_MAX_MS + 2000);
+      id = window.setTimeout(() => pistes.forEach((a) => a.pause()), maxMs + 2000);
     } else {
       const suivant = (n: number) => {
         window.clearTimeout(id);
@@ -96,7 +99,7 @@ export function Sons({
         };
         a.addEventListener('ended', fin);
         jouer(a);
-        id = window.setTimeout(fin, SON_MAX_MS);
+        id = window.setTimeout(fin, maxMs);
       };
       suivant(0);
     }
@@ -106,6 +109,6 @@ export function Sons({
       muet();
       pistes.forEach((a) => a.pause());
     };
-  }, [cle, ensemble, vitesse]);
+  }, [cle, ensemble, vitesse, maxMs]);
   return null;
 }

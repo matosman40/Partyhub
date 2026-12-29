@@ -265,7 +265,8 @@ export interface PlayerRoomView {
 export interface ObserverRoomView {
   now: number;
   lobby: LobbyView;
-  game: { public: unknown } | null;
+  /** `host` : seulement les sons des joueurs, pour les jeux qui le permettent. */
+  game: { public: unknown; host?: unknown } | null;
 }
 
 /** D’où vient le jeu : code de l’application, jeu de cartes, questions médias, plateau ou paquet importé. */

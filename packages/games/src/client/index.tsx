@@ -290,6 +290,30 @@ export const clientViews: Record<string, GameClientViews> = {
     ]);
     return { Settings: OutilsSettingsForm, Host: OutilsHost, Player: OutilsPlayer };
   }),
+  'grand-doublage': lazyViews(async () => {
+    const [{ GrandDoublageHost }, { GrandDoublagePlayer }, { GrandDoublageSettingsForm }] = await Promise.all([
+      import('../grand-doublage/client/HostScreen.js'),
+      import('../grand-doublage/client/PlayerScreen.js'),
+      import('../grand-doublage/client/Settings.js'),
+    ]);
+    return { Settings: GrandDoublageSettingsForm, Host: GrandDoublageHost, Player: GrandDoublagePlayer };
+  }),
+  'qui-suis-je-cinema': lazyViews(async () => {
+    const [{ QuiSuisJeHost }, { QuiSuisJePlayer }, { QuiSuisJeSettingsForm }] = await Promise.all([
+      import('../qui-suis-je-cinema/client/HostScreen.js'),
+      import('../qui-suis-je-cinema/client/PlayerScreen.js'),
+      import('../qui-suis-je-cinema/client/Settings.js'),
+    ]);
+    return { Settings: QuiSuisJeSettingsForm, Host: QuiSuisJeHost, Player: QuiSuisJePlayer };
+  }),
+  'enquete-impossible': lazyViews(async () => {
+    const [{ EnqueteHost }, { EnquetePlayer }, { EnqueteSettingsForm }] = await Promise.all([
+      import('../enquete-impossible/client/HostScreen.js'),
+      import('../enquete-impossible/client/PlayerScreen.js'),
+      import('../enquete-impossible/client/Settings.js'),
+    ]);
+    return { Settings: EnqueteSettingsForm, Host: EnqueteHost, Player: EnquetePlayer };
+  }),
   'vo-massacree': lazyViews(async () => {
     const [{ VoMassacreeHost }, { VoMassacreePlayer }, { VoMassacreeSettingsForm }] = await Promise.all([
       import('../vo-massacree/client/HostScreen.js'),

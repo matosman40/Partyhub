@@ -43,6 +43,9 @@ import { sonsImpossibles } from './sons-impossibles/module.js';
 import { cinemaInteractif } from './cinema-interactif/module.js';
 import { realisateurFou } from './realisateur-fou/module.js';
 import { outils } from './outils/module.js';
+import { grandDoublage } from './grand-doublage/module.js';
+import { quiSuisJeCinema } from './qui-suis-je-cinema/module.js';
+import { enqueteImpossible } from './enquete-impossible/module.js';
 import { nimporteQuoi } from './nimporte-quoi/module.js';
 import { telephoneDessine } from './telephone-dessine/module.js';
 import { dessinateurBourre } from './dessinateur-bourre/module.js';
@@ -71,6 +74,9 @@ export const gameRegistry: GameModule[] = [
   fauxSousTitres,
   voMassacree,
   nimporteQuoi,
+  enqueteImpossible,
+  quiSuisJeCinema,
+  grandDoublage,
   outils,
   realisateurFou,
   cinemaInteractif,
@@ -141,6 +147,9 @@ export { sonsImpossibles } from './sons-impossibles/module.js';
 export { cinemaInteractif } from './cinema-interactif/module.js';
 export { realisateurFou } from './realisateur-fou/module.js';
 export { outils } from './outils/module.js';
+export { grandDoublage } from './grand-doublage/module.js';
+export { quiSuisJeCinema } from './qui-suis-je-cinema/module.js';
+export { enqueteImpossible } from './enquete-impossible/module.js';
 export { nimporteQuoi } from './nimporte-quoi/module.js';
 export { adresseMedia, setMediasWeb } from './web/medias.js';
 export type { FilmWeb, ImageWeb, MediasWeb, SonWeb, VedetteWeb } from './web/medias.js';

@@ -4,6 +4,19 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.45.0] - 2026-12-29
+
+### Ajouté
+
+- Le grand doublage, de 3 à 10 joueurs : dix scènes absurdes, une ou deux répliques par téléphone, une consigne de jeu secrète, et la TV remet les voix dans l’ordre.
+- Qui suis-je ? Version cinéma, de 3 à 10 joueurs : une identité que tout le monde voit sauf vous, des réponses oui ou non sur les téléphones, et un menteur à chaque tour. Une soixantaine de personnages sans clé ; avec TMDB, de vrais acteurs et une photo floue qui s’éclaircit.
+- L’enquête impossible, de 3 à 10 joueurs : huit affaires, un coupable parmi vous, des traces, des témoignages toujours vrais, et un complice à partir de six.
+- « Voir la TV » sur le téléphone, pour jouer à distance ou loin de l’écran : au-dessus de la manette ou en plein écran, avec le son si on le souhaite. Les spectateurs entendent aussi les voix et les bruits enregistrés.
+
+### Corrigé
+
+- Salon sur la TV à quatre joueurs et plus : « Lancer la partie » reste entièrement à l’écran.
+
 ## [0.44.0] - 2026-12-29
 
 ### Ajouté

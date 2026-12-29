@@ -45,6 +45,7 @@ import { phaseOf, useGameCues } from '../tv/gameCues.js';
 import { CertificatNotice } from '../components/CertificatNotice.js';
 import { MesHandicaps, SuiteSoiree } from '../components/Soiree.js';
 import { PreparerTelephone } from './PreparerTelephone.js';
+import { TeleMobile } from './TeleMobile.js';
 import { InstallerAppli } from '../components/InstallerAppli.js';
 import { AccordAlbum } from '../profile/HistoriqueSection.js';
 import { Selfie, selfieGarde } from './Selfie.js';
@@ -814,6 +815,7 @@ export function PlayerSeat({
                   Partie en pause : les actions reprendront à la reprise.
                 </p>
               )}
+              {!compact && !hidden && <TeleMobile code={lobby.code} />}
               {lobby.status === 'ended' && !attend && <MyResult lobby={lobby} playerId={you.id} />}
               {attend ? (
                 <section className="player-game tl-phone" role="status">

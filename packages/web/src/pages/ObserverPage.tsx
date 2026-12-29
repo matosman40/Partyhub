@@ -5,12 +5,15 @@ import { DEVICE_KIND_LABELS } from '@partyhub/shared';
 import { canSend } from '../connection.js';
 import { createSocket, type AppSocket } from '../realtime.js';
 import { viewsFor } from '../games.js';
-import { AvatarsContext, PauseContext } from '@partyhub/games/client';
+import { AvatarsContext, PauseContext, setMuted, unlockAudio } from '@partyhub/games/client';
 import { FitStage } from '../components/FitStage.js';
 import { GameViewBoundary } from '../components/GameView.js';
 import { BackButton } from '../components/BackButton.js';
 import { ChatPanel, EmoteBar, ReactionLayer } from '../components/Social.js';
 import { ConnectingNotice } from '../components/ConnectingNotice.js';
+import { GifLayer } from '../components/MediasSoiree.js';
+import { StagePhoto } from '../components/StagePhoto.js';
+import { fondIllustre, gameBackgroundUrl, menuImageUrl } from '../gameBackgrounds.js';
 import { NoticeDialog } from '../components/NoticeDialog.js';
 import { PlayerAvatar } from '../components/PlayerAvatar.js';
 import { DeviceIcons } from '../components/DeviceIcons.js';
@@ -29,6 +32,13 @@ import { useDevice } from '../device/useDevice.js';
 export function ObserverPage() {
   const { code: rawCode = '' } = useParams();
   const code = rawCode.toUpperCase();
+  /** Affichée dans le téléphone d’un joueur : l’écran de la TV seul, sans discussion ni boutons. */
+  const incrustee = new URLSearchParams(window.location.search).has('tele');
+  const [son, setSon] = useState(false);
+  useEffect(() => {
+    // Coupé au départ : chez lui, le joueur entend déjà la vraie TV.
+    if (incrustee) setMuted(true, false);
+  }, [incrustee]);
   const device = useDevice();
 
   const [socket] = useState<AppSocket>(() => createSocket());
@@ -150,13 +160,49 @@ export function ObserverPage() {
       {views && game && (
         <Suspense fallback={<p className="muted">Chargement du jeu…</p>}>
           <GameViewBoundary gameId={lobby.game.id} publicState={game.public}>
-            {/* Pas d’état d’hôte : le spectateur ne voit jamais les réponses secrètes ni les rôles cachés. */}
-            <views.Host publicState={game.public} hostState={null} now={view.now} />
+            {/* Pas d’état d’hôte, sauf les sons : le spectateur ne voit ni les réponses secrètes ni les rôles cachés. */}
+            <views.Host publicState={game.public} hostState={game.host ?? null} now={view.now} />
           </GameViewBoundary>
         </Suspense>
       )}
     </FitStage>
   );
+
+  if (incrustee) {
+    const fond = inLobby ? menuImageUrl('salon') : gameBackgroundUrl(lobby.game.id);
+    return (
+      <AvatarsContext.Provider value={avatars}>
+        <PauseContext.Provider value={lobby.paused}>
+          <main className="stage is-game tele-incrustee">
+            {fond && (
+              <StagePhoto
+                key={fond}
+                url={fond}
+                variant={inLobby ? 'lobby' : fondIllustre(lobby.game.id) ? 'illustre' : 'game'}
+              />
+            )}
+            <ReactionLayer socket={socket} />
+            <GifLayer socket={socket} />
+            <div className="stage-game">{board}</div>
+            {lobby.paused && <p className="tele-pause">Partie en pause</p>}
+            <button
+              type="button"
+              className="tele-son"
+              aria-pressed={son}
+              aria-label={son ? 'Couper le son de la TV' : 'Mettre le son de la TV'}
+              onClick={() => {
+                unlockAudio();
+                setMuted(son, false);
+                setSon(!son);
+              }}
+            >
+              {son ? '🔊' : '🔇'}
+            </button>
+          </main>
+        </PauseContext.Provider>
+      </AvatarsContext.Provider>
+    );
+  }
 
   return (
     <AvatarsContext.Provider value={avatars}>
