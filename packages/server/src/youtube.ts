@@ -8,6 +8,7 @@ import type { KaraokeHit, KaraokeLookup, KaraokeVideo } from '@partyhub/games';
  */
 
 const TIMEOUT_MS = 8000;
+const MAX_CONNUES = 300;
 const UNREACHABLE = 'YouTube ne répond pas. Vérifiez l’accès à internet du serveur, puis réessayez.';
 
 type FetchFn = typeof fetch;
@@ -51,6 +52,9 @@ export function createYoutube(apiKey: () => string, fetchFn: FetchFn = fetch): Y
     }
   }
 
+  // Le quota gratuit est d’une centaine de recherches par jour : la même chanson n’est cherchée qu’une fois.
+  const connues = new Map<string, KaraokeHit[]>();
+
   return {
     async search(query): Promise<KaraokeLookup<KaraokeHit[]>> {
       const key = apiKey();
@@ -61,6 +65,9 @@ export function createYoutube(apiKey: () => string, fetchFn: FetchFn = fetch): Y
           message: 'La recherche demande une clé YouTube (gratuite). Choisissez dans la liste, ou collez un lien.',
         };
       }
+      const cle = query.trim().toLowerCase();
+      const connue = connues.get(cle);
+      if (connue) return { ok: true, value: connue };
       const params = new URLSearchParams({
         part: 'snippet',
         type: 'video',
@@ -92,6 +99,10 @@ export function createYoutube(apiKey: () => string, fetchFn: FetchFn = fetch): Y
               ]
             : [],
         );
+        if (hits.length > 0) {
+          if (connues.size >= MAX_CONNUES) connues.delete(connues.keys().next().value!);
+          connues.set(cle, hits);
+        }
         return { ok: true, value: hits };
       } catch {
         return { ok: false, code: 'error', message: UNREACHABLE };

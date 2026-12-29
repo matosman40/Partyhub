@@ -27,6 +27,18 @@ describe('Accès YouTube du karaoké', () => {
     const refused = await createYoutube(() => 'secret-123', reply(403)).search('abba');
     expect(JSON.stringify(refused)).not.toContain('secret-123');
   });
+  it('ne cherche la même chanson qu’une fois, pour ménager le quota gratuit', async () => {
+    let appels = 0;
+    const item = { id: { videoId: 'abcdefghijk' }, snippet: { title: 'Mamma Mia karaoké', channelTitle: 'Chaîne' } };
+    const fetchFn = (async () => {
+      appels++;
+      return new Response(JSON.stringify({ items: [item] }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const yt = createYoutube(() => 'cle', fetchFn);
+    const premier = await yt.search('ABBA Mamma Mia');
+    expect(await yt.search(' abba mamma mia ')).toEqual(premier);
+    expect(appels).toBe(1);
+  });
   it('lit les durées', () => {
     expect(parseDuration('PT3M42S')).toBe(222);
     expect(parseDuration('P0D')).toBeNull();

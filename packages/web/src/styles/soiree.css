@@ -244,8 +244,19 @@
   gap: 0.5rem;
 }
 
+.karaoke-rayons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
 .karaoke-tubes {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.karaoke-hits .choice-btn .muted {
+  color: inherit;
 }
 
 .karaoke-hits .choice-btn {
@@ -1685,4 +1696,77 @@ body:has(.control-dock) .music-toggle {
 
 .handicap-moi p {
   margin: 0.4rem 0 0;
+}
+
+/* Karaoké en direct : micro, curseurs du téléphone, réglages à la télécommande. */
+.karaoke-micro {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+  padding: 0.9rem;
+  border: 2px solid rgba(236, 234, 227, 0.25);
+  border-radius: 18px;
+  background: rgba(12, 10, 31, 0.75);
+  text-align: center;
+}
+
+.karaoke-micro > p {
+  margin: 0;
+}
+
+.karaoke-micro > p:first-child {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.karaoke-micro.is-direct {
+  border-color: #ff4f8b;
+}
+
+.karaoke-volumes {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.karaoke-volumes label {
+  display: grid;
+  grid-template-columns: 7.2rem 1fr;
+  gap: 0.6rem;
+  align-items: center;
+  min-height: 44px;
+}
+
+.karaoke-volumes input {
+  width: 100%;
+  height: 32px;
+  accent-color: #ffd23f;
+}
+
+.karaoke-scene {
+  display: flex;
+  gap: 1.2rem;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+/* Hors du bas de l’écran : la barre « Étape suivante » et « Pause » s’y affiche dès qu’on touche la télécommande. */
+.karaoke-tele {
+  display: grid;
+  flex: 0 0 6.5rem;
+  gap: 0.5rem;
+  justify-items: center;
+  font-size: clamp(0.95rem, 2.4vh, 1.3rem);
+}
+
+.karaoke-tele button {
+  width: 2.2em;
+  height: 2.2em;
+  border: 2px solid rgba(236, 234, 227, 0.6);
+  border-radius: 50%;
+  background: #1b1a4b;
+  color: #fff;
+  font-size: 1em;
+  font-weight: 700;
+  cursor: pointer;
 }

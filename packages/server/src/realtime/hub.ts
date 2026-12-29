@@ -26,6 +26,8 @@ import {
   sensorSchema,
   reactionSchema,
   selfieSchema,
+  hostMicroSchema,
+  playerMicroSchema,
   voicePlaySchema,
   PROFILE_SESSION_EXPIRED,
   type DeviceInfo,
@@ -91,8 +93,8 @@ export const EVENEMENTS_ACCUSE_SEUL: ReadonlySet<string> = new Set([
   'observer:leave',
   'player:leave',
 ]);
-/** Seul événement émis sans accusé par les clients : les mesures de capteurs. */
-const EVENEMENT_SANS_ACCUSE = 'player:sensor';
+/** Événements émis sans accusé par les clients : mesures de capteurs, mise en relation du micro. */
+const EVENEMENTS_SANS_ACCUSE: ReadonlySet<string> = new Set(['player:sensor', 'player:micro', 'host:micro']);
 
 const COMMANDS_PER_WINDOW = 20;
 const WINDOW_MS = 5000;
@@ -258,6 +260,7 @@ export class RealtimeHub {
     const grilleLimiter = new RateLimiter(12, 3000);
     // Voix : une toutes les quelques secondes et par socket ; la salle a aussi sa file d’attente côté écran.
     // Le mode test multiplie ces deux cadences par son facteur.
+    const microLimiter = new RateLimiter(200, 10_000);
     const voiceLimiter = new RateLimiter(() => 3 * this.cadence(), 10_000);
     const ip = clientIp(this.trust, socket.handshake.address, socket.handshake.headers['x-forwarded-for']);
 
@@ -265,7 +268,7 @@ export class RealtimeHub {
     // alors hors du gestionnaire : l’exception, non rattrapée, arrêterait le processus. On garantit donc, pour
     // chaque événement, un dernier argument qui est une fonction.
     socket.use((packet, next) => {
-      if (packet[0] !== EVENEMENT_SANS_ACCUSE) {
+      if (!EVENEMENTS_SANS_ACCUSE.has(String(packet[0]))) {
         const dernier: unknown = packet[packet.length - 1];
         const accuse = typeof dernier === 'function' ? dernier : () => undefined;
         // Avec un accusé, la charge est ce qui le précède ; sans, tout ce qui suit le nom de l’événement.
@@ -719,6 +722,24 @@ export class RealtimeHub {
       });
       this.logger?.debug({ event: 'room.voice', room: current.room.code }, 'Voix jouée sur l’écran');
       ack({ ok: true });
+    });
+
+    // Micro en direct : le serveur ne fait que passer les messages entre un joueur et les écrans de sa salle.
+    socket.on('player:micro', (p) => {
+      const current = this.playerRoomOf(socket);
+      const parsed = playerMicroSchema.safeParse(p);
+      if (!current || !parsed.success || !microLimiter.take()) return;
+      const { vers, signal } = parsed.data;
+      const ecrans = current.room.screenSocketIds().filter((id) => vers === undefined || id === vers);
+      if (ecrans.length > 0) this.io?.to(ecrans).emit('room:micro', { de: current.playerId, signal });
+    });
+
+    socket.on('host:micro', (p) => {
+      const room = this.hostRoomOf(socket);
+      const parsed = hostMicroSchema.safeParse(p);
+      if (!room || !parsed.success || !microLimiter.take()) return;
+      const cibles = room.playerSocketIds(parsed.data.playerId);
+      if (cibles.length > 0) this.io?.to(cibles).emit('room:micro', { de: socket.id, signal: parsed.data.signal });
     });
 
     socket.on('player:leave', (ack) => {

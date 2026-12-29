@@ -3,8 +3,10 @@ import { parseTimeInput } from '@partyhub/shared';
 import type { PlayerViewProps } from '../../client/types.js';
 import { useRemaining } from '../../client/hooks.js';
 import { canUseMedia, readMediaPrefs, requestMicrophone } from '../../client/media.js';
+import { useMicroEmis, type EtatMicro } from '../../client/micro-direct.js';
+import { CurseursVolumes } from './Volumes.js';
 import { recordVoice, type VoiceRecording } from '../../client/voice.js';
-import { CHANSONS } from '../chansons.js';
+import { RAYONS, type Titre } from '../chansons.js';
 import { aToucher, type KaraokeLigne } from '../paroles.js';
 import { Paroles } from './Paroles.js';
 import { parseSongLink, type KaraokeGenre, type KaraokeSource } from '../source.js';
@@ -18,7 +20,7 @@ interface Hit {
 }
 
 const SOURCE_LABELS: Record<KaraokeSource, string> = {
-  extrait: '',
+  extrait: 'Extrait de 30 s',
   dailymotion: 'Dailymotion',
   youtube: 'YouTube',
   fichier: 'Vos vidéos',
@@ -33,7 +35,9 @@ const GENRES: Record<KaraokeGenre, string> = {
 /** Sous le titre : l’artiste, et ce qu’on verra à l’écran. */
 function detail(hit: Hit): string {
   if (hit.source === 'fichier') return SOURCE_LABELS.fichier;
-  return [hit.channel, hit.genre ? GENRES[hit.genre] : SOURCE_LABELS[hit.source]].filter(Boolean).join(' · ');
+  const quoi =
+    hit.source === 'extrait' && hit.genre ? `${GENRES[hit.genre]}, 30 s` : `${SOURCE_LABELS[hit.source]}, entière`;
+  return [hit.channel, quoi].filter(Boolean).join(' · ');
 }
 
 /** Vidéo prête à chanter, vérifiée par le serveur. La durée n’est pas toujours connue. */
@@ -55,6 +59,8 @@ function formatTime(total: number): string {
 export function KaraokePlayer({ publicState: pub, playerState: me, send, now }: PlayerViewProps) {
   const remaining = useRemaining(pub?.endsAt, now);
   const [query, setQuery] = useState('');
+  const [rayon, setRayon] = useState<string>(RAYONS[0]!.id);
+  const [rayonsOuverts, setRayonsOuverts] = useState(false);
   const [link, setLink] = useState('');
   const [startText, setStartText] = useState('0:00');
   const [recording, setRecording] = useState(false);
@@ -66,7 +72,16 @@ export function KaraokePlayer({ publicState: pub, playerState: me, send, now }: 
   /** Micro ouvert au geste du joueur : l’enregistrement attend que la vidéo joue sur l’écran. */
   const micRef = useRef<MediaStream | null>(null);
   const phase = pub?.phase as string | undefined;
-  const singing = phase === 'sing' && Boolean(me?.isSinger);
+  const enDirect = pub?.formule === 'direct';
+  const singing = phase === 'sing' && Boolean(me?.isSinger) && !enDirect;
+  const micro = useMicroEmis();
+  const surScene = Boolean(me?.isSinger || me?.isChoeur);
+  // Le micro ne reste ouvert que pour chanter.
+  const { couper } = micro;
+  const chante = enDirect && surScene && ['pick', 'load', 'repete', 'sing'].includes(phase ?? '');
+  useEffect(() => {
+    if (!chante) couper();
+  }, [chante, couper]);
 
   function releaseMic() {
     micRef.current?.getTracks().forEach((track) => track.stop());
@@ -131,13 +146,14 @@ export function KaraokePlayer({ publicState: pub, playerState: me, send, now }: 
     void run('abandon', {}, 'Passage refusé.');
   }
 
-  async function search() {
-    const text = query.trim();
+  async function search(demande = query) {
+    const text = demande.trim();
     if (text.length < 2) {
       setError('Tapez au moins deux caractères.');
       return;
     }
     setError(null);
+    setRayonsOuverts(false);
     await run('search', { query: text }, 'La recherche ne répond pas.');
   }
 
@@ -146,6 +162,17 @@ export function KaraokePlayer({ publicState: pub, playerState: me, send, now }: 
     setError(null);
     setStartText(formatTime(startFrom ?? 0));
     await run('check', { source: song.source, videoId: song.videoId }, 'La vérification ne répond pas.');
+  }
+
+  /** Titre d’un rayon. En direct, on cherche d’abord la chanson entière ; sinon l’extrait connu suffit. */
+  function chooseTitre(titre: Titre) {
+    if (titre.videoId && !enDirect) {
+      void choose({ source: 'extrait', videoId: titre.videoId }, null);
+      return;
+    }
+    const demande = `${titre.channel} ${titre.title}`.slice(0, 80);
+    setQuery(demande);
+    void search(demande);
   }
 
   function chooseFromLink() {
@@ -171,6 +198,22 @@ export function KaraokePlayer({ publicState: pub, playerState: me, send, now }: 
     }
     setError(null);
     passageStopped.current = false;
+    if (enDirect) {
+      // Le micro s'ouvre au geste du joueur. Sans lui, la chanson passe quand même : on chante à pleine voix.
+      await micro.ouvrir();
+      await run(
+        'sing',
+        {
+          source: chosen.source,
+          videoId: chosen.videoId,
+          title: chosen.title,
+          channel: chosen.channel,
+          startSec,
+        },
+        'Passage refusé.',
+      );
+      return;
+    }
     // Micro d'abord : un refus arrête la demande avant que le passage ne parte sur l'écran.
     let stream: MediaStream;
     try {
@@ -246,12 +289,75 @@ export function KaraokePlayer({ publicState: pub, playerState: me, send, now }: 
     );
   }
 
+  /** Chanter avec le chanteur : proposé tant qu’il reste un micro. */
+  const placeLibre = enDirect && !surScene && (pub.choeur?.length ?? 0) + 1 < (pub.micros ?? 1);
+  const rejoindre = placeLibre && (
+    <button
+      type="button"
+      className="btn primary"
+      disabled={busy}
+      onClick={() =>
+        void (async () => {
+          if (await micro.ouvrir()) await run('rejoindre', {}, 'Micro déjà pris.');
+        })()
+      }
+    >
+      🎤 Je chante aussi
+    </button>
+  );
+  const enScene = (
+    <section className="karaoke-play fade-in">
+      <h2 className="karaoke-title">{pub.phase === 'sing' ? 'Chantez !' : 'Tenez-vous prêt'}</h2>
+      <EtatDuMicro etat={micro.etat} erreur={micro.erreur} ouvrir={() => void micro.ouvrir()} />
+      {pub.phase === 'sing' && <LignesPhone me={me} ecoule={(pub.segmentSeconds ?? 0) * 1000 - remaining} />}
+      <CurseursVolumes volumes={pub.volumes} envoyer={(v) => void run('volumes', v, 'Volume refusé.')} />
+      {me?.isSinger && pub.phase === 'sing' && (
+        <button type="button" className="btn" disabled={busy} onClick={() => void run('terminer', {}, 'Refusé.')}>
+          J’ai fini : passer aux notes
+        </button>
+      )}
+      {me?.isSinger && (
+        <button type="button" className="link-btn" disabled={busy} onClick={changeSong}>
+          Changer de chanson
+        </button>
+      )}
+      {me?.isSinger && pub.phase === 'load' && (
+        <button
+          type="button"
+          className="link-btn"
+          disabled={busy}
+          onClick={() => void run('commencer', {}, 'Lancement refusé.')}
+        >
+          La musique joue déjà : commencer
+        </button>
+      )}
+      {me?.isChoeur && (
+        <button type="button" className="link-btn" disabled={busy} onClick={() => void run('quitter', {}, 'Refusé.')}>
+          Reposer le micro
+        </button>
+      )}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+  if (
+    enDirect &&
+    ((me?.isChoeur && ['pick', 'load', 'repete', 'sing'].includes(pub.phase)) ||
+      (me?.isSinger && ['load', 'sing'].includes(pub.phase)))
+  ) {
+    return enScene;
+  }
+
   if (pub.phase === 'pick') {
     if (!me?.isSinger) {
       return (
         <section className="karaoke-play fade-in">
           <h2 className="karaoke-title">{pub.singerName} choisit sa chanson</h2>
-          <p className="muted small">Préparez-vous à chanter le prochain passage.</p>
+          {rejoindre || <p className="muted small">Préparez-vous à chanter le prochain passage.</p>}
+          {micro.erreur && <p className="error">{micro.erreur}</p>}
           <p className="karaoke-count">{seconds} s</p>
         </section>
       );
@@ -274,7 +380,9 @@ export function KaraokePlayer({ publicState: pub, playerState: me, send, now }: 
               {chosen.channel && <span className="muted small"> · {chosen.channel}</span>}
             </p>
             {chosen.source === 'extrait' ? (
-              <p className="muted small">L’extrait passe une fois pour l’écouter, puis vous chantez.</p>
+              <p className="muted small">
+                Extrait de 30 secondes : il passe une fois pour l’écouter et caler les paroles, puis vous chantez.
+              </p>
             ) : (
               <>
                 <p className="muted small">
@@ -283,15 +391,21 @@ export function KaraokePlayer({ publicState: pub, playerState: me, send, now }: 
                     : `Durée : ${formatTime(chosen.durationSec)}`}
                 </p>
                 <label className="field">
-                  <span>Début du passage (1:30, par exemple)</span>
+                  <span>
+                    {enDirect ? 'Commencer à (0:00 = depuis le début)' : 'Début du passage (1:30, par exemple)'}
+                  </span>
                   <input value={startText} maxLength={10} onChange={(e) => setStartText(e.target.value)} />
                 </label>
               </>
             )}
             <button type="button" className="btn primary" disabled={busy || checking} onClick={() => void sing()}>
-              Je chante ce passage
+              {enDirect ? '🎤 Je chante !' : 'Je chante ce passage'}
             </button>
-            <p className="muted small">Le micro s’active au moment où vous appuyez. Le passage joue sur l’écran.</p>
+            <p className="muted small">
+              {enDirect
+                ? 'Le micro s’ouvre quand vous appuyez : votre voix sortira de la TV.'
+                : 'Le micro s’active au moment où vous appuyez. Le passage joue sur l’écran.'}
+            </p>
           </div>
         )}
 
@@ -335,6 +449,18 @@ export function KaraokePlayer({ publicState: pub, playerState: me, send, now }: 
           </ul>
         )}
 
+        {hits && !searching && !rayonsOuverts && (
+          <button type="button" className="link-btn" onClick={() => setRayonsOuverts(true)}>
+            Revoir la liste des chansons
+          </button>
+        )}
+
+        {enDirect && hits && hits.length > 0 && !hits.some((hit) => hit.source === 'youtube') && (
+          <p className="muted small">
+            Pour chercher des chansons entières, ajoutez une clé YouTube gratuite : Administration → Système.
+          </p>
+        )}
+
         {!chosen && !hits && files.length > 0 && (
           <>
             <h3 className="karaoke-title">Vos vidéos</h3>
@@ -355,26 +481,43 @@ export function KaraokePlayer({ publicState: pub, playerState: me, send, now }: 
           </>
         )}
 
-        {!chosen && !hits && !searching && (
-          <ul className="karaoke-hits karaoke-tubes" aria-label="Chansons prêtes à chanter">
-            {CHANSONS.filter((song) => !refused.includes(song.videoId)).map((song) => (
-              <li key={song.videoId}>
+        {((!chosen && !hits && !searching) || rayonsOuverts) && (
+          <>
+            <div className="karaoke-rayons" role="group" aria-label="Rayons de chansons">
+              {RAYONS.map((r) => (
                 <button
+                  key={r.id}
                   type="button"
-                  className="choice-btn"
-                  disabled={checking || busy}
-                  onClick={() => void choose(song, null)}
+                  className={`btn small ${rayon === r.id ? 'primary' : ''}`}
+                  aria-pressed={rayon === r.id}
+                  onClick={() => setRayon(r.id)}
                 >
-                  <span className="karaoke-hit-title">{song.title}</span>
-                  <span className="muted small">{song.channel}</span>
+                  {r.nom}
                 </button>
-              </li>
-            ))}
-          </ul>
+              ))}
+            </div>
+            <ul className="karaoke-hits karaoke-tubes" aria-label="Chansons prêtes à chanter">
+              {(RAYONS.find((r) => r.id === rayon) ?? RAYONS[0]!).titres
+                .filter((titre) => !titre.videoId || !refused.includes(titre.videoId))
+                .map((titre) => (
+                  <li key={`${titre.channel}-${titre.title}`}>
+                    <button
+                      type="button"
+                      className="choice-btn"
+                      disabled={checking || busy}
+                      onClick={() => chooseTitre(titre)}
+                    >
+                      <span className="karaoke-hit-title">{titre.title}</span>
+                      <span className="muted small">{titre.channel}</span>
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          </>
         )}
 
         <details>
-          <summary className="muted small">Coller un lien Dailymotion ou YouTube (souvent refusé sur une TV)</summary>
+          <summary className="muted small">Coller un lien YouTube ou Dailymotion</summary>
           <form
             className="karaoke-search"
             onSubmit={(e) => {
@@ -415,6 +558,7 @@ export function KaraokePlayer({ publicState: pub, playerState: me, send, now }: 
         <section className="karaoke-play fade-in">
           <h2 className="karaoke-title">{pub.singerName} va chanter</h2>
           <p className="muted small">La chanson se lance sur l’écran principal.</p>
+          {rejoindre}
         </section>
       );
     }
@@ -531,7 +675,9 @@ export function KaraokePlayer({ publicState: pub, playerState: me, send, now }: 
       <section className="karaoke-play fade-in">
         <h2 className="karaoke-title">{pub.singerName} chante</h2>
         <p className="muted small">Chantez avec l’écran principal, votre tour viendra.</p>
-        <p className="karaoke-count">{seconds} s</p>
+        {rejoindre}
+        {micro.erreur && <p className="error">{micro.erreur}</p>}
+        {!enDirect && <p className="karaoke-count">{seconds} s</p>}
       </section>
     );
   }
@@ -546,7 +692,7 @@ export function KaraokePlayer({ publicState: pub, playerState: me, send, now }: 
   }
 
   if (pub.phase === 'vote') {
-    if (me?.isSinger) {
+    if (surScene) {
       return (
         <section className="karaoke-play fade-in">
           <h2 className="karaoke-title">À vous les notes</h2>
@@ -612,4 +758,40 @@ export function KaraokePlayer({ publicState: pub, playerState: me, send, now }: 
       )}
     </section>
   );
+}
+
+const MICROS: Record<EtatMicro, string> = {
+  coupe: '🔇 Micro coupé',
+  demande: '🎤 Autorisez le micro…',
+  attente: '🎤 Connexion à la TV…',
+  direct: '🔴 En direct sur la TV',
+  panne: '⚠️ La TV ne reçoit pas votre micro',
+};
+
+function EtatDuMicro({ etat, erreur, ouvrir }: { etat: EtatMicro; erreur: string | null; ouvrir: () => void }) {
+  return (
+    <div className={`karaoke-micro is-${etat}`}>
+      <p role="status">{MICROS[etat]}</p>
+      {etat === 'direct' && <p className="muted small">Tenez le téléphone près de la bouche, loin de la TV.</p>}
+      {etat === 'panne' && (
+        <p className="muted small">Le téléphone et la TV doivent être sur le même wifi. Chantez fort en attendant !</p>
+      )}
+      {(etat === 'coupe' || etat === 'panne') && (
+        <button type="button" className="btn" onClick={ouvrir}>
+          Ouvrir le micro
+        </button>
+      )}
+      {erreur && (
+        <p className="error" role="alert">
+          {erreur}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function LignesPhone({ me, ecoule }: { me: PlayerViewProps['playerState']; ecoule: number }) {
+  const lignes = (me?.paroles ?? []) as KaraokeLigne[];
+  if (lignes.length === 0 || me?.decalage === null || me?.decalage === undefined) return null;
+  return <Paroles lignes={lignes} decalage={me.decalage as number} ecoule={ecoule} />;
 }

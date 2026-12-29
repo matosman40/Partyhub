@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { MediaKind } from '@partyhub/shared';
 import { soundOutput } from '../../client/audio.js';
 import { useMediaUrl } from '../../client/media-relay.js';
+import { ouvrirYouTube, type CadreYouTube } from './youtube-cadre.js';
 import { dailymotionEmbedUrl, loadDailymotion, type DailymotionPlayer } from './dailymotion.js';
 
 /**
@@ -84,92 +85,19 @@ interface MediaStageProps {
   onPlaying?: (key: number) => void;
   /** Le service de vidéo refuse l’extrait. Reçoit la clé du média. */
   onRefused?: (key: number) => void;
-}
-
-/* ---------- API YouTube (une seule fois par page) ---------- */
-
-export interface YouTubePlayer {
-  seekTo(seconds: number, allowSeekAhead: boolean): void;
-  playVideo(): void;
-  pauseVideo(): void;
-  mute(): void;
-  unMute(): void;
-  destroy(): void;
-  getPlayerState(): number;
-}
-
-export interface YouTubeNamespace {
-  Player: new (
-    element: HTMLElement,
-    options: {
-      videoId: string;
-      width?: string | number;
-      height?: string | number;
-      playerVars?: Record<string, string | number>;
-      events?: { onReady?: () => void; onError?: () => void; onStateChange?: (e: { data: number }) => void };
-    },
-  ) => YouTubePlayer;
-}
-
-declare global {
-  interface Window {
-    YT?: YouTubeNamespace;
-    onYouTubeIframeAPIReady?: () => void;
-  }
-}
-
-let youtubeApi: Promise<YouTubeNamespace> | null = null;
-
-/** Charge l’API du lecteur YouTube une seule fois, à la demande. */
-export function loadYouTubeApi(): Promise<YouTubeNamespace> {
-  if (window.YT?.Player) return Promise.resolve(window.YT);
-  if (!youtubeApi) {
-    youtubeApi = new Promise((resolve, reject) => {
-      const previous = window.onYouTubeIframeAPIReady;
-      window.onYouTubeIframeAPIReady = () => {
-        previous?.();
-        if (window.YT) resolve(window.YT);
-      };
-      const script = document.createElement('script');
-      script.src = 'https://www.youtube.com/iframe_api';
-      script.async = true;
-      script.onerror = () => {
-        youtubeApi = null;
-        reject(new Error('API YouTube injoignable'));
-      };
-      document.head.appendChild(script);
-    });
-  }
-  return youtubeApi;
+  /** La vidéo est arrivée à sa fin, avant la durée prévue. Reçoit la clé du média. */
+  onEnded?: (key: number) => void;
+  /** Volume de la vidéo, de 0 à 100. */
+  volume?: number;
 }
 
 /* ---------- Lecteur ---------- */
 
-const PLAYING = 1;
-const YT_UNSTARTED = -1;
-const YT_PAUSED = 2;
-const YT_CUED = 5;
-
-/**
- * Adresse d’un cadre YouTube sans script. Sert quand le script du lecteur ne peut pas se charger (vue de jeu, où
- * la politique n’autorise que les cadres) : l’extrait joue alors dans le cadre, sans contrôle fin.
- */
-function embedUrl(videoId: string, startSec: number, muted: boolean): string {
-  const params = new URLSearchParams({
-    start: String(Math.max(0, Math.floor(startSec))),
-    autoplay: '1',
-    mute: muted ? '1' : '0',
-    controls: '0',
-    rel: '0',
-    modestbranding: '1',
-    playsinline: '1',
-  });
-  return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?${params.toString()}`;
-}
-
 const REFUSED = 'Cette vidéo ne peut pas être lue (privée, supprimée ou non autorisée).';
 /** Sans script, le lecteur ne dit pas quand il joue : on compte ce délai après l’affichage du cadre. */
 const EMBED_START_MS = 3000;
+/** Au-delà, YouTube attend sans doute un geste. */
+const YOUTUBE_REPRISE_MS = 7000;
 let nextHolder = 1;
 
 export function MediaStage({
@@ -182,6 +110,8 @@ export function MediaStage({
   replayable = true,
   onPlaying,
   onRefused,
+  onEnded,
+  volume = 100,
 }: MediaStageProps) {
   const [error, setError] = useState<string | null>(null);
   const [needsTap, setNeedsTap] = useState(false);
@@ -190,11 +120,13 @@ export function MediaStage({
   const [embed, setEmbed] = useState(false);
   const mediaEl = useRef<HTMLAudioElement | HTMLVideoElement | null>(null);
   const ytHost = useRef<HTMLDivElement | null>(null);
-  const yt = useRef<YouTubePlayer | null>(null);
+  const yt = useRef<CadreYouTube | null>(null);
   const dm = useRef<DailymotionPlayer | null>(null);
   const stopTimer = useRef<number | undefined>(undefined);
-  const callbacks = useRef({ onPlaying, onRefused });
-  callbacks.current = { onPlaying, onRefused };
+  const callbacks = useRef({ onPlaying, onRefused, onEnded });
+  callbacks.current = { onPlaying, onRefused, onEnded };
+  const volumeNow = useRef(volume);
+  volumeNow.current = volume;
   const mutedNow = useRef(muted);
   const wasMuted = useRef(muted);
 
@@ -231,6 +163,9 @@ export function MediaStage({
       setError(message);
       callbacks.current.onRefused?.(media.key);
     };
+    const ended = () => {
+      if (!cancelled && announced) callbacks.current.onEnded?.(media.key);
+    };
 
     if (media.source.type === 'asset') {
       const el = mediaEl.current;
@@ -243,9 +178,11 @@ export function MediaStage({
       };
       const onFail = () => refuse(`Le fichier ${el.tagName === 'VIDEO' ? 'vidéo' : 'audio'} ne peut pas être lu.`);
       el.muted = mutedNow.current;
+      el.volume = volumeNow.current / 100;
       if (voixBaissee) baisserVoix(el);
       el.addEventListener('playing', playing);
       el.addEventListener('error', onFail);
+      el.addEventListener('ended', ended);
       if (el.error) onFail();
       if (el.readyState >= 1) onReady();
       else el.addEventListener('loadedmetadata', onReady, { once: true });
@@ -255,6 +192,7 @@ export function MediaStage({
         el.removeEventListener('loadedmetadata', onReady);
         el.removeEventListener('playing', playing);
         el.removeEventListener('error', onFail);
+        el.removeEventListener('ended', ended);
       };
     }
 
@@ -279,9 +217,11 @@ export function MediaStage({
             return;
           }
           dm.current = player;
-          const { VIDEO_PLAYING, VIDEO_TIMECHANGE, PLAYER_ERROR, PLAYER_PLAYBACKPERMISSION } = api.events;
+          const { VIDEO_PLAYING, VIDEO_TIMECHANGE, VIDEO_END, PLAYER_ERROR, PLAYER_PLAYBACKPERMISSION } = api.events;
           // Une publicité envoie ses propres événements : ceux-ci ne concernent que la chanson.
           for (const event of [VIDEO_PLAYING, VIDEO_TIMECHANGE]) if (event) player.on(event, playing);
+          if (VIDEO_END) player.on(VIDEO_END, ended);
+          player.setVolume?.(volumeNow.current / 100);
           if (PLAYER_ERROR) player.on(PLAYER_ERROR, () => refuse(REFUSED));
           if (PLAYER_PLAYBACKPERMISSION) {
             player.on(PLAYER_PLAYBACKPERMISSION, (state) => {
@@ -307,56 +247,26 @@ export function MediaStage({
       };
     }
 
-    loadYouTubeApi()
-      .then((YT) => {
-        if (cancelled) return;
-        yt.current = new YT.Player(holder, {
-          videoId,
-          width: '100%',
-          height: '100%',
-          playerVars: {
-            start: media.startSec,
-            controls: 0,
-            playsinline: 1,
-            rel: 0,
-            modestbranding: 1,
-            iv_load_policy: 3,
-            disablekb: 1,
-          },
-          events: {
-            onReady: () => {
-              if (mutedNow.current) yt.current?.mute();
-              else yt.current?.unMute();
-              yt.current?.seekTo(media.startSec, true);
-              yt.current?.playVideo();
-              scheduleStop();
-              // Un navigateur peut refuser la lecture avec son sans geste : on propose alors le bouton de reprise.
-              window.setTimeout(() => {
-                if (cancelled || !yt.current) return;
-                const state = yt.current.getPlayerState();
-                if (state === YT_UNSTARTED || state === YT_PAUSED || state === YT_CUED) setNeedsTap(true);
-              }, 1500);
-            },
-            onStateChange: (e) => {
-              if (e.data === PLAYING) playing();
-            },
-            onError: () => refuse(REFUSED),
-          },
-        });
-      })
-      .catch(() => {
-        // Script bloqué ou injoignable : on lit l’extrait dans un cadre YouTube simple.
-        if (!cancelled) setEmbed(true);
-      });
-
+    const player = ouvrirYouTube(
+      holder,
+      { videoId, debut: media.startSec, muet: mutedNow.current },
+      {
+        pret: () => player.volume(volumeNow.current),
+        joue: playing,
+        fini: ended,
+        refuse: () => refuse(REFUSED),
+      },
+    );
+    yt.current = player;
+    // Un navigateur peut refuser la lecture avec son sans geste : on propose alors le bouton de reprise.
+    const reprise = window.setTimeout(() => {
+      if (!cancelled && !announced) setNeedsTap(true);
+    }, YOUTUBE_REPRISE_MS);
     return () => {
       cancelled = true;
+      window.clearTimeout(reprise);
       window.clearTimeout(stopTimer.current);
-      try {
-        yt.current?.destroy();
-      } catch {
-        // Le lecteur peut déjà être détruit.
-      }
+      player.detruire();
       yt.current = null;
       holder.remove();
     };
@@ -366,7 +276,7 @@ export function MediaStage({
 
   function pauseAll() {
     mediaEl.current?.pause();
-    yt.current?.pauseVideo();
+    yt.current?.pause();
     dm.current?.pause();
   }
 
@@ -383,10 +293,9 @@ export function MediaStage({
       void el.play().catch(() => undefined);
     }
     if (yt.current) {
-      if (muted) yt.current.mute();
-      else yt.current.unMute();
-      yt.current.seekTo(media.startSec, true);
-      yt.current.playVideo();
+      yt.current.muet(muted);
+      yt.current.aller(media.startSec);
+      yt.current.lire();
     }
     if (dm.current) {
       dm.current.setMute(muted);
@@ -397,6 +306,12 @@ export function MediaStage({
     stopTimer.current = window.setTimeout(pauseAll, media.durationSec * 1000);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [muted]);
+
+  useEffect(() => {
+    if (mediaEl.current) mediaEl.current.volume = volume / 100;
+    yt.current?.volume(volume);
+    dm.current?.setVolume?.(volume / 100);
+  }, [volume]);
 
   // Révélation : l’extrait s’arrête.
   useEffect(() => {
@@ -463,8 +378,8 @@ export function MediaStage({
         <iframe
           key={key}
           className="mq-yt-embed"
-          title={isYouTube ? 'Extrait YouTube' : 'Extrait Dailymotion'}
-          src={(isYouTube ? embedUrl : dailymotionEmbedUrl)(media.source.videoId, media.startSec, muted)}
+          title="Extrait Dailymotion"
+          src={dailymotionEmbedUrl(media.source.videoId, media.startSec, muted)}
           allow="autoplay; encrypted-media; picture-in-picture"
           onLoad={() => window.setTimeout(() => callbacks.current.onPlaying?.(media.key), EMBED_START_MS)}
           style={{
@@ -486,7 +401,7 @@ export function MediaStage({
             setNeedsTap(false);
             const el = mediaEl.current;
             if (el) void el.play();
-            yt.current?.playVideo();
+            yt.current?.lire();
             dm.current?.setMute(muted);
             dm.current?.play();
           }}

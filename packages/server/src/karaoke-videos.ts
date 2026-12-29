@@ -4,9 +4,9 @@ import type { Extraits } from './extraits.js';
 import type { Youtube } from './youtube.js';
 
 /**
- * Vidéos du karaoké, dans l’ordre où elles sont proposées : la médiathèque du serveur, puis les extraits
- * officiels servis par PartyHub. Dailymotion ne sert que si ces extraits sont injoignables, et YouTube que si une clé de
- * recherche est réglée : leurs lecteurs refusent souvent de se lancer sur une télévision.
+ * Vidéos du karaoké, dans l’ordre où elles sont proposées : la médiathèque du serveur, les chansons entières de
+ * YouTube quand une clé de recherche est réglée, puis les extraits officiels de trente secondes servis par PartyHub.
+ * Dailymotion ne sert que si ces extraits sont injoignables.
  */
 
 interface LibraryFile {
@@ -15,7 +15,7 @@ interface LibraryFile {
   name: string;
 }
 
-const MAX_YOUTUBE_HITS = 4;
+const MAX_YOUTUBE_HITS = 8;
 
 /** Texte comparable : sans accents, sans majuscules, ponctuation remplacée par des espaces. */
 function plain(value: string): string {
@@ -54,9 +54,9 @@ export function createKaraokeVideos(
       const secours = officiels.ok ? null : await dailymotion.search(query);
       const hits = [
         ...own,
+        ...(tube.ok ? tube.value.slice(0, MAX_YOUTUBE_HITS) : []),
         ...(officiels.ok ? officiels.value : []),
         ...(secours?.ok ? secours.value : []),
-        ...(tube.ok ? tube.value.slice(0, MAX_YOUTUBE_HITS) : []),
       ];
       return hits.length === 0 && !officiels.ok ? officiels : { ok: true, value: hits };
     },
