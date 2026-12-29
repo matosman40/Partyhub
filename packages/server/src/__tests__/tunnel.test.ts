@@ -510,6 +510,48 @@ describe('adresse fixe', () => {
     entree.close();
     await server.close();
   });
+
+  it('salles ouvertes : visibles à la maison, et de loin seulement pour qui a déjà joué ici', async () => {
+    const server = await createServer({
+      config: testConfig(),
+      logger: silent,
+      tunnelReachable: async () => undefined,
+      sweepEveryMs: 0,
+    });
+    const port = await server.listen(0, '127.0.0.1');
+    const entree = await openGateway(server.httpServer, () => null);
+    const creer = async (practice = false) =>
+      (await (
+        await fetch(`http://127.0.0.1:${port}/api/rooms`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ gameId: 'karaoke', practice }),
+        })
+      ).json()) as { code: string };
+    const voir = async (p: number, jeton?: string) => {
+      const res = await fetch(`http://127.0.0.1:${p}/api/salles-ouvertes`, {
+        headers: jeton ? { 'x-place': jeton } : {},
+      });
+      return ((await res.json()) as { salles: { code: string }[] }).salles.map((s) => s.code);
+    };
+    const ancienne = await creer();
+    const salle = server.manager.getByCode(ancienne.code)!;
+    const place = salle.join('Léa', undefined, 's1');
+    const exclu = salle.join('Max', undefined, 's2');
+    if (!place.ok || !exclu.ok) throw new Error('entrée refusée');
+    salle.kick(exclu.playerId);
+    server.manager.close(salle, 'closed');
+    await creer(true);
+    const suivante = await creer();
+
+    expect(await voir(port)).toEqual([suivante.code]);
+    expect(await voir(entree.port)).toEqual([]);
+    expect(await voir(entree.port, 'inventé')).toEqual([]);
+    expect(await voir(entree.port, exclu.token)).toEqual([]);
+    expect(await voir(entree.port, place.token)).toEqual([suivante.code]);
+    entree.close();
+    await server.close();
+  });
 });
 
 it('l’image contient l’outil officiel, à une version fixée, et ses certificats', () => {

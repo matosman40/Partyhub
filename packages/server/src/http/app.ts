@@ -218,6 +218,8 @@ export function createApp(deps: AppDeps): express.Express {
   // Consultation d’un code de salle : sans frein, un appareil du réseau énumère les codes en quelques secondes.
   // Un salon qui s’ouvre fait entrer une dizaine de téléphones d’une même adresse : la limite reste large.
   const roomLookupLimiter = new LoginLimiter(60, 60_000);
+  // Plusieurs téléphones partagent la même adresse, et chacun regarde toutes les cinq secondes.
+  const sallesLimiter = new LoginLimiter(300, 60_000);
 
   app.disable('x-powered-by');
   app.set('trust proxy', compileTrustProxy(trustWithGateway(config.trustProxy)));
@@ -418,6 +420,30 @@ export function createApp(deps: AppDeps): express.Express {
     }
     store.incrementStat('rooms_created');
     res.status(201).json({ code: room.code, hostToken: room.hostToken, game: gameInfo(module) });
+  });
+
+  /**
+   * Salles à rejoindre d’un appui. Depuis internet, le code reste le seul droit d’entrée : la liste n’est donnée
+   * qu’aux téléphones qui ont déjà joué ici, avec le jeton de leur dernière place.
+   */
+  api.get('/salles-ouvertes', (req, res) => {
+    const ip = req.ip ?? 'inconnue';
+    if (!sallesLimiter.allow(ip)) {
+      res.status(429).json({ error: 'Trop de recherches de salle. Patientez une minute.' });
+      return;
+    }
+    sallesLimiter.hit(ip);
+    res.setHeader('Cache-Control', 'no-store');
+    const permis = !isRemote(req) || manager.estInvite(req.get('x-place') ?? '');
+    res.json({
+      salles: permis
+        ? manager.ouvertes().map((room) => ({
+            code: room.code,
+            jeu: room.module.manifest.name,
+            joueurs: room.summary().players,
+          }))
+        : [],
+    });
   });
 
   /** Vérifie qu’un code existe avant d’afficher le formulaire d’entrée. */

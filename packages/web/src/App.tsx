@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { HomePage } from './pages/HomePage.js';
 import { GamePage } from './pages/GamePage.js';
 import { JoinPage } from './pages/JoinPage.js';
@@ -26,6 +26,12 @@ const StorePage = lazy(() => import('./pages/StorePage.js').then((m) => ({ defau
 const DeviceTestPage = lazy(() => import('./pages/DeviceTestPage.js').then((m) => ({ default: m.DeviceTestPage })));
 const InvitePage = lazy(() => import('./pages/InvitePage.js').then((m) => ({ default: m.InvitePage })));
 const CertificatePage = lazy(() => import('./pages/CertificatePage.js').then((m) => ({ default: m.CertificatePage })));
+
+/** Une page neuve par salle : passer à la suivante ne garde rien de celle d’avant. */
+function PlayerPageDeLaSalle() {
+  const { code } = useParams();
+  return <PlayerPage key={code} />;
+}
 
 function NotFound() {
   return (
@@ -83,7 +89,7 @@ function RoutedPages() {
             path="/j/:code"
             element={
               <ProfileGate>
-                <PlayerPage />
+                <PlayerPageDeLaSalle />
               </ProfileGate>
             }
           />

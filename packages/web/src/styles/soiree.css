@@ -3855,3 +3855,8 @@ html.is-tv .stage .lobby-heads.is-large:has(> :nth-child(4)) .lobby-head-face {
   background: #ffd23f;
   color: #14122e;
 }
+
+/* Titre à côté du bouton de menu, posé dans l’angle. */
+h2.sous-menu {
+  padding-inline-end: 64px;
+}

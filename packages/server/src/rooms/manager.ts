@@ -20,9 +20,14 @@ const MAX_CODE_ATTEMPTS = 200;
  * Registre des salles actives. Garantit l’unicité des codes tant qu’une salle
  * est ouverte et isole les salles les unes des autres (aucun accès croisé).
  */
+const ANCIENNE_MS = 12 * 60 * 60_000;
+const MAX_ANCIENNES = 1000;
+
 export class RoomManager {
   private readonly byId = new Map<string, Room>();
   private readonly byCode = new Map<string, Room>();
+  /** Places tenues à la fermeture d’une salle, avec l’heure d’oubli : elles donnent droit à la liste des salles. */
+  private readonly anciennes = new Map<string, number>();
 
   constructor(
     private readonly env: RoomEnv,
@@ -62,6 +67,28 @@ export class RoomManager {
     return this.byId.get(id);
   }
 
+  private retenir(room: Room): void {
+    const now = this.env.now();
+    for (const [jeton, fin] of this.anciennes) if (fin <= now) this.anciennes.delete(jeton);
+    for (const jeton of room.jetons()) {
+      if (this.anciennes.size >= MAX_ANCIENNES) this.anciennes.delete(this.anciennes.keys().next().value!);
+      this.anciennes.set(jeton, now + ANCIENNE_MS);
+    }
+  }
+
+  /** Vrai pour un joueur présent, ou resté jusqu’à la fermeture de sa salle ces dernières heures. */
+  estInvite(jeton: string): boolean {
+    if ((this.anciennes.get(jeton) ?? 0) > this.env.now()) return true;
+    return this.all().some((room) => room.jetons().includes(jeton));
+  }
+
+  /** Salles qu’un joueur peut rejoindre, la plus récente d’abord. */
+  ouvertes(): Room[] {
+    return this.all()
+      .filter((room) => !room.practice)
+      .sort((a, b) => b.createdAt - a.createdAt);
+  }
+
   all(): Room[] {
     return [...this.byId.values()];
   }
@@ -76,6 +103,7 @@ export class RoomManager {
     if (!this.byId.has(room.id)) return false;
     this.byId.delete(room.id);
     this.byCode.delete(room.code);
+    this.retenir(room);
     this.hooks.onClosed(room, reason);
     room.destroy();
     this.env.logger.info({ event: 'room.closed', room: room.code, reason }, 'Salle fermée');
