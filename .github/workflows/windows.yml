@@ -53,7 +53,7 @@ jobs:
           curl -fsSLO "https://github.com/caddyserver/caddy/releases/download/v$CADDY/caddy_${CADDY}_windows_amd64.zip"
           curl -fsSLO "https://github.com/caddyserver/caddy/releases/download/v$CADDY/caddy_${CADDY}_checksums.txt"
           grep "caddy_${CADDY}_windows_amd64.zip\$" "caddy_${CADDY}_checksums.txt" | sha512sum -c -
-          unzip -q -o "caddy_${CADDY}_windows_amd64.zip" caddy.exe LICENSE -d caddy
+          7z x -y -ocaddy "caddy_${CADDY}_windows_amd64.zip" >/dev/null
           cp caddy/caddy.exe "$GITHUB_WORKSPACE/windows/contenu/"
           cp caddy/LICENSE "$GITHUB_WORKSPACE/windows/contenu/LICENSE-Caddy.txt"
           curl -fsSL -o cloudflared.exe "https://github.com/cloudflare/cloudflared/releases/download/$CLOUDFLARED/cloudflared-windows-amd64.exe"
