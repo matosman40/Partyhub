@@ -70,7 +70,7 @@ jobs:
           mkdir -p sortie
           wix build windows/PartyHub.wxs -arch x64 -culture fr-FR -loc windows/fr.wxl \
             -ext WixToolset.Firewall.wixext -ext WixToolset.UI.wixext \
-            -d Version=${{ steps.version.outputs.version }} -d "Contenu=windows\\contenu" -d "Licence=windows\\licence.rtf" \
+            -d Version=${{ steps.version.outputs.version }} -d "Contenu=$(cygpath -w "$PWD/windows/contenu")" -d "Licence=$(cygpath -w "$PWD/windows/licence.rtf")" \
             -o sortie/PartyHub-Windows.msi
           rm -f sortie/*.wixpdb
           (cd sortie && sha256sum PartyHub-Windows.msi > PartyHub-Windows.msi.sha256 && ls -l && cat ./*.sha256)
@@ -82,6 +82,8 @@ jobs:
           $r = Start-Process msiexec -ArgumentList '/i', "`"$msi`"", '/qn', '/l*v', 'installation.log' -Wait -PassThru
           if ($r.ExitCode -ne 0) { Get-Content installation.log -Tail 60; throw "msiexec : $($r.ExitCode)" }
           $dossier = "$env:ProgramFiles\PartyHub"
+          Get-ChildItem $dossier | Select-Object -ExpandProperty Name
+          if (-not (Test-Path "$dossier\app\packages\server\dist\index.js")) { throw 'Le serveur manque dans l’installateur' }
           if (-not (Get-NetFirewallRule -DisplayName PartyHub)) { throw 'Règle de pare-feu absente' }
           if (-not (Test-Path "$env:PUBLIC\Desktop\PartyHub.lnk")) { throw 'Raccourci absent du Bureau' }
           $env:PARTYHUB_ESSAI = '1'; $env:PARTYHUB_DOSSIER = "$env:RUNNER_TEMP\donnees"
