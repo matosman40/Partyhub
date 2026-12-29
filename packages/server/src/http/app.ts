@@ -70,6 +70,7 @@ import {
   type ScreenBackgrounds,
 } from '../screen-backgrounds.js';
 import type { Logger } from '../logger.js';
+import { writeZip } from '../packages/zip.js';
 import { homeOnly } from '../tunnel/gateway.js';
 import type { TunnelService } from '../tunnel/service.js';
 import { compileTrustProxy, trustWithGateway } from '../trust-proxy.js';
@@ -2309,6 +2310,34 @@ export function createApp(deps: AppDeps): express.Express {
     const allowed: unknown = req.body?.allowed;
     if (typeof allowed !== 'boolean') return void res.status(400).json({ error: 'Réglage invalide.' });
     tunnel.setAllowed(allowed);
+    res.json(tunnel.view());
+  });
+
+  /** Adresse fixe : archive à déposer dans Cloudflare Pages. Elle contient une clé, d’où l’absence de copie en cache. */
+  admin.get('/tunnel/adresse-fixe.zip', (_req, res) => {
+    const tunnel = deps.tunnel?.();
+    if (!tunnel) return void res.status(503).json({ error: 'Fonction indisponible.' });
+    const texte = new TextEncoder();
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Disposition', 'attachment; filename="partyhub-adresse-fixe.zip"');
+    res.type('application/zip').send(
+      Buffer.from(
+        writeZip([
+          { name: '_worker.js', data: texte.encode(tunnel.worker()) },
+          // Pages attend au moins une page ; le programme répond toujours avant elle.
+          { name: 'index.html', data: texte.encode('<!doctype html><title>PartyHub</title>') },
+        ]),
+      ),
+    );
+  });
+
+  admin.put('/tunnel/fixe', async (req, res) => {
+    const tunnel = deps.tunnel?.();
+    if (!tunnel) return void res.status(503).json({ error: 'Fonction indisponible.' });
+    const url: unknown = req.body?.url;
+    if (typeof url !== 'string' || url.length > 200) return void res.status(400).json({ error: 'Adresse invalide.' });
+    const done = await tunnel.setFixed(url);
+    if (!done.ok) return void res.status(400).json({ error: done.error });
     res.json(tunnel.view());
   });
 

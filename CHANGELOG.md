@@ -4,6 +4,12 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.38.0] - 2026-12-29
+
+### Ajouté
+
+- Adresse fixe gratuite pour les invités à distance, avec un compte Cloudflare et sans nom de domaine (`https://ma-soiree.pages.dev`). Désactivée par défaut : Administration → Système → Invités à distance.
+
 ## [0.37.0] - 2026-12-29
 
 ### Ajouté

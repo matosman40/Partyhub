@@ -4,7 +4,9 @@ import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { io as connect, type Socket } from 'socket.io-client';
 import { createServer as createHttp } from 'node:http';
-import { TunnelService, TUNNEL_IDLE_MS, TUNNEL_MAX_MS, tunnelUrlIn } from '../tunnel/service.js';
+import { ADRESSE_FIXE, TunnelService, TUNNEL_IDLE_MS, TUNNEL_MAX_MS, tunnelUrlIn } from '../tunnel/service.js';
+import { openGateway } from '../tunnel/gateway.js';
+import { workerSource } from '../tunnel/worker.js';
 import { createServer, type PartyServer } from '../server.js';
 
 const testConfig = () => ({
@@ -217,6 +219,146 @@ describe('entrée des invités à distance', () => {
     for (let i = 0; i < 60; i++) await look('203.0.113.7');
     expect((await look('203.0.113.7')).status).toBe(429);
     expect((await look('203.0.113.8')).status).toBe(200);
+  });
+});
+
+describe('adresse fixe', () => {
+  it('l’administrateur télécharge un zip à déposer, avec le programme et sa clé', async () => {
+    const server = await createServer({ config: testConfig(), logger: silent, sweepEveryMs: 0 });
+    const home = `http://127.0.0.1:${await server.listen(0, '127.0.0.1')}`;
+    const adresse = `${home}/api/admin/tunnel/adresse-fixe.zip`;
+    expect((await fetch(adresse)).status).toBe(401);
+    const login = await fetch(`${home}/api/admin/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ password: 'mot-de-passe-de-test' }),
+    });
+    const res = await fetch(adresse, { headers: { cookie: login.headers.get('set-cookie')!.split(';')[0]! } });
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    const dir = mkdtempSync(path.join(tmpdir(), 'zip-'));
+    const fichier = path.join(dir, 'a.zip');
+    writeFileSync(fichier, Buffer.from(await res.arrayBuffer()));
+    const liste = readFileSync(fichier).toString('latin1');
+    expect(liste).toContain('_worker.js');
+    expect(liste).toContain('index.html');
+    await server.close();
+  });
+
+  const FIXE = 'https://ma-soiree.pages.dev';
+  type Worker = { fetch: (r: Request, env: unknown) => Promise<Response> };
+
+  /** Le vrai programme, exécuté ici avec un faux espace KV. */
+  async function installer(source: string) {
+    const kv = new Map<string, string>();
+    const env = {
+      ADRESSE: { get: async (k: string) => kv.get(k) ?? null, put: async (k: string, v: string) => void kv.set(k, v) },
+    };
+    const code = (await import(/* @vite-ignore */ `data:text/javascript,${encodeURIComponent(source)}`)) as {
+      default: Worker;
+    };
+    return {
+      kv,
+      env,
+      appel: (url: string, init?: RequestInit, e: unknown = env) => code.default.fetch(new Request(url, init), e),
+    };
+  }
+
+  function service(appel: () => typeof fetch) {
+    return new TunnelService({
+      main: createHttp(),
+      kv: memoryKv(),
+      logger: silent,
+      roomCount: () => 1,
+      command: fakeTool('ok').command,
+      reachable: async () => undefined,
+      fetch: (...a) => appel()(...a),
+    });
+  }
+
+  it('annonce le tunnel au Worker, l’utilise pour inviter, puis le retire', async () => {
+    let appel: typeof fetch = fetch;
+    const tunnel = service(() => appel);
+    const w = await installer(tunnel.worker());
+    expect(tunnel.worker()).toBe(tunnel.worker());
+    appel = ((url: string, init: RequestInit) => {
+      const { signal: _s, redirect: _r, ...reste } = init;
+      return w.appel(url, reste);
+    }) as typeof fetch;
+    expect((await tunnel.setFixed(`${FIXE}/`)).ok).toBe(true);
+    expect(tunnel.view().fixed).toEqual({ url: FIXE, error: null });
+    tunnel.setAllowed(true);
+    await tunnel.start();
+    await vi.waitFor(() => expect(tunnel.view().state).toBe('on'), 5000);
+    expect(tunnel.view().url).toBe(FIXE);
+    expect(w.kv.get('tunnel')).toBe(URL_TEST);
+    tunnel.stop();
+    await vi.waitFor(() => expect(w.kv.get('tunnel')).toBe(''));
+    expect((await w.appel(`${FIXE}/invite/1234`)).status).toBe(503);
+  });
+
+  it('garde l’adresse temporaire si l’adresse fixe est en panne, et dit pourquoi', async () => {
+    const tunnel = service(() => async () => new Response('Hello World!'));
+    for (const faux of [
+      'https://pirate.fr',
+      'http://a.pages.dev',
+      'https://pages.dev',
+      'https://a.pages.dev.pirate.fr',
+    ]) {
+      expect((await tunnel.setFixed(faux)).ok, faux).toBe(false);
+    }
+    expect(ADRESSE_FIXE.test('https://partyhub.compte.workers.dev')).toBe(true);
+    await tunnel.setFixed(FIXE);
+    expect(tunnel.view().fixed!.error).toMatch(/Téléchargez/);
+    tunnel.worker();
+    await tunnel.setFixed(FIXE);
+    expect(tunnel.view().fixed!.error).toMatch(/ne répond pas|ne contient pas/);
+    tunnel.setAllowed(true);
+    await tunnel.start();
+    await vi.waitFor(() => expect(tunnel.view().state).toBe('on'), 5000);
+    expect(tunnel.view().url).toBe(URL_TEST);
+    await tunnel.setFixed('');
+    expect(tunnel.view().fixed).toBeNull();
+    tunnel.stop();
+  });
+
+  it('le Worker refuse une mauvaise clé et une adresse étrangère, et signale la liaison oubliée', async () => {
+    const w = await installer(workerSource('bonne'));
+    const put = (cle: string, adresse: string, env?: unknown) =>
+      w.appel(
+        `${FIXE}/__partyhub/adresse`,
+        { method: 'PUT', headers: { authorization: `Bearer ${cle}` }, body: JSON.stringify({ adresse }) },
+        env,
+      );
+    expect((await put('mauvaise', URL_TEST)).status).toBe(403);
+    expect((await put('bonne', 'https://pirate.fr')).status).toBe(400);
+    expect((await put('bonne', URL_TEST, {})).status).toBe(500);
+    expect((await put('bonne', URL_TEST)).status).toBe(200);
+    expect(w.kv.get('tunnel')).toBe(URL_TEST);
+  });
+
+  it('le visiteur annoncé n’est cru qu’avec la clé, et l’administration reste fermée', async () => {
+    const server = await createServer({
+      config: testConfig(),
+      logger: silent,
+      tunnelReachable: async () => undefined,
+      sweepEveryMs: 0,
+    });
+    await server.listen(0, '127.0.0.1');
+    const entree = await openGateway(server.httpServer, () => 'bonne');
+    const look = (cle: string, ip: string) =>
+      fetch(`http://127.0.0.1:${entree.port}/api/rooms/9999`, {
+        headers: { 'cf-connecting-ip': '203.0.113.1', 'x-partyhub-cle': cle, 'x-partyhub-visiteur': ip },
+      });
+    // Sans la bonne clé, changer d’adresse annoncée ne contourne pas la limite.
+    for (let i = 0; i < 60; i++) await look('fausse', `198.51.100.${i}`);
+    expect((await look('fausse', '198.51.100.99')).status).toBe(429);
+    expect((await look('bonne', '198.51.100.99')).status).toBe(200);
+    const admin = await fetch(`http://127.0.0.1:${entree.port}/api/admin/tunnel/adresse-fixe.zip`, {
+      headers: { 'x-partyhub-cle': 'bonne', 'x-partyhub-visiteur': '127.0.0.1' },
+    });
+    expect(admin.status).toBe(403);
+    entree.close();
+    await server.close();
   });
 });
 

@@ -215,6 +215,8 @@ export interface TunnelView {
   state: 'off' | 'starting' | 'on' | 'error';
   url: string | null;
   error: string | null;
+  /** Adresse fixe gratuite (Worker Cloudflare de l’administrateur), ou null. `error` : elle n’a pas répondu. */
+  fixed: { url: string; error: string | null } | null;
 }
 
 export interface HostRoomView {
