@@ -157,8 +157,8 @@ function publicView(s: CinemaInteractifState) {
   return {
     mode: 'cinema-interactif' as const,
     phase: s.phase,
+    histoire: h.id,
     titre: h.titre,
-    emoji: h.emoji,
     ambiance: h.ambiance,
     scene: s.index + 1,
     total: s.scenes.length,

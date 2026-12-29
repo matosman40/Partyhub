@@ -16,7 +16,6 @@ export interface Etape {
 export interface Histoire {
   id: string;
   titre: string;
-  emoji: string;
   ambiance: string;
   /** Première scène, scènes du milieu dont quelques-unes sont tirées au sort, et dernière scène. */
   debut: Etape;
@@ -200,7 +199,6 @@ export const HISTOIRES: readonly Histoire[] = [
     {
       id: 'manoir',
       titre: 'Une étoile et demie',
-      emoji: '🏚️',
       ambiance: 'orgue',
       fins: [
         'Vous repartez tous vivants. Le manoir vous met cinq étoiles. Il reviendra vous voir.',
@@ -215,7 +213,6 @@ export const HISTOIRES: readonly Histoire[] = [
     {
       id: 'mars',
       titre: 'Mission céréales',
-      emoji: '🚀',
       ambiance: 'martiens',
       fins: [
         'Équipage au complet. L’humanité est fière, et surtout très étonnée.',
@@ -230,7 +227,6 @@ export const HISTOIRES: readonly Histoire[] = [
     {
       id: 'mariage',
       titre: 'Vive les mariés',
-      emoji: '💒',
       ambiance: 'tango',
       fins: [
         'Tout le monde rentre vivant. Statistiquement, ce mariage est un échec.',
@@ -245,7 +241,6 @@ export const HISTOIRES: readonly Histoire[] = [
     {
       id: 'camping',
       titre: 'Camping municipal',
-      emoji: '🏕️',
       ambiance: 'suspense',
       fins: [
         'Vacances réussies : tout le monde rentre, avec du sable partout.',

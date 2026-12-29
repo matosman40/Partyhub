@@ -2229,6 +2229,20 @@ body:has(.control-dock) .music-toggle {
   animation: tl-frappe 0.5s var(--chute, 0s) cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
 
+.ci-affiche {
+  width: auto;
+  max-width: 100%;
+  height: 34vh;
+  border: 6px solid #eceae3;
+  border-radius: 16px;
+  object-fit: cover;
+  animation: rf-zoom 0.6s ease both;
+}
+
+.ci.is-titre .ci-affiche {
+  height: 46vh;
+}
+
 .ci-equipage {
   display: flex;
   flex-wrap: wrap;
@@ -2683,6 +2697,7 @@ body:has(.control-dock) .music-toggle {
 
 @media (prefers-reduced-motion: reduce) {
   .ci-mort,
+  .ci-affiche,
   .rf-plan,
   .ou-de,
   .ou-des.is-roule .ou-de,

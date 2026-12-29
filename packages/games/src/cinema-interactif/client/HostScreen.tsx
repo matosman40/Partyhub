@@ -43,11 +43,11 @@ export function CinemaInteractifHost({ publicState, now }: HostViewProps) {
           {pub.titre} · scène {pub.scene} / {pub.total}
         </p>
       )}
+      {(phase === 'titre' || phase === 'scene' || phase === 'fin') && (
+        <img className="ci-affiche" src={`/histoires/${pub.histoire}.webp`} alt="" />
+      )}
       {phase === 'titre' && (
         <>
-          <p className="si-grand" aria-hidden="true">
-            <Objet e={pub.emoji} />
-          </p>
           <h2 className="tl-titre">{pub.titre}</h2>
           <p className="tl-grand">Un film dont vous êtes les victimes</p>
         </>
