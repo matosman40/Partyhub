@@ -28,7 +28,7 @@ export const ADMIN_CATEGORIES = [
   {
     id: 'systeme',
     title: 'Système',
-    text: 'Mise à jour, journal des erreurs, clés d’IA, réglages généraux, sauvegardes et base de données.',
+    text: 'Mise à jour, journal des erreurs, clés des jeux (TMDB, Klipy, YouTube…), clés d’IA, réglages généraux, sauvegardes et base de données.',
   },
 ] as const;
 
@@ -64,6 +64,11 @@ export const ADMIN_SUBSECTIONS: Record<AdminCategoryId, readonly AdminSubsection
   ],
   systeme: [
     {
+      id: 'cles-jeux',
+      title: 'Clés gratuites pour les jeux',
+      text: 'YouTube (karaoké), Klipy (GIF), Freesound (bruitages), TMDB (films), ElevenLabs (voix).',
+    },
+    {
       id: 'serveur',
       title: 'Réglages du serveur',
       text: 'Tout ce qui se réglait dans le fichier .env : jeton GitHub, journal, sauvegardes, réseau, images.',
@@ -71,7 +76,7 @@ export const ADMIN_SUBSECTIONS: Record<AdminCategoryId, readonly AdminSubsection
     { id: 'distance', title: 'Invités à distance', text: 'Faire jouer des amis qui ne sont pas chez vous.' },
     { id: 'maj', title: 'Mise à jour', text: 'Version en cours et installation d’une version plus récente.' },
     { id: 'journal', title: 'Journal des erreurs', text: 'Erreurs signalées par l’application.' },
-    { id: 'ia', title: 'Intelligence artificielle', text: 'Clés et réglages des fonctions d’IA.' },
+    { id: 'ia', title: 'Intelligence artificielle', text: 'Clés Gemini et autres IA, réglages des fonctions d’IA.' },
     { id: 'reglages', title: 'Réglages et mode test', text: 'Réglages généraux de l’application et mode test.' },
     { id: 'sauvegarde', title: 'Sauvegarde et base', text: 'Sauvegarder, restaurer et gérer la base de données.' },
   ],

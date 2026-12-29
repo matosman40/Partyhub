@@ -3701,3 +3701,21 @@ html.is-tv .stage .lobby-heads.is-large:has(> :nth-child(4)) .lobby-head-face {
 .ci-equipage.qs-revele em {
   text-align: left;
 }
+
+#root > .nouvelle-version {
+  position: fixed;
+  z-index: 70;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  left: 50%;
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  padding: 0.7rem 1rem;
+  border: 2px solid #ffd23f;
+  border-radius: 14px;
+  background: #0c0a1f;
+  color: #fff;
+  transform: translateX(-50%);
+}

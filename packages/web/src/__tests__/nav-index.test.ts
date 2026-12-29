@@ -63,6 +63,14 @@ describe('searchNav', () => {
     expect(found).toContain('/admin?section=systeme&sub=serveur');
   });
 
+  it('mène à la page des clés des jeux par le nom de chaque service', () => {
+    for (const mot of ['tmdb', 'klipy', 'freesound', 'elevenlabs', 'karaoke'])
+      expect(
+        searchNav(adminNavItems(), mot).map((e) => e.to),
+        mot,
+      ).toContain('/admin?section=systeme&sub=cles-jeux');
+  });
+
   it('renvoie une liste vide si rien ne correspond', () => {
     expect(searchNav(items, 'zzzz')).toEqual([]);
   });

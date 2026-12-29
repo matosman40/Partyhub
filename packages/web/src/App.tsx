@@ -5,6 +5,7 @@ import { GamePage } from './pages/GamePage.js';
 import { JoinPage } from './pages/JoinPage.js';
 import { ScreenBackdrop } from './components/ScreenBackdrop.js';
 import { MusicPlayer } from './components/MusicPlayer.js';
+import { NouvelleVersion } from './components/NouvelleVersion.js';
 import { Boundary } from './components/Boundary.js';
 import { BackButton } from './components/BackButton.js';
 import { SearchProvider } from './nav/SearchProvider.js';
@@ -111,6 +112,7 @@ export function App() {
       </Boundary>
       <SearchProvider>
         <RoutedPages />
+        <NouvelleVersion />
       </SearchProvider>
     </BrowserRouter>
   );

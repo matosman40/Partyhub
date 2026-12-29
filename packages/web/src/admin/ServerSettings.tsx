@@ -37,7 +37,7 @@ function SettingRow({
 }: {
   setting: Setting;
   busy: boolean;
-  onSave: (env: string, value: string) => void;
+  onSave: (env: string, value: string) => Promise<boolean>;
 }) {
   const initial = setting.kind === 'secret' ? '' : (setting.value ?? '');
   const [draft, setDraft] = useState(initial);
@@ -104,7 +104,10 @@ function SettingRow({
       className="stack"
       onSubmit={(e) => {
         e.preventDefault();
-        onSave(setting.env, draft);
+        // Une clé enregistrée n’est jamais renvoyée : la case se vide, et « Tester » devient utilisable.
+        void onSave(setting.env, draft).then((ok) => {
+          if (ok && secret) setDraft('');
+        });
       }}
     >
       {label}
@@ -149,7 +152,7 @@ function TestButton({ env, disabled }: { env: string; disabled: boolean }) {
   return (
     <>
       <button type="button" className="btn small" disabled={disabled || etat === 'cours'} onClick={() => void tester()}>
-        {etat === 'cours' ? 'Essai…' : 'Tester'}
+        {etat === 'cours' ? 'Essai…' : 'Tester la clé'}
       </button>
       {etat && etat !== 'cours' && (
         <span className={etat.ok ? 'notice small' : 'error small'} role="status">
@@ -173,7 +176,7 @@ function ResetButton({ busy, onReset }: { busy: boolean; onReset: () => void }) 
  * Réglages du serveur : tout ce qui se réglait dans le fichier .env, modifiable ici. Une valeur saisie prend le pas
  * sur .env ; elle est appliquée au redémarrage. L’adresse et les ports restent dans .env (ils dépendent du conteneur).
  */
-export function ServerSettings() {
+export function ServerSettings({ clesJeux = false }: { clesJeux?: boolean }) {
   const [payload, setPayload] = useState<Payload | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -203,8 +206,10 @@ export function ServerSettings() {
         }),
       );
       setMessage(value === '' ? `${env} : retour à la valeur du fichier .env.` : `${env} enregistré.`);
+      return true;
     } catch (err) {
       setError((err as Error).message);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -251,11 +256,13 @@ export function ServerSettings() {
       )}
 
       {payload.groups.map((group) => {
+        // Les clés des jeux ont leur propre page : mêlées aux réglages du serveur, personne ne les trouvait.
+        if ((group.id === 'medias') !== clesJeux) return null;
         const rows = payload.settings.filter((s) => s.group === group.id);
         if (rows.length === 0) return null;
         return (
           <section key={group.id} className="stack" aria-label={group.title}>
-            <h3>{group.title}</h3>
+            {!clesJeux && <h3>{group.title}</h3>}
             <p className="muted small">{group.text}</p>
             {rows.map((setting) => (
               <SettingRow key={setting.env} setting={setting} busy={busy} onSave={save} />
@@ -265,11 +272,17 @@ export function ServerSettings() {
       })}
 
       <p className="muted small">
+        {!clesJeux && (
+          <>
+            YouTube, Klipy, Freesound, TMDB, ElevenLabs :{' '}
+            <Link to="/admin?section=systeme&sub=cles-jeux">Clés gratuites pour les jeux</Link>.{' '}
+          </>
+        )}
         Clés d’IA : <Link to="/admin?section=systeme&sub=ia">Intelligence artificielle</Link>. Jeux à installer :{' '}
         <Link to="/magasin">Magasin de jeux</Link>.
       </p>
 
-      <p className="muted small">
+      <p className="muted small" hidden={clesJeux}>
         Restent dans le fichier .env : l’adresse du serveur (<code>PARTYHUB_HOST</code>), les ports HTTPS et les
         dossiers de données. Ils dépendent du conteneur, voir{' '}
         <a href="https://github.com/matosman40/Partyhub/blob/main/docs/HTTPS-LAN.md">docs/HTTPS-LAN.md</a>.

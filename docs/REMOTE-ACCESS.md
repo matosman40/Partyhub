@@ -36,7 +36,9 @@ installer : `https://ma-soiree.pages.dev`. Sans nom de domaine. À faire une seu
    programme (zip) ».
 2. Sur <https://dash.cloudflare.com>, « Storage & Databases » → « KV » : créez un espace nommé `partyhub`.
 3. « Workers & Pages » → « Create application » → « Drag and drop your files » : choisissez un nom (il sera dans
-   l'adresse), déposez le zip et déployez.
+   l'adresse), déposez le zip et déployez. Il faut un projet **Pages**, dont l'adresse finit par `pages.dev` : un
+   Worker de fichiers (« static assets ») refuse les liaisons. Accès direct :
+   <https://dash.cloudflare.com/?to=/:account/workers-and-pages/create/pages>.
 4. Dans ce projet, « Settings » → « Bindings » → « Add » → « KV namespace » : nom de variable `ADRESSE`, en majuscules, et
    l'espace `partyhub`.
 5. La liaison ne compte qu'après un nouveau dépôt : « Create a new deployment », « Production », et le même zip.

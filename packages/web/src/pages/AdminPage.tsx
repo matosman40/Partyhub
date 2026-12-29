@@ -752,8 +752,17 @@ export function AdminPage() {
                 <LogsAdmin />
               </section>
 
+              <section hidden={activeSub !== 'cles-jeux'} className="card stack">
+                <h2>Clés gratuites pour les jeux</h2>
+                <ServerSettings clesJeux />
+              </section>
+
               <section hidden={activeSub !== 'ia'} className="card stack">
                 <h2>Intelligence artificielle</h2>
+                <p>
+                  Clés YouTube, Klipy, Freesound, TMDB ou ElevenLabs :{' '}
+                  <Link to="/admin?section=systeme&sub=cles-jeux">Clés gratuites pour les jeux</Link>.
+                </p>
                 <AiSettingsAdmin />
               </section>
 

@@ -135,7 +135,7 @@ def main() -> None:
                                           ignore_https_errors=True)
             phone = context.new_page()
             phone.goto(url)
-            phone.locator("form.create-profile input").fill(name)
+            phone.locator("form.create-profile input[autocomplete=nickname]").fill(name)
             phone.locator("form.create-profile button[type=submit]").click()
             phone.get_by_role("button", name="Entrer dans la salle").click(timeout=15000)
             phone.wait_for_timeout(1000)
@@ -156,6 +156,9 @@ def main() -> None:
     key("BACK", wait=2)
     native_text("Quitter l’écran de la salle", 15)
     shot("retour")
+    # La lecture de l'écran (uiautomator) pose un repère d'accessibilité : fermer la fenêtre avant qu'il soit retiré
+    # fait planter Android lui-même (ViewRootImpl.setAccessibilityFocus), sans rapport avec l'application.
+    time.sleep(3)
     key("BACK", wait=1)
 
     # Relance : le serveur est retenu, la page revient sans question.

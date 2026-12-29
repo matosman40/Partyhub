@@ -112,8 +112,17 @@ function AdresseFixe({ view, onChange }: { view: TunnelView; onChange: (view: Tu
             Sur dash.cloudflare.com, créez un espace KV nommé <code>partyhub</code>.
           </li>
           <li>
-            Workers &amp; Pages → Create application → « Drag and drop your files » : choisissez un nom, il sera dans
-            l’adresse, puis déposez le zip.
+            Créez un{' '}
+            <a
+              href="https://dash.cloudflare.com/?to=/:account/workers-and-pages/create/pages"
+              target="_blank"
+              rel="noreferrer"
+            >
+              projet Pages
+            </a>{' '}
+            → « Drag and drop your files » : choisissez un nom, il sera dans l’adresse, puis déposez le zip. L’adresse
+            obtenue doit finir par pages.dev. En workers.dev, ce n’est pas le bon type de projet : il refuse l’étape
+            suivante.
           </li>
           <li>
             Dans ce projet, Settings → Bindings : ajoutez l’espace KV sous le nom <code>ADRESSE</code>, en majuscules.
