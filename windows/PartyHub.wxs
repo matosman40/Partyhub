@@ -1,0 +1,46 @@
+<!-- Installateur Windows de PartyHub (WiX 5). Construit et essayé par .github/workflows/windows.yml. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:fw="http://wixtoolset.org/schemas/v4/wxs/firewall"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="PartyHub" Manufacturer="PartyHub" Version="$(Version)" Language="1036" Scope="perMachine"
+           UpgradeCode="6f0f6a55-3a0b-4a0e-9d53-6c3a5a0f7b21">
+    <SummaryInformation Description="PartyHub $(Version) : jeux de soirée sur la TV et les téléphones" />
+    <MajorUpgrade DowngradeErrorMessage="Une version plus récente de PartyHub est déjà installée." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Icon Id="PartyHubIcone" SourceFile="$(Contenu)\partyhub.ico" />
+    <Property Id="ARPPRODUCTICON" Value="PartyHubIcone" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/matosman40/Partyhub" />
+
+    <ui:WixUI Id="WixUI_Minimal" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(Licence)" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="PartyHub" />
+    </StandardDirectory>
+
+    <ComponentGroup Id="Contenu" Directory="INSTALLFOLDER">
+      <Files Include="$(Contenu)\**">
+        <Exclude Files="$(Contenu)\caddy.exe" />
+        <Exclude Files="$(Contenu)\node.exe" />
+      </Files>
+      <Component Id="Https">
+        <File Id="CaddyExe" Source="$(Contenu)\caddy.exe" KeyPath="yes" />
+        <!-- Les téléphones doivent joindre ce PC, sur le réseau de la maison seulement. -->
+        <fw:FirewallException Id="PareFeuPartyHub" Name="PartyHub" Program="[#CaddyExe]" Protocol="tcp"
+                              Profile="private" Scope="localSubnet" Description="Téléphones et TV du réseau local" />
+      </Component>
+      <Component Id="Moteur">
+        <File Id="NodeExe" Source="$(Contenu)\node.exe" KeyPath="yes" />
+        <Shortcut Id="RaccourciMenu" Directory="ProgramMenuFolder" Name="PartyHub" Advertise="yes" Icon="PartyHubIcone"
+                  Arguments="lanceur.mjs" WorkingDirectory="INSTALLFOLDER" Description="Lancer les jeux de soirée" />
+        <Shortcut Id="RaccourciBureau" Directory="DesktopFolder" Name="PartyHub" Advertise="yes" Icon="PartyHubIcone"
+                  Arguments="lanceur.mjs" WorkingDirectory="INSTALLFOLDER" Description="Lancer les jeux de soirée" />
+      </Component>
+    </ComponentGroup>
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <StandardDirectory Id="DesktopFolder" />
+
+    <Feature Id="Principal">
+      <ComponentGroupRef Id="Contenu" />
+    </Feature>
+  </Package>
+</Wix>
