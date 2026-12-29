@@ -6,10 +6,41 @@ const OUI_NON = [
   { value: false, label: 'Non' },
 ];
 
+const VOIX: Array<{ value: string | number; label: string }> = [
+  { value: 'auto', label: 'Auto' },
+  { value: 1, label: 'Solo' },
+  { value: 2, label: 'Duo' },
+  { value: 3, label: 'Trio' },
+  { value: 4, label: 'Quatuor' },
+];
+
+export const TYPES_DE_VIDEO = [
+  { value: 'tout', label: 'Un peu de tout' },
+  { value: 'film', label: '🎬 Film' },
+  { value: 'animation', label: '🐭 Animation' },
+  { value: 'tv', label: '📺 Télé' },
+];
+
 export function DoublageSettingsForm({ settings, disabled, onChange }: SettingsProps) {
-  const regle = (cle: string) => (value: number | boolean) => onChange({ ...settings, [cle]: value });
+  const regle = (cle: string) => (value: number | boolean | string) => onChange({ ...settings, [cle]: value });
   return (
     <div className="settings dt-settings">
+      <ReglageBoutons<string | number>
+        id="db-voix"
+        label="Voix par scène"
+        value={settings.voix}
+        options={VOIX}
+        disabled={disabled}
+        onChange={regle('voix')}
+      />
+      <ReglageBoutons
+        id="db-genre"
+        label="Type de vidéo"
+        value={settings.genre}
+        options={TYPES_DE_VIDEO}
+        disabled={disabled}
+        onChange={regle('genre')}
+      />
       <ReglageBoutons
         id="db-passages"
         label="Scènes par joueur"

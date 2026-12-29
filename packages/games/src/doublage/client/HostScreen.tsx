@@ -43,10 +43,12 @@ export function DoublageHost({ publicState, hostState, now, onAction }: HostView
   }
   if (pub.phase === 'ready' || !pub.scene || !pub.video) return <WaitingScreen title="Moteur…" />;
   const { scene } = pub;
-  const retardataires = scene.roles.filter((r) => !pub.prets.includes(r.id)).map((r) => r.name);
+  const comediens = [...new Set(scene.roles.map((r) => r.name))];
+  const { prise } = pub;
+  const retardataires = [...new Set(scene.roles.filter((r) => !pub.prets.includes(r.id)).map((r) => r.name))];
 
   return (
-    <section className={`game-host tl db voix-${scene.roles.length} is-${pub.phase}`}>
+    <section className={`game-host tl db voix-${scene.roles.length} is-${pub.phase}`} data-prise={prise?.role}>
       <header className="db-tete">
         <p className="tl-etape">
           🎬 {pub.phase === 'palme' ? 'La palme' : `Scène ${pub.index}`} · {scene.titre}
@@ -88,7 +90,7 @@ export function DoublageHost({ publicState, hostState, now, onAction }: HostView
           <div className="db-casting">
             <h2 className="tl-titre">Alors, ce doublage ?</h2>
             <p className="tl-grand">
-              {liste(scene.roles.map((r) => r.name))} attendent votre verdict sur le téléphone.
+              {liste(comediens)} {comediens.length > 1 ? 'attendent' : 'attend'} votre verdict sur le téléphone.
             </p>
             <TimerBar remaining={remaining} total={pub.durationMs} />
             <p className="muted">
@@ -99,7 +101,7 @@ export function DoublageHost({ publicState, hostState, now, onAction }: HostView
         {pub.phase === 'bilan' && (
           <div className="db-casting">
             <div className="db-duo">
-              {scene.roles.map((r) => {
+              {(pub.solo ? scene.roles.slice(0, 1) : scene.roles).map((r) => {
                 const note = pub.bilan?.[r.role];
                 return (
                   <p key={r.role} className={`db-role is-${r.role}`}>
@@ -127,7 +129,9 @@ export function DoublageHost({ publicState, hostState, now, onAction }: HostView
           <p className="db-pied tl-grand" role="status">
             {pub.voix.some((v) => v.recue)
               ? pub.voix.map((v) => `${v.name} : ${v.recue ? 'voix reçue ✔' : 'voix en route…'}`).join(' · ')
-              : CONSIGNES[pub.phase]}
+              : prise
+                ? `Prise ${prise.numero} sur ${prise.total} : ${comediens[0]} joue « ${scene.roles.find((r) => r.role === prise.role)?.personnage} »`
+                : CONSIGNES[pub.phase]}
           </p>
         )
       )}

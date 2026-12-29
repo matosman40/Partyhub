@@ -148,6 +148,8 @@ export function Film({ phase, scene, video, voix, fond, charge, endsAt, now, onA
       }
       if (p < 0) {
         if (!v.paused) v.pause();
+        // Nouvelle prise : la bobine revient au début pendant le compte à rebours.
+        if (!v.seeking && Math.abs(v.currentTime - video.debut) > 0.5) v.currentTime = video.debut;
       } else if (p < scene.dureeMs) {
         v.muted = true;
         const cible = video.debut + p / 1000;

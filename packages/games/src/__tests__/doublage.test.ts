@@ -506,3 +506,61 @@ describe('Outils du doublage', () => {
     expect(wav[44]).toBeGreaterThan(185);
   });
 });
+
+describe('Doublage : nombre de voix et types de vidéo', () => {
+  it('se joue seul : une prise par personnage, puis on se note', () => {
+    const b = bench(1);
+    b.tv('charge');
+    const roles = rolesDe(b.s.scene!);
+    expect(b.s.solo).toBe(true);
+    b.jusqua('preparation');
+    const textes = b.s.scene!.repliques.map((_, i) => `Réplique ${i}`);
+    expect(b.act('p0', 'pret', { textes, micro: true })).toBe(true);
+    expect(b.s.textes).toEqual(textes);
+    for (const [i, role] of roles.entries()) {
+      expect(b.s.phase).toBe('doublage');
+      expect(b.pub.prise).toEqual({ role, numero: i + 1, total: roles.length });
+      expect((doublage.getPlayerState(b.s, 'p0') as { role: string }).role).toBe(role);
+      b.wait(b.s.dureeMs - 200);
+      expect(b.act('p0', 'voix', { dataUrl: SON, debut: 0, role })).toBe(true);
+    }
+    expect(b.s.phase).toBe('rediffusion');
+    expect(Object.keys(b.s.voix).sort()).toEqual(roles);
+    b.tv('fini');
+    expect(b.s.phase).toBe('vote');
+    expect(b.act('p0', 'note', { etoiles: 4 })).toBe(true);
+    expect(b.pub.ranking[0]!.points).toBe(80);
+  });
+  it('un micro muet en solo ne bloque pas les prises suivantes', () => {
+    const b = bench(3, { voix: 1 });
+    b.tv('charge');
+    b.jusqua('preparation');
+    const id = b.s.roles.A!;
+    b.act(id, 'pret', { textes: [], micro: true });
+    b.wait(b.s.dureeMs - 200);
+    b.act(id, 'muet');
+    expect(b.pub.prise!.numero).toBe(2);
+    expect(b.pub.voix.every((v) => !v.recue)).toBe(true);
+  });
+  it.each([
+    [2, 'film'],
+    [3, 'film'],
+    [4, 'film'],
+    [3, 'animation'],
+    [4, 'animation'],
+    [2, 'tv'],
+  ] as const)('à %i voix en « %s », les scènes respectent les réglages', (voix, genre) => {
+    const b = bench(5, { voix, genre, passages: 4 });
+    for (let i = 0; i < 4; i++) {
+      expect(FILMS[b.s.scene!.film].genre).toBe(genre);
+      expect(new Set(Object.values(b.s.roles)).size).toBe(voix);
+      b.tv('charge');
+      b.jusqua('bilan');
+      b.wait(b.s.dureeMs);
+    }
+  });
+  it('sans scène à quatre voix à la télé, garde la télé', () => {
+    const b = bench(5, { voix: 4, genre: 'tv' });
+    expect(FILMS[b.s.scene!.film].genre).toBe('tv');
+  });
+});

@@ -12,12 +12,13 @@ import {
 } from '../common/ia-cartes.js';
 import { askAiJson } from '../common/ai-json.js';
 import { attribuer, BANQUE, decouper, demandeVoix, lireSrt, souffler, type SceneBrute } from './decoupe.js';
-import { FILM_IDS, FILMS, FONDS, type FilmId } from './films.js';
+import { FILM_IDS, FILMS, FONDS, GENRES, type FilmId, type Genre } from './films.js';
 import { ANNOTEES } from './scenes-annotees.js';
-import { dureeMs, FOND_DU_STYLE, rolesDe, SCENES as ECRITES, STYLES, type Role, type Scene } from './scenes.js';
+import { VARIEES } from './scenes-variees.js';
+import { dureeMs, FOND_DU_STYLE, ROLES, rolesDe, SCENES as ECRITES, STYLES, type Role, type Scene } from './scenes.js';
 
 /**
- * Doublage sauvage : deux à quatre joueurs doublent un extrait de film, avec leur téléphone pour micro. L’extrait passe d’abord
+ * Doublage sauvage : un à quatre joueurs doublent un extrait de film, avec leur téléphone pour micro. L’extrait passe d’abord
  * avec son vrai son, puis une seconde fois en silence, sous une bande rythmo qui dit qui parle et quand. Il est enfin
  * rejoué avec les nouvelles voix et une musique d’ambiance, et le public note, puis désigne la meilleure voix.
  *
@@ -37,6 +38,10 @@ export const doublageSettingsSchema = z.object({
   styles: z.boolean().default(true),
   /** Musique d’ambiance sous les voix, au rejeu. */
   fond: z.boolean().default(true),
+  /** Nombre de comédiens par scène. Seul, on double tous les personnages, l’un après l’autre. */
+  voix: z.union([z.literal('auto'), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).default('auto'),
+  /** Type de vidéo. */
+  genre: z.enum(['tout', ...GENRES]).default('tout'),
 });
 export type DoublageSettings = z.infer<typeof doublageSettingsSchema>;
 
@@ -80,16 +85,18 @@ const AUTOS = 24;
 /** Passages soumis à l’IA pour savoir qui parle. */
 const PASSAGES_IA = 8;
 /** Toutes les scènes fournies : le bon personnage parle au bon moment. */
-export const TOUTES: readonly Scene[] = [...ECRITES, ...ANNOTEES];
+export const TOUTES: readonly Scene[] = [...ECRITES, ...ANNOTEES, ...VARIEES];
 
 const pretSchema = z.object({
-  textes: z.array(z.string().trim().max(TEXTE_MAX)).max(12),
+  textes: z.array(z.string().trim().max(TEXTE_MAX)).max(16),
   micro: z.boolean(),
 });
 const voixSchema = z.object({
   dataUrl: z.string().max(VOIX_MAX_CHARS).regex(SON, 'Son invalide'),
   /** Début de l’enregistrement, en millisecondes depuis la première image (négatif s’il commence avant). */
   debut: z.number().min(-20_000).max(60_000),
+  /** Personnage de la prise : utile quand un seul comédien les joue tous. */
+  role: z.enum(ROLES).optional(),
 });
 const noteSchema = z.object({ etoiles: z.number().int().min(1).max(5), voix: z.enum(['A', 'B', 'C', 'D']).optional() });
 const cleSchema = z.object({ cle: z.number().int().min(0) });
@@ -140,6 +147,11 @@ export interface DoublageState {
   /** Textes de la bande rythmo, dans l’ordre des répliques. */
   textes: string[];
   prets: Record<string, { micro: boolean }>;
+  /** Un seul comédien pour tous les personnages, une prise chacun. */
+  solo: boolean;
+  prise: number;
+  /** Personnages dont le micro n’a rien donné : on ne les attend plus. */
+  muets: Role[];
   voix: Partial<Record<Role, Voix>>;
   notes: Record<string, number>;
   /** Meilleure voix désignée par chaque juré. */
@@ -168,7 +180,12 @@ const nom = (s: DoublageState, id: string) => s.players[id] ?? '?';
 const courante = (s: DoublageState): Scene => s.scene ?? TOUTES[0]!;
 const rolesJoues = (s: DoublageState): Role[] => rolesDe(courante(s));
 const acteur = (s: DoublageState, r: Role): string => s.roles[r] ?? '';
-const roleDe = (s: DoublageState, id: string): Role | null => rolesJoues(s).find((r) => s.roles[r] === id) ?? null;
+/** Personnage tenu en ce moment : en solo, celui de la prise en cours. */
+function roleDe(s: DoublageState, id: string): Role | null {
+  const miens = rolesJoues(s).filter((r) => s.roles[r] === id);
+  return (s.solo && s.phase === 'doublage' ? miens[s.prise] : miens[0]) ?? null;
+}
+const acteurs = (s: DoublageState): string[] => [...new Set(rolesJoues(s).map((r) => acteur(s, r)))];
 
 function points(s: DoublageState): Record<string, number> {
   return Object.fromEntries(
@@ -200,9 +217,23 @@ function moinsServi(pool: string[], joues: Record<string, number>, ctx: GameCont
   return choix[Math.floor(ctx.random() * choix.length)]!;
 }
 
+const enSolo = (s: DoublageState, joueurs: number) => joueurs < 2 || s.settings.voix === 1;
+
+/** Filtres d’une scène, du plus exigeant au plus souple : le type voulu, puis le nombre de voix, puis ce qui reste. */
+function filtres(s: DoublageState, joueurs: number): Array<(x: Scene) => boolean> {
+  const { genre, voix } = s.settings;
+  const lisible = (x: Scene) => !s.horsService.includes(x.film);
+  const max = enSolo(s, joueurs) ? 3 : joueurs;
+  const tient = (x: Scene) => lisible(x) && rolesDe(x).length <= max;
+  const duGenre = (x: Scene) => genre === 'tout' || FILMS[x.film].genre === genre;
+  const compte = (x: Scene) => voix === 'auto' || enSolo(s, joueurs) || rolesDe(x).length === Math.min(voix, joueurs);
+  return [(x) => tient(x) && duGenre(x) && compte(x), (x) => tient(x) && duGenre(x), tient];
+}
+
 /** Scène suivante, dans un film que la TV sait lire, avec assez de joueurs pour tous les personnages. */
 function piocher(s: DoublageState, joueurs: number, ctx: GameContext): { choisie: Scene; state: DoublageState } {
-  const convient = (x: Scene) => !s.horsService.includes(x.film) && rolesDe(x).length <= joueurs;
+  const tous = filtres(s, joueurs);
+  const convient = tous.find((f) => TOUTES.some(f)) ?? (() => true);
   const autos = s.autos.filter(convient);
   if (autos.length > 0 && s.cle % 2 === 1) {
     const auto = autos[0]!;
@@ -218,7 +249,10 @@ function piocher(s: DoublageState, joueurs: number, ctx: GameContext): { choisie
   const pile = s.scenes.length > 0 ? s.scenes : nouvelle();
   const libres = pile.map(parId).filter(convient);
   // Une fois sur deux au moins, on remplit l’écran : trois ou quatre voix dès qu’il y a assez de monde.
-  const groupe = s.cle % 2 === 0 ? libres.find((x) => rolesDe(x).length > 2) : undefined;
+  const groupe =
+    s.cle % 2 === 0 && s.settings.voix === 'auto' && !enSolo(s, joueurs)
+      ? libres.find((x) => rolesDe(x).length > 2)
+      : undefined;
   const choisie = groupe ?? libres[0] ?? nouvelle().map(parId).find(convient) ?? TOUTES[0]!;
   markDrawn('doublage:scenes', choisie.id);
   return { choisie, state: { ...s, scenes: pile.filter((id) => id !== choisie.id) } };
@@ -226,8 +260,9 @@ function piocher(s: DoublageState, joueurs: number, ctx: GameContext): { choisie
 
 const parId = (id: string): Scene => TOUTES.find((x) => x.id === id) ?? TOUTES[0]!;
 
-/** Voix pour lesquelles ce joueur peut voter : toutes, sauf la sienne. */
-const candidats = (s: DoublageState, id: string): Role[] => rolesJoues(s).filter((r) => s.roles[r] !== id);
+/** Voix pour lesquelles ce joueur peut voter : toutes, sauf la sienne. En solo, il n’y en a qu’une. */
+const candidats = (s: DoublageState, id: string): Role[] =>
+  s.solo ? rolesJoues(s).slice(0, 1) : rolesJoues(s).filter((r) => s.roles[r] !== id);
 
 const duo = (a: string, b: string) => [a, b].sort().join('+');
 
@@ -249,7 +284,7 @@ function distribuer(s: DoublageState, roles: readonly Role[], pool: string[], ct
 /** Joueurs disponibles pour jouer : ceux qui sont là, à défaut tout le monde. */
 function troupe(s: DoublageState, ctx: GameContext): string[] {
   const here = ctx.connectedPlayerIds().filter((id) => id in s.players);
-  return here.length >= 2 ? here : ids(s);
+  return here.length >= Math.min(2, ids(s).length) ? here : ids(s);
 }
 
 /** Prend une nouvelle scène et distribue ses rôles. */
@@ -257,6 +292,9 @@ function tirerScene(prev: DoublageState, ctx: GameContext): DoublageState {
   const pool = troupe(prev, ctx);
   const { choisie, state: s } = piocher(prev, pool.length, ctx);
   const ecrite = !choisie.muette;
+  const solo = enSolo(s, pool.length);
+  const roles = rolesDe(choisie);
+  const seul = solo ? moinsServi(pool, s.joues, ctx) : '';
   const textes = !s.settings.textes
     ? choisie.repliques.map(() => '')
     : ecrite
@@ -265,7 +303,10 @@ function tirerScene(prev: DoublageState, ctx: GameContext): DoublageState {
   const next = {
     ...s,
     scene: choisie,
-    roles: distribuer(s, rolesDe(choisie), pool, ctx),
+    roles: solo ? Object.fromEntries(roles.map((r) => [r, seul])) : distribuer(s, roles, pool, ctx),
+    solo,
+    prise: 0,
+    muets: [],
     textes,
     dits: ecrite ? s.dits : [...s.dits, ...textes],
     prets: {},
@@ -310,12 +351,12 @@ function ouvrir(prev: DoublageState, ctx: GameContext): DoublageState {
 
 /** La scène démarre pour de bon : elle compte dans le tour de chacun. */
 function engager(s: DoublageState): DoublageState {
-  const acteurs = rolesJoues(s).map((r) => acteur(s, r));
+  const troupe_ = acteurs(s);
   const joues = { ...s.joues };
   const duos = { ...s.duos };
-  acteurs.forEach((a, i) => {
+  troupe_.forEach((a, i) => {
     joues[a] = (joues[a] ?? 0) + 1;
-    for (const b of acteurs.slice(i + 1)) duos[duo(a, b)] = (duos[duo(a, b)] ?? 0) + 1;
+    for (const b of troupe_.slice(i + 1)) duos[duo(a, b)] = (duos[duo(a, b)] ?? 0) + 1;
   });
   return { ...s, joues, duos };
 }
@@ -327,7 +368,10 @@ function echec(prev: DoublageState, ctx: GameContext, film?: FilmId): DoublageSt
   return tirerScene({ ...s, echecs: s.echecs + 1 }, ctx);
 }
 
-const attendus = (s: DoublageState): Role[] => rolesJoues(s).filter((r) => s.prets[acteur(s, r)]?.micro);
+/** Personnages enregistrés pendant cette prise : tous, ou un seul en solo. */
+const enPrise = (s: DoublageState): Role[] => (s.solo ? rolesJoues(s).slice(s.prise, s.prise + 1) : rolesJoues(s));
+const attendus = (s: DoublageState): Role[] =>
+  enPrise(s).filter((r) => s.prets[acteur(s, r)]?.micro && !s.muets.includes(r));
 const voixCompletes = (s: DoublageState) => attendus(s).every((r) => s.voix[r]);
 
 function doubler(s: DoublageState, ctx: GameContext): DoublageState {
@@ -335,6 +379,7 @@ function doubler(s: DoublageState, ctx: GameContext): DoublageState {
 }
 
 function apresDoublage(s: DoublageState, ctx: GameContext): DoublageState {
+  if (s.solo && s.prise + 1 < rolesJoues(s).length) return doubler({ ...s, prise: s.prise + 1 }, ctx);
   // Aucune voix enregistrée : tout le monde l’a entendue en direct, on passe aux notes.
   if (Object.keys(s.voix).length === 0) return voter(s, ctx);
   return go(s, 'rediffusion', dureeMs(courante(s)) + REJEU_MARGE_MS, ctx);
@@ -350,6 +395,8 @@ const titreDe = (s: DoublageState) => courante(s).titre || FILMS[courante(s).fil
 function meilleureVoix(s: DoublageState, bilan: Partial<Record<Role, number>>): Role | null {
   const votes = Object.values(s.choix);
   const roles = rolesJoues(s);
+  // Seul en scène : la voix est primée si la scène a plu.
+  if (s.solo) return (bilan[roles[0]!] ?? 0) >= 3 ? roles[0]! : null;
   if (votes.length === 0 && jury(s).length !== roles.length) return null;
   const score = (r: Role) => (votes.length > 0 ? votes.filter((x) => x === r).length : (bilan[r] ?? 0));
   const max = Math.max(...roles.map(score));
@@ -360,10 +407,12 @@ function meilleureVoix(s: DoublageState, bilan: Partial<Record<Role, number>>): 
 function compter(s: DoublageState, ctx: GameContext): DoublageState {
   const bilan: Partial<Record<Role, number>> = {};
   const gains = { ...s.gains };
-  for (const r of rolesJoues(s)) {
+  // Seul à jouer, on se note soi-même.
+  const seul = ids(s).length === 1;
+  for (const r of s.solo ? rolesJoues(s).slice(0, 1) : rolesJoues(s)) {
     const id = acteur(s, r);
     const notes = Object.entries(s.notes)
-      .filter(([de]) => de !== id)
+      .filter(([de]) => seul || de !== id)
       .map(([, n]) => n);
     if (notes.length === 0) continue;
     const moyenne = notes.reduce((x, y) => x + y, 0) / notes.length;
@@ -384,9 +433,7 @@ function compter(s: DoublageState, ctx: GameContext): DoublageState {
     {
       titre: titreDe(s),
       gagnant: gagnant ? acteur(s, gagnant) : null,
-      autres: rolesJoues(s)
-        .filter((r) => r !== gagnant)
-        .map((r) => acteur(s, r)),
+      autres: acteurs(s).filter((id) => !gagnant || id !== acteur(s, gagnant)),
     },
   ];
   const valeurs = Object.values(bilan);
@@ -469,38 +516,50 @@ const SOUS_TITRES_MAX = 600_000;
 const decoupes = new Map<FilmId, SceneBrute[]>();
 
 /** Lit une fois les sous-titres de chaque film et les découpe. Un film injoignable est simplement laissé de côté. */
-export async function chargerFilms(signal: AbortSignal): Promise<SceneBrute[]> {
+export async function chargerFilms(signal: AbortSignal, genre: Genre | 'tout' = 'tout'): Promise<SceneBrute[]> {
+  const voulus = FILM_IDS.filter((id) => FILMS[id].decoupe && (genre === 'tout' || FILMS[id].genre === genre));
   await Promise.all(
-    FILM_IDS.filter((id) => !decoupes.has(id)).map(async (id) => {
-      try {
-        const res = await fetch(FILMS[id].sousTitres, {
-          headers: { 'User-Agent': 'PartyHub/1.0 (https://github.com/matosman40/Partyhub)' },
-          signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),
-        });
-        if (!res.ok) return;
-        const srt = await res.text();
-        if (srt.length > SOUS_TITRES_MAX) return;
-        const scenes = decouper(id, lireSrt(srt));
-        if (scenes.length > 0) decoupes.set(id, scenes);
-      } catch {
-        // Pas d’internet, ou page déplacée : les scènes écrites suffisent.
-      }
-    }),
+    voulus
+      .filter((id) => !decoupes.has(id))
+      .map(async (id) => {
+        try {
+          const res = await fetch(FILMS[id].sousTitres, {
+            headers: { 'User-Agent': 'PartyHub/1.0 (https://github.com/matosman40/Partyhub)' },
+            signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),
+          });
+          if (!res.ok) return;
+          const srt = await res.text();
+          if (srt.length > SOUS_TITRES_MAX) return;
+          const scenes = decouper(id, lireSrt(srt));
+          if (scenes.length > 0) decoupes.set(id, scenes);
+        } catch {
+          // Pas d’internet, ou page déplacée : les scènes écrites suffisent.
+        }
+      }),
   );
-  return [...decoupes.values()].flat();
+  return voulus.flatMap((id) => decoupes.get(id) ?? []);
 }
 
 /** Tirage pour une partie : d’abord ce qui n’est jamais sorti, sur tous les films. */
-async function tirage(ctx: GameContext, signal: AbortSignal, combien: number): Promise<SceneBrute[]> {
-  const toutes = new Map((await chargerFilms(signal)).map((x) => [x.id, x]));
+async function tirage(
+  ctx: GameContext,
+  signal: AbortSignal,
+  combien: number,
+  genre: Genre | 'tout',
+): Promise<SceneBrute[]> {
+  const toutes = new Map((await chargerFilms(signal, genre)).map((x) => [x.id, x]));
   return freshDeck('doublage:auto', [...toutes.keys()], ctx.random)
     .slice(0, combien)
     .map((id) => toutes.get(id)!);
 }
 
 /** Scènes découpées, sans savoir qui parle : suffisant quand il n’y a que des textes à écrire. */
-export async function scenesDesFilms(ctx: GameContext, signal: AbortSignal): Promise<Scene[]> {
-  return (await tirage(ctx, signal, AUTOS)).map(({ titres: _titres, ...scene }) => scene);
+export async function scenesDesFilms(
+  ctx: GameContext,
+  signal: AbortSignal,
+  genre: Genre | 'tout' = 'tout',
+): Promise<Scene[]> {
+  return (await tirage(ctx, signal, AUTOS, genre)).map(({ titres: _titres, ...scene }) => scene);
 }
 
 const SYSTEME_VOIX = [
@@ -515,9 +574,13 @@ const SYSTEME_VOIX = [
  * Passages en plus, où l’IA de la salle a retrouvé qui parle. Sans IA, aucun : mieux vaut les scènes fournies qu’un
  * joueur qui parle à la place d’un autre personnage.
  */
-export async function scenesParlees(ctx: GameContext, signal: AbortSignal): Promise<Scene[]> {
+export async function scenesParlees(
+  ctx: GameContext,
+  signal: AbortSignal,
+  genre: Genre | 'tout' = 'tout',
+): Promise<Scene[]> {
   if (!ctx.ai || (ctx.ai.available && !ctx.ai.available())) return [];
-  const passages = await tirage(ctx, signal, PASSAGES_IA);
+  const passages = await tirage(ctx, signal, PASSAGES_IA, genre);
   if (passages.length === 0) return [];
   const user = demandeVoix(passages, (f) => `${FILMS[f].titre}, ${FILMS[f].annee}`);
   return attribuer(passages, await askAiJson(ctx, { system: SYSTEME_VOIX, user, maxTokens: 2500 }, signal));
@@ -559,6 +622,12 @@ function publicView(s: DoublageState) {
     video: joue ? { cle: s.cle, url: film.url, debut: c.debut, fin: c.fin } : null,
     style: joue ? s.style : '',
     fond: s.phase === 'rediffusion' || s.phase === 'palme' ? s.fond : '',
+    /** Prise en cours d’un comédien seul, ou null. */
+    prise:
+      s.phase === 'doublage' && s.solo
+        ? { role: rolesJoues(s)[s.prise]!, numero: s.prise + 1, total: rolesJoues(s).length }
+        : null,
+    solo: joue && s.solo,
     meilleureVoix: s.phase === 'bilan' ? (s.laureats[s.laureats.length - 1]?.gagnant ?? null) : null,
     palmares:
       s.phase === 'prix' || s.phase === 'final'
@@ -572,9 +641,7 @@ function publicView(s: DoublageState) {
           }
         : null,
     charge: s.charge,
-    prets: rolesJoues(s)
-      .map((r) => acteur(s, r))
-      .filter((id) => id in s.prets),
+    prets: acteurs(s).filter((id) => id in s.prets),
     /** Pendant la prise : chaque voix attendue, et si elle est bien arrivée. */
     voix:
       s.phase === 'doublage' ? attendus(s).map((r) => ({ name: nom(s, acteur(s, r)), recue: Boolean(s.voix[r]) })) : [],
@@ -594,21 +661,23 @@ export const doublage: GameModule<DoublageState, DoublageSettings> = {
     id: 'doublage',
     name: 'Doublage sauvage',
     description:
-      'Deux à quatre joueurs doublent une scène de film avec leur téléphone pour micro, puis l’extrait repasse avec leurs voix. Humour noir et mauvaise foi, réservé aux adultes.',
+      'Seul ou jusqu’à quatre, doublez un film, un dessin animé ou une vieille pub avec le téléphone pour micro, puis l’extrait repasse avec vos voix. Humour noir et mauvaise foi, réservé aux adultes.',
     icon: '🎬',
     category: 'quiz',
-    version: '1.2.0',
+    version: '2.0.0',
     apiVersion: 1,
-    minPlayers: 2,
+    minPlayers: 1,
     maxPlayers: 12,
     durationMin: 15,
     notice: {
       goal: 'Doubler une scène de film et faire rire le jury.',
       steps: [
-        'La TV distribue les personnages, de deux à quatre, et passe l’extrait avec son vrai son.',
+        'Dans les réglages : combien de voix (seul, duo, trio, quatuor) et quel type de vidéo (film, animation, télé).',
+        'La TV distribue les personnages et passe l’extrait avec son vrai son.',
         'Chacun relit ses répliques sur son téléphone, et peut les réécrire.',
         'L’extrait repart en silence : la ligne de couleur qui défile dit qui parle, et quand.',
         'Le film est rejoué avec vos voix et une musique. Le public donne de 1 à 5 étoiles, et désigne la meilleure voix.',
+        'Seul en scène, on joue tous les personnages, l’un après l’autre : la TV mélange ensuite les voix.',
         'La troupe change à chaque scène. À la fin, la meilleure repasse, et le prix du meilleur doublage est remis.',
       ],
       tips: [
@@ -672,6 +741,9 @@ export const doublage: GameModule<DoublageState, DoublageSettings> = {
       joues: {},
       textes: [],
       prets: {},
+      solo: false,
+      prise: 0,
+      muets: [],
       voix: {},
       notes: {},
       choix: {},
@@ -705,7 +777,7 @@ export const doublage: GameModule<DoublageState, DoublageSettings> = {
   start(s, ctx) {
     if (s.phase !== 'ready') return fail('La partie a déjà commencé');
     const n = ids(s).length;
-    if (n < 2) return fail('Il faut au moins deux joueurs');
+    if (n < 1) return fail('Il faut au moins un joueur');
     const depart = {
       ...s,
       filmsJob: `films-${ctx.now()}`,
@@ -725,14 +797,10 @@ export const doublage: GameModule<DoublageState, DoublageSettings> = {
       if (!parsed.success) return fail('Texte trop long');
       let k = 0;
       const textes = courante(s).repliques.map((r, i) =>
-        r[0] === role ? (parsed.data.textes[k++] ?? s.textes[i] ?? '') : (s.textes[i] ?? ''),
+        s.roles[r[0]] === p.id ? (parsed.data.textes[k++] ?? s.textes[i] ?? '') : (s.textes[i] ?? ''),
       );
       const next = { ...s, textes, prets: { ...s.prets, [p.id]: { micro: parsed.data.micro } } };
-      const tous = everyConnectedDone(
-        ctx,
-        rolesJoues(s).map((r) => acteur(s, r)),
-        (id) => id in next.prets,
-      );
+      const tous = everyConnectedDone(ctx, acteurs(s), (id) => id in next.prets);
       return ok(s.phase === 'preparation' && tous ? doubler(next, ctx) : next);
     }
 
@@ -742,8 +810,10 @@ export const doublage: GameModule<DoublageState, DoublageSettings> = {
       if (type === 'voix') {
         const parsed = voixSchema.safeParse(payload);
         if (!parsed.success) return fail('Enregistrement invalide');
-        next = { ...s, voix: { ...s.voix, [role]: parsed.data } };
-      } else next = { ...s, prets: { ...s.prets, [p.id]: { micro: false } } };
+        const { role: joue = role, dataUrl, debut } = parsed.data;
+        if (s.roles[joue] !== p.id) return fail('Ce n’est pas votre personnage');
+        next = { ...s, voix: { ...s.voix, [joue]: { dataUrl, debut } } };
+      } else next = { ...s, muets: [...s.muets, role] };
       return ok(ctx.now() >= s.endsAt - 400 && voixCompletes(next) ? apresDoublage(next, ctx) : next);
     }
 
@@ -767,10 +837,12 @@ export const doublage: GameModule<DoublageState, DoublageSettings> = {
 
   pendingJob: (s) =>
     s.filmsJob && s.phase !== 'final'
-      ? { id: s.filmsJob, kind: 'doublage-films', input: null }
+      ? { id: s.filmsJob, kind: 'doublage-films', input: s.settings.genre }
       : travailIa(s.iaJob, s.phase),
   runJob: (job, ctx, signal) =>
-    job.kind === 'doublage-films' ? scenesParlees(ctx, signal) : ecrireCartes(RECETTES, ctx, signal),
+    job.kind === 'doublage-films'
+      ? scenesParlees(ctx, signal, (job.input ?? 'tout') as Genre | 'tout')
+      : ecrireCartes(RECETTES, ctx, signal),
   completeJob(s, jobId, outcome) {
     if (jobId === s.filmsJob) {
       const autos = outcome.ok && Array.isArray(outcome.value) ? (outcome.value as Scene[]) : [];
@@ -806,6 +878,8 @@ export const doublage: GameModule<DoublageState, DoublageSettings> = {
       points: points(s)[playerId] ?? 0,
       rank: rankEntries(s.players, points(s)).find((e) => e.playerId === playerId)?.rank ?? null,
       role: s.phase === 'ready' || s.phase === 'final' ? null : roleDe(s, playerId),
+      /** Tous ses personnages : plusieurs en solo. */
+      roles: s.phase === 'ready' || s.phase === 'final' ? [] : rolesJoues(s).filter((r) => s.roles[r] === playerId),
       pret: playerId in s.prets,
       note: s.notes[playerId] ?? null,
       jury: s.phase === 'vote' && jury(s).includes(playerId),

@@ -1847,6 +1847,18 @@
   opacity: 0.85;
 }
 
+/* Seul en scène : la ligne du personnage à jouer ressort, les autres attendent. */
+.db[data-prise='A'] .db-ligne:not(.is-A),
+.db[data-prise='B'] .db-ligne:not(.is-B),
+.db[data-prise='C'] .db-ligne:not(.is-C) {
+  opacity: 0.45;
+}
+
+.db-incarne {
+  margin: 0;
+  font-weight: 700;
+}
+
 .db-ligne.is-parle .db-qui {
   background: var(--db-c);
   color: #14122e;

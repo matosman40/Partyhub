@@ -10,6 +10,7 @@ export interface DoublagePrivate {
   points: number;
   rank: number | null;
   role: Role | null;
+  roles: Role[];
   pret: boolean;
   note: number | null;
   jury: boolean;
