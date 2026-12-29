@@ -152,7 +152,7 @@ export function TvLobby({
               <>
                 <p className="stage-label">On prépare l’adresse de la salle</p>
                 <p className="stage-hint" role="status">
-                  Micro et caméra marcheront sans certificat. La première fois de la soirée, comptez une à deux minutes.
+                  Micro et caméra marcheront sans certificat. Comptez une minute au plus.
                 </p>
               </>
             ) : (

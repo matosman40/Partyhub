@@ -2542,8 +2542,6 @@ export function createApp(deps: AppDeps): express.Express {
     }
     const tunnel = deps.tunnel?.();
     if (typeof permanent === 'boolean') tunnel?.setPermanent(permanent);
-    // Sans mot de passe, rien à commencer de loin : l’adresse n’a pas de raison de rester ouverte.
-    if (!hote.possible) tunnel?.setPermanent(false);
     res.json({ motDePasse: hote.possible, permanent: tunnel?.permanent === true });
   });
 

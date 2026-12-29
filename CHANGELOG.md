@@ -4,6 +4,15 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.47.1] - 2026-12-29
+
+### Corrigé
+
+- Salon : le QR code s’affiche dès que l’accès Cloudflare est ouvert, avec l’adresse temporaire. L’adresse fixe prend sa place toute seule quand elle est connue de tous les serveurs de Cloudflare (un téléphone pouvait tomber sur « La fête n’est pas ouverte »), et elle est relancée au lieu d’être abandonnée pour la soirée.
+- Cloudflare en panne : la raison s’affiche avec le code de la maison, au lieu d’une attente sans fin, et les reprises s’espacent.
+- Accès Cloudflare perdu après une coupure : PartyHub vérifie chaque minute, de l’extérieur, que l’adresse mène bien au serveur, et la rouvre toute seule. L’administration affiche le vrai résultat au lieu de « répond ».
+- « Garder l’adresse ouverte en permanence » est visible dès le haut de la page « Invités à distance », sans mot de passe à choisir.
+
 ## [0.47.0] - 2026-12-29
 
 ### Ajouté

@@ -3,6 +3,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { Server } from 'node:http';
 import type { TunnelView } from '@partyhub/shared';
 import type { Logger } from '../logger.js';
@@ -25,7 +26,22 @@ const KEY_FIXE = 'tunnel_fixe';
 const KEY_CLE = 'tunnel_fixe_cle';
 const ANNONCE_MS = 10_000;
 /** Cloudflare peut mettre une minute à faire connaître la nouvelle adresse à son programme. */
-export const PROPAGATION_MS = 90_000;
+export const PROPAGATION_MS = 180_000;
+/**
+ * Chaque serveur de Cloudflare garde l’ancienne adresse jusqu’à une minute. Celui qui répond ici n’est pas forcément
+ * celui des téléphones : une bonne réponse avant ce délai ne prouve rien pour eux.
+ */
+const STABILITE_MS = 75_000;
+/** Entre deux relances d’une adresse fixe qui ne suit pas. */
+const RELANCE_FIXE_MS = 30_000;
+/** Adresse permanente en panne : on insiste de moins en moins, car Cloudflare limite les ouvertures. */
+const REPRISES_MS = [60_000, 2 * 60_000, 5 * 60_000, 10 * 60_000];
+/** Contrôles ratés d’affilée avant d’agir : une coupure de quelques secondes ne doit déranger personne. */
+const RATES_MAX = 2;
+/** Réponse de Cloudflare quand plus aucun outil n’est branché sur l’adresse. */
+const TUNNEL_PERDU = 530;
+const pause = (ms: number, signal: AbortSignal): Promise<void> =>
+  sleep(ms, undefined, { signal, ref: false }).catch(() => undefined);
 /** Seules les adresses gratuites de Cloudflare sont acceptées : la clé ne part jamais ailleurs. */
 export const ADRESSE_FIXE = /^https:\/\/[a-z0-9-]+\.(?:pages|[a-z0-9-]+\.workers)\.dev$/;
 
@@ -48,6 +64,8 @@ export interface TunnelOptions {
   reachable?: (url: string, signal: AbortSignal) => Promise<void>;
   /** Délai laissé à l’adresse fixe pour mener à ce serveur (raccourci dans les tests). */
   propagationMs?: number;
+  relanceMs?: number;
+  stabiliteMs?: number;
   /** Appel du Worker de l’adresse fixe (remplacé dans les tests). */
   fetch?: typeof fetch;
 }
@@ -66,6 +84,13 @@ export class TunnelService {
   private child: ChildProcess | null = null;
   private gateway: { port: number; close: () => void } | null = null;
   private fixeErreur: string | null = null;
+  /** L’adresse fixe mène à ce serveur, vérifié. */
+  private fixePrete = false;
+  private suivi: AbortController | null = null;
+  private pannes = 0;
+  private perdus = 0;
+  private fixeRates = 0;
+  private panneA = 0;
   private startedAt = 0;
   private lastRoomAt = 0;
   private waiting: AbortController | null = null;
@@ -93,9 +118,9 @@ export class TunnelService {
 
   /** Ouvre, ou rouvre après une panne, l’adresse qui doit rester ouverte. Appelé au démarrage puis chaque minute. */
   veiller(): void {
-    if (this.permanent && this.allowed && this.command && (this.state === 'off' || this.state === 'error')) {
-      void this.start();
-    }
+    if (!this.permanent || !this.allowed || !this.command) return;
+    const delai = REPRISES_MS[Math.min(this.pannes, REPRISES_MS.length) - 1] ?? 0;
+    if (this.state === 'off' || (this.state === 'error' && this.now() - this.panneA >= delai)) void this.start();
   }
 
   get allowed(): boolean {
@@ -108,16 +133,16 @@ export class TunnelService {
       allowed: this.allowed,
       state: this.state,
       // L’adresse fixe si elle a répondu, sinon celle du tunnel : on peut toujours inviter.
-      url: this.state === 'on' ? (this.fixe && !this.fixeErreur ? this.fixe : this.url) : null,
+      url: this.state === 'on' ? (this.fixePrete && this.fixe ? this.fixe : this.url) : null,
       error: this.error,
-      fixed: this.fixe ? { url: this.fixe, error: this.fixeErreur } : null,
+      fixed: this.fixe ? { url: this.fixe, error: this.fixeErreur, ready: this.fixePrete } : null,
     };
   }
 
   /** Adresses par lesquelles ce serveur est joignable maintenant. Celle du tunnel marche toujours en premier. */
   publiques(): string[] {
     if (this.state !== 'on') return [];
-    const fixe = this.fixe && !this.fixeErreur ? this.fixe : null;
+    const fixe = this.fixePrete ? this.fixe : null;
     return [fixe, this.url].filter((a): a is string => Boolean(a));
   }
 
@@ -140,9 +165,12 @@ export class TunnelService {
     }
     if (propre !== this.fixe) await this.annoncer('');
     this.options.kv.setKv(KEY_FIXE, propre);
+    this.suivi?.abort();
     this.fixeErreur = null;
+    this.fixePrete = false;
     this.options.logger.info({ event: 'tunnel.fixed', on: propre !== '' }, 'Adresse fixe modifiée');
     if (propre) await this.annoncer(this.state === 'on' ? (this.url ?? '') : '');
+    if (propre && this.state === 'on') void this.suivreFixe();
     this.changed();
     return { ok: true };
   }
@@ -179,36 +207,66 @@ export class TunnelService {
   }
 
   /**
-   * Un QR code affiché trop tôt mènerait à « La fête n’est pas ouverte ». On n’annonce l’adresse fixe que lorsqu’elle
-   * mène vraiment ici ; si elle tarde trop, l’adresse temporaire la remplace pour cette fois.
+   * Un QR code affiché trop tôt mènerait à « La fête n’est pas ouverte ». L’adresse temporaire sert donc à inviter tout
+   * de suite, et l’adresse fixe prend sa place quand elle mène vraiment ici. Si elle tarde, on la relance sans fin :
+   * une panne d’une minute chez Cloudflare ne doit pas la condamner pour la soirée.
    */
-  private async attendreFixe(signal: AbortSignal): Promise<void> {
-    const fixe = this.fixe;
-    if (!fixe || this.fixeErreur) return;
+  private async suivreFixe(): Promise<void> {
+    this.suivi?.abort();
+    const suivi = (this.suivi = new AbortController());
+    const { signal } = suivi;
+    this.fixePrete = false;
+    while (!signal.aborted && this.fixe && this.url) {
+      const avant = this.fixeErreur;
+      await this.annoncer(this.url);
+      if (signal.aborted) return;
+      const annoncee = !this.fixeErreur;
+      // Acceptée ne veut pas dire joignable : la raison du retard reste affichée jusqu’à la preuve du contraire.
+      if (annoncee) this.fixeErreur = avant;
+      if (annoncee && (await this.fixeRepond(signal))) {
+        if (signal.aborted) return;
+        this.fixeErreur = null;
+        this.fixePrete = true;
+        this.fixeRates = 0;
+        this.options.logger.info({ event: 'tunnel.fixed-on' }, 'Adresse fixe en service');
+        this.changed();
+        return;
+      }
+      if (signal.aborted) return;
+      if (annoncee) {
+        this.fixeErreur = 'L’adresse fixe tarde à suivre, on la relance.';
+        this.options.logger.warn({ event: 'tunnel.fixed-slow' }, this.fixeErreur);
+      }
+      this.changed();
+      await pause(this.options.relanceMs ?? RELANCE_FIXE_MS, signal);
+    }
+  }
+
+  /** Vrai quand l’adresse fixe mène à ce serveur ; faux si elle tarde trop. */
+  private async fixeRepond(signal: AbortSignal): Promise<boolean> {
     const limite = Date.now() + (this.options.propagationMs ?? PROPAGATION_MS);
+    await pause(this.options.stabiliteMs ?? STABILITE_MS, signal);
     while (!signal.aborted) {
       try {
-        const res = await (this.options.fetch ?? fetch)(`${fixe}/api/health`, {
+        const res = await (this.options.fetch ?? fetch)(`${this.fixe}/api/health`, {
           redirect: 'error',
           signal: AbortSignal.timeout(ANNONCE_MS),
         });
-        if (res.ok && ((await res.json()) as { ok?: unknown }).ok === true) return;
+        if (res.ok && ((await res.json()) as { ok?: unknown }).ok === true) return true;
       } catch {
         // Pas encore : on réessaie.
       }
-      if (Date.now() >= limite) {
-        this.fixeErreur = 'L’adresse fixe a trop tardé : l’adresse temporaire la remplace pour cette fois.';
-        this.options.logger.warn({ event: 'tunnel.fixed-slow' }, this.fixeErreur);
-        return;
-      }
-      await new Promise((r) => setTimeout(r, 2000));
+      if (Date.now() >= limite) return false;
+      await pause(2000, signal);
     }
+    return false;
   }
 
   setAllowed(on: boolean): void {
     this.options.kv.setKv(KEY, on ? '1' : '0');
     this.options.logger.info({ event: 'tunnel.allowed', on }, 'Invités à distance : autorisation modifiée');
     if (!on) this.stop();
+    else this.veiller();
     this.changed();
   }
 
@@ -218,7 +276,7 @@ export class TunnelService {
     if (this.state === 'on' || this.state === 'starting') return { ok: true };
     this.state = 'starting';
     this.url = null;
-    this.error = null;
+    // La raison d’une panne reste affichée pendant une reprise : sinon l’écran semblerait attendre pour rien.
     this.startedAt = this.lastRoomAt = this.now();
     this.changed();
     try {
@@ -262,15 +320,16 @@ export class TunnelService {
         const waiting = (this.waiting = new AbortController());
         void (this.options.reachable ?? waitForDns)(this.url, waiting.signal)
           .catch(() => undefined)
-          .then(() => (waiting.signal.aborted || this.child !== child ? undefined : this.annoncer(this.url!)))
-          .then(() => (clearTimeout(this.timer), this.attendreFixe(waiting.signal)))
           .then(() => {
             // Fermé, ou relancé, pendant l’attente.
             if (waiting.signal.aborted || this.child !== child) return;
             clearTimeout(this.timer);
             this.state = 'on';
+            this.error = null;
+            this.pannes = 0;
             this.options.logger.info({ event: 'tunnel.on' }, 'Invités à distance : adresse ouverte');
             this.changed();
+            void this.suivreFixe();
           });
       }
     };
@@ -292,8 +351,55 @@ export class TunnelService {
       START_TIMEOUT_MS,
     );
     this.timer.unref();
-    this.watch = setInterval(() => this.check(), 60_000);
+    this.watch = setInterval(() => {
+      this.check();
+      void this.controler();
+    }, 60_000);
     this.watch.unref();
+  }
+
+  /**
+   * L’outil peut tourner encore alors que Cloudflare a oublié l’adresse, après une coupure d’internet par exemple. Les
+   * téléphones liraient « La fête n’est pas ouverte » toute la soirée. On passe donc par l’extérieur, comme eux.
+   */
+  async controler(): Promise<void> {
+    const { url } = this;
+    if (this.state !== 'on' || !url) return;
+    const statut = await this.statut(url);
+    if (this.state !== 'on' || this.url !== url) return;
+    // Seule cette réponse prouve la perte : un filtre DNS à la maison peut aussi cacher une adresse qui marche.
+    this.perdus = statut === TUNNEL_PERDU ? this.perdus + 1 : 0;
+    if (this.perdus >= RATES_MAX) {
+      this.options.logger.warn({ event: 'tunnel.lost' }, 'Adresse perdue par Cloudflare : on en ouvre une autre');
+      this.release();
+      this.state = 'off';
+      await this.start();
+      return;
+    }
+    if (!this.fixePrete || !this.fixe) return;
+    const fixe = await this.statut(this.fixe);
+    if (!this.fixePrete || this.url !== url) return;
+    this.fixeRates = fixe === 200 ? 0 : this.fixeRates + 1;
+    if (this.fixeRates >= RATES_MAX) {
+      this.fixeErreur = 'L’adresse fixe ne mène plus à ce serveur, on la relance.';
+      this.options.logger.warn({ event: 'tunnel.fixed-lost', statut: fixe }, this.fixeErreur);
+      void this.suivreFixe();
+      this.changed();
+    }
+  }
+
+  /** Code reçu en passant par cette adresse publique ; 0 si rien ne répond. */
+  private async statut(adresse: string): Promise<number> {
+    try {
+      const res = await (this.options.fetch ?? fetch)(`${adresse}/api/health`, {
+        redirect: 'manual',
+        signal: AbortSignal.timeout(ANNONCE_MS),
+      });
+      await res.body?.cancel();
+      return res.status;
+    } catch {
+      return 0;
+    }
   }
 
   /** Ferme une adresse oubliée. */
@@ -320,7 +426,12 @@ export class TunnelService {
     this.options.logger.warn({ event: 'tunnel.failed', detail }, message);
     this.release();
     this.state = 'error';
-    this.error = message;
+    this.pannes++;
+    this.panneA = this.now();
+    // Cloudflare refuse les ouvertures trop rapprochées : relancer aussitôt prolongerait le blocage.
+    this.error = /\b(?:429|1015)\b|too many requests|rate.?limit/i.test(detail)
+      ? 'Cloudflare limite les ouvertures. Réessayez dans quelques minutes.'
+      : message;
     this.changed();
   }
 
@@ -328,7 +439,11 @@ export class TunnelService {
     clearTimeout(this.timer);
     clearInterval(this.watch);
     this.waiting?.abort();
+    this.suivi?.abort();
+    this.suivi = null;
+    this.fixePrete = false;
     this.waiting = null;
+    this.perdus = this.fixeRates = 0;
     const child = this.child;
     this.child = null;
     if (child && child.exitCode === null) child.kill('SIGTERM');

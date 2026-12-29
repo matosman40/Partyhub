@@ -107,6 +107,8 @@ describe('Salon : accès par Cloudflare', () => {
     expect(accesDe(vue('on'), false)).toEqual({ voie: 'public', origine: 'https://fete.pages.dev' });
     expect(accesDe(vue('off'), false).voie).toBe('attente');
     expect(accesDe(vue('starting'), false).voie).toBe('attente');
+    // Reprise après une panne : on ne laisse pas l’écran attendre sans rien dire.
+    expect(accesDe(vue('starting', { error: 'Cloudflare ne répond pas.' }), false).voie).toBe('local');
     expect(accesDe(vue('error'), false).voie).toBe('local');
     expect(accesDe(vue('on'), true).voie).toBe('local');
     expect(accesDe(vue('off', { allowed: false }), false).voie).toBe('local');
