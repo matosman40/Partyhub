@@ -4,7 +4,7 @@ import type { GameClientViews } from './types.js';
 
 export type { GameClientViews, HostViewProps, PlayerViewProps, SettingsProps } from './types.js';
 export { Avatar, Podium } from './ui.js';
-export { DecorObjets, Objet } from './Objet.js';
+export { Animateur, DECORS, DecorObjets, Objet, Savante } from './Objet.js';
 export { AvatarsContext, MoodsContext } from './avatar-context.js';
 export type { AvatarData } from './avatar-context.js';
 export { Character } from './character.js';

@@ -4,6 +4,21 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.37.0] - 2026-12-29
+
+### Ajouté
+
+- Un présentateur en veste à paillettes : il anime Le grand sondage, réagit aux réponses et annonce les handicaps de la soirée.
+- Une savante échevelée dans Le cerveau collectif.
+- Vingt-quatre accessoires peints autour des salons, dans les équipes et sur les téléphones.
+- Vraies icônes pour les neuf derniers jeux de soirée, Bombes party et L’Imposteur.
+- Décors propres au Téléphone dessiné, à Dessinateur bourré et à Bruits de bouche.
+
+### Corrigé
+
+- Des images manquaient autour du salon des derniers jeux.
+- L’annonce d’un handicap long ne recouvre plus le classement.
+
 ## [0.36.0] - 2026-12-28
 
 ### Ajouté

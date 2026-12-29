@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { play } from '../../client/audio.js';
 import { Cadran } from '../../client/Cadran.js';
 import { useRemaining } from '../../client/hooks.js';
+import { Savante } from '../../client/Objet.js';
 import type { HostViewProps } from '../../client/types.js';
 import { FinalHost, WaitingScreen } from '../../client/ui.js';
 import type { CerveauPublic } from '../module.js';
@@ -22,7 +23,9 @@ export function CerveauHost({ publicState, now }: HostViewProps) {
   if (pub.phase === 'ready' || !pub.enigme) return <WaitingScreen title="Connexion des cerveaux…" />;
   const { enigme, bilan } = pub;
   return (
-    <section className={`game-host tl db mj is-${pub.phase}`}>
+    <section className={`game-host tl db mj a-animateur is-${pub.phase}`}>
+      {/* Les huit suspects prennent toute la largeur. */}
+      {(bilan || enigme.commun.length <= 1) && <Savante contente={Boolean(bilan?.trouveur)} />}
       <p className="tl-etape">
         🧠 Énigme {pub.numero} / {pub.total} · {pub.reussies} réussie{pub.reussies > 1 ? 's' : ''}
       </p>
