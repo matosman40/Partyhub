@@ -12,5 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - run: npm ci >/dev/null && npm run build >/dev/null
-      - run: node diag/web.mjs
+      - run: |
+          node diag/web.mjs; sudo apt-get install -y -qq imagemagick >/dev/null 2>&1; cd /tmp/p
+          montage -label '%t' *.jpg -tile 8x -geometry 210x170+3+3 -quality 42 /tmp/planche.jpg
+          echo PLANCHE-DEBUT; base64 -w 200 /tmp/planche.jpg; echo PLANCHE-FIN
