@@ -158,9 +158,11 @@ def main() -> int:
             word.wait_for(timeout=15000)
             word.fill("Mot de test")
             phone.get_by_role("button", name="Envoyer", exact=True).click()
-            sent = phone.locator(".recipe-sent").first
-            sent.wait_for(timeout=15000)
-            check("Mot envoyé" in sent.inner_text(), "téléphone : mot envoyé et confirmé")
+            # Quand les robots ont déjà tous écrit, le vote s'ouvre aussitôt : le mot du joueur y figure, sans accusé.
+            sent = phone.locator(".recipe-sent", has_text="Mot envoyé")
+            mine = phone.locator(".recipe-choices", has_text="Mot de test")
+            sent.or_(mine).first.wait_for(timeout=15000)
+            check(True, "téléphone : mot envoyé et confirmé")
 
             # Mesure de la mise en page pendant l'écriture (saisie visible, consigne lisible).
             phone.wait_for_timeout(300)
