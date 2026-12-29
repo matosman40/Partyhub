@@ -7,10 +7,11 @@ import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 import type { ClientToServerEvents, ServerToClientEvents } from '@partyhub/shared';
 import { appliedCadence } from '@partyhub/shared';
-import { gameRegistry, setKaraokeVideos } from '@partyhub/games';
+import { gameRegistry, setKaraokeVideos, setMediasWeb } from '@partyhub/games';
 import { createYoutube } from './youtube.js';
 import { createDailymotion } from './dailymotion.js';
 import { createExtraits } from './extraits.js';
+import { createMediasWeb } from './medias-web.js';
 import { createKaraokeVideos } from './karaoke-videos.js';
 import { MIGRATED_BUILTIN_IDS, resolveGame } from './games-registry.js';
 import { withOverrides } from './game-details.js';
@@ -164,6 +165,17 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
   const dropEvery = opts.codeIntake?.watchEveryMs ?? 10_000;
   const stopDropWatch = dropEvery > 0 ? codeIntake.watch(dropEvery) : () => undefined;
   // Les jeux de code des sources GitHub et du magasin arrivent en attente de revue, comme les autres voies.
+  const serverSettings = new ServerSettingsService(store, {
+    baseEnv: opts.bootEnv ?? process.env,
+    booted: opts.bootOverrides ?? {},
+    box: new SecretBox(path.join(config.dataDir, SETTINGS_KEY_FILE)),
+  });
+  // GIF, bruitages, films et voix. Une clé saisie dans l’administration sert tout de suite, sans redémarrer.
+  const medias = createMediasWeb({
+    cle: (env) => serverSettings.valeur(env),
+    dossier: path.join(config.dataDir, 'voix-presentateur'),
+  });
+  setMediasWeb(medias);
   // Karaoké : la médiathèque, les extraits officiels servis par PartyHub, puis Dailymotion et YouTube en secours.
   const extraits = createExtraits();
   setKaraokeVideos(
@@ -171,7 +183,7 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
       () => assets.list(),
       extraits,
       createDailymotion(),
-      createYoutube(() => config.youtubeKey ?? ''),
+      createYoutube(() => serverSettings.valeur('YOUTUBE_API_KEY') || (config.youtubeKey ?? '')),
     ),
   );
   const packageSources = new PackageSourceService(store, packages, { token: config.githubToken, code: codeGames });
@@ -268,13 +280,10 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
     backup: () => dbBackups?.runNow() ?? { ok: false, error: 'sauvegardes non configurées' },
   });
   const stopUpdateHeartbeat = update.startHeartbeat();
-  const serverSettings = new ServerSettingsService(store, {
-    baseEnv: opts.bootEnv ?? process.env,
-    booted: opts.bootOverrides ?? {},
-    box: new SecretBox(path.join(config.dataDir, SETTINGS_KEY_FILE)),
-  });
+  hub.setMedias(medias);
   const app = createApp({
     extraits,
+    medias,
     config,
     // Créé plus bas, après le serveur HTTP qu’il prolonge : lu au moment de la requête.
     tunnel: () => tunnel,

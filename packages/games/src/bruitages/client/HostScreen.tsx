@@ -4,6 +4,7 @@ import { useRemaining } from '../../client/hooks.js';
 import { EnCours } from '../../client/soiree.js';
 import { Personnage } from '../../client/Objet.js';
 import type { HostViewProps } from '../../client/types.js';
+import { SonDuWeb } from '../../client/media-web.js';
 import { Avatar, FinalHost, WaitingScreen } from '../../client/ui.js';
 import type { BruitagesPublic } from '../module.js';
 
@@ -25,6 +26,10 @@ export function BruitagesHost({ publicState, hostState, now }: HostViewProps) {
     <section className={`game-host tl db mj is-${pub.phase} ${seul ? 'a-animateur is-annonce a-perso' : ''}`}>
       {seul && <Personnage nom="bruiteur" />}
       {son?.son && phase !== 'solution' && <audio key={son.cle} autoPlay loop={phase === 'devine'} src={son.son} />}
+      {/* La solution, avec le vrai bruit quand le serveur sait le trouver. Sinon, rien ne change. */}
+      {phase === 'solution' && m && m.bon !== null && (
+        <SonDuWeb src={`/api/vrais-bruits/${encodeURIComponent(m.choix[m.bon]!.nom)}`} />
+      )}
       <p className="tl-etape">
         📢{' '}
         {phase === 'studio'

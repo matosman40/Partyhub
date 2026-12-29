@@ -98,6 +98,7 @@ function SettingRow({
   }
 
   const secret = setting.kind === 'secret';
+  const testable = setting.group === 'medias' && setting.configured;
   return (
     <form
       className="stack"
@@ -126,10 +127,37 @@ function SettingRow({
         >
           Enregistrer
         </button>
+        {testable && <TestButton key={`${setting.env}-${draft}`} env={setting.env} disabled={busy || draft !== ''} />}
         {setting.source === 'app' && <ResetButton busy={busy} onReset={() => onSave(setting.env, '')} />}
       </div>
       <p className="muted small">{setting.help}</p>
     </form>
+  );
+}
+
+/** Essaie la clé pour de vrai, depuis le serveur, et dit en clair ce qui ne va pas. */
+function TestButton({ env, disabled }: { env: string; disabled: boolean }) {
+  const [etat, setEtat] = useState<{ ok: boolean; message: string } | 'cours' | null>(null);
+  async function tester() {
+    setEtat('cours');
+    try {
+      setEtat(await api(`/api/admin/server-settings/${encodeURIComponent(env)}/essai`, { method: 'POST' }));
+    } catch (err) {
+      setEtat({ ok: false, message: (err as Error).message });
+    }
+  }
+  return (
+    <>
+      <button type="button" className="btn small" disabled={disabled || etat === 'cours'} onClick={() => void tester()}>
+        {etat === 'cours' ? 'Essai…' : 'Tester'}
+      </button>
+      {etat && etat !== 'cours' && (
+        <span className={etat.ok ? 'notice small' : 'error small'} role="status">
+          {etat.ok ? '✔ ' : '✘ '}
+          {etat.message}
+        </span>
+      )}
+    </>
   );
 }
 
