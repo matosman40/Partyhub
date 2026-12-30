@@ -19,7 +19,8 @@ describe('Certificat local', () => {
 describe('Musique de la salle', () => {
   it('suit la salle, puis le jeu', () => {
     expect(musicForRoom('waiting', 'boum', 'quiz').slot).toBe('menus');
-    expect(musicForRoom('in_game', 'bombes-party', 'plateau')).toEqual({ slot: 'partie' });
+    expect(musicForRoom('in_game', 'promoteur', 'plateau')).toEqual({ slot: 'partie' });
+    expect(musicForRoom('in_game', 'sauteurs', 'plateau').file).toContain('action');
     expect(musicForRoom('in_game', 'mort-de-rire', 'quiz').file).toContain('macabre');
     expect(musicForRoom('ended', 'boum', 'quiz').slot).toBe('fin');
   });
