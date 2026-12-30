@@ -4,6 +4,12 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.50.2] - 2026-12-30
+
+### Modifié
+
+- Musique de partie : un morceau lofi original, calme, remplace l’air de Grieg qui s’emballait. Il vaut pour Course des sauteurs et pour tous les jeux sans musique à eux.
+
 ## [0.50.1] - 2026-12-30
 
 ### Ajouté
