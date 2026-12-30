@@ -4,6 +4,13 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.51.1] - 2026-12-30
+
+### Modifié
+
+- Phrases à trous : nouveau titre illustré, plus net.
+- Le grand bordel : les jeux sont montrés avec leur icône illustrée au lieu d’une émoticône.
+
 ## [0.51.0] - 2026-12-30
 
 ### Ajouté

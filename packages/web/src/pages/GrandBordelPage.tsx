@@ -7,6 +7,7 @@ import { auHasard, basculer, garderSelection, jouable, lireSelection } from '../
 import { launchGame } from '../catalog/launch.js';
 import { PARTY_PICKS } from '../catalog/picks.js';
 import { Breadcrumb } from '../components/Breadcrumb.js';
+import { hasGameIcon } from '../components/gameIcons.js';
 import { useMusicSlot } from '../sounds.js';
 
 const AU_HASARD = 5;
@@ -128,7 +129,12 @@ export function GrandBordelPage() {
                 onClick={() => choisir(basculer(choisis, g.id))}
               >
                 <span className="bordel-rang" aria-hidden="true">
-                  {rang >= 0 ? rang + 1 : <Objet e={g.icon} />}
+                  {hasGameIcon(g.id) ? (
+                    <img src={`/game-icons/${g.id}.webp`} alt="" loading="lazy" width={64} height={64} />
+                  ) : (
+                    <Objet e={g.icon} />
+                  )}
+                  {rang >= 0 && <b>{rang + 1}</b>}
                 </span>
                 <span className="bordel-nom">
                   <strong>{g.name}</strong>
