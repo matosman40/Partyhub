@@ -1,15 +1,15 @@
 import { HANDICAPS, tirerHandicap, type Handicap } from '../rooms/handicaps.js';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { selfieSchema } from '@partyhub/shared';
 import { findGame } from '@partyhub/games';
 import { allowedThumb, createWebImages } from '../images-web.js';
 import { eveningNext } from '../rooms/evening.js';
 import { ROOM_MEDIA_PATH, RoomMediaStore } from '../rooms/media.js';
-import { Room, type RoomEnv } from '../rooms/room.js';
+import { Room, SUITE_AUTO_MS, type RoomEnv } from '../rooms/room.js';
 
 const JPEG = `data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]).toString('base64')}`;
 
-function setup(evening = true) {
+function setup(evening = true, programme?: string[]) {
   const media = new RoomMediaStore();
   const env: RoomEnv = {
     now: () => Date.now(),
@@ -22,7 +22,11 @@ function setup(evening = true) {
     media,
   };
   const hooks = { onChange: () => {}, onGameStarted: () => {}, onGameEnded: () => {} };
-  const room = new Room('1234', findGame('derniere-tournee')!, env, hooks, { practice: false, evening });
+  const room = new Room('1234', findGame('derniere-tournee')!, env, hooks, {
+    practice: false,
+    evening,
+    ...(programme ? { programme } : {}),
+  });
   const ids = ['Ana', 'Bruno', 'Chloé'].map((name) => {
     const res = room.join(name, undefined, `sock-${name}`);
     if (!res.ok) throw new Error(res.error);
@@ -99,6 +103,69 @@ describe('mode Soirée', () => {
     expect(eveningNext(['karaoke'], 4, findGame).map((g) => g.id)).not.toContain('karaoke');
     const long = Array.from({ length: 40 }, () => 'derniere-tournee');
     expect(eveningNext(long, 4, findGame)).toHaveLength(4);
+  });
+});
+
+describe('grand bordel', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('enchaîne tout seul les jeux choisis, puis double les points du dernier et arrête le classement', () => {
+    vi.useFakeTimers();
+    const { room, lobby } = setup(true, ['derniere-tournee', 'mort-de-rire', 'karaoke']);
+    expect(lobby().evening!.programme).toMatchObject({ rang: 0, double: false, suiteA: null });
+    room.start();
+    room.end();
+    expect(lobby().evening!.next.map((g) => g.id)).toEqual(['mort-de-rire']);
+    expect(lobby().evening!.programme!.suiteA).toBe(Date.now() + SUITE_AUTO_MS);
+    vi.advanceTimersByTime(SUITE_AUTO_MS);
+    expect(lobby()).toMatchObject({ status: 'in_game', game: { id: 'mort-de-rire' } });
+    expect(lobby().evening!.programme).toMatchObject({ rang: 1, double: false });
+    room.end();
+    const avant = lobby().series!.standings[0]!.points;
+    room.changeGame('karaoke', true);
+    expect(lobby().evening!.programme).toMatchObject({ rang: 2, double: true, suiteA: null });
+    room.end();
+    expect(lobby().series!.standings[0]!.points).toBe(avant + 20);
+    expect(lobby()).toMatchObject({ status: 'ended', evening: null, series: { played: 3, finished: true } });
+    vi.advanceTimersByTime(SUITE_AUTO_MS * 2);
+    expect(lobby().status).toBe('ended');
+    room.destroy();
+  });
+
+  it('« Attendre » suspend le départ, et rejouer ne saute rien', () => {
+    vi.useFakeTimers();
+    const { room, lobby } = setup(true, ['derniere-tournee', 'karaoke']);
+    room.start();
+    room.end();
+    expect(room.setEvening(true, undefined, true).ok).toBe(true);
+    expect(lobby().evening!.programme!.suiteA).toBeNull();
+    vi.advanceTimersByTime(SUITE_AUTO_MS * 2);
+    expect(lobby().status).toBe('ended');
+    room.replay();
+    room.start();
+    room.end();
+    expect(lobby().evening!.next[0]!.id).toBe('karaoke');
+    room.destroy();
+  });
+
+  it('saute un jeu qui ne convient pas au nombre de joueurs : le dernier jouable compte double', () => {
+    const { room, lobby } = setup(true, ['derniere-tournee', 'karaoke', 'tarot', 'nexiste-pas']);
+    room.start();
+    room.end();
+    expect(room.changeGame('karaoke', true).ok).toBe(true);
+    expect(lobby().evening!.programme!.double).toBe(true);
+    room.destroy();
+  });
+
+  it('ne lance rien dans une salle désertée', () => {
+    vi.useFakeTimers();
+    const { room, lobby } = setup(true, ['derniere-tournee', 'karaoke']);
+    room.start();
+    room.end();
+    for (const nom of ['Ana', 'Bruno', 'Chloé']) room.removeSocket(`sock-${nom}`);
+    vi.advanceTimersByTime(SUITE_AUTO_MS);
+    expect(lobby()).toMatchObject({ status: 'ended', evening: { programme: { suiteA: null } } });
+    room.destroy();
   });
 });
 

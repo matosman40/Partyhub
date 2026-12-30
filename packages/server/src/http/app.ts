@@ -400,14 +400,27 @@ export function createApp(deps: AppDeps): express.Express {
       res.status(400).json({ error: 'Jeu invalide.' });
       return;
     }
-    const original = resolveGame(parsed.data.gameId);
+    const programme = [...new Set(parsed.data.programme ?? [])].filter((id) => {
+      const jeu = resolveGame(id);
+      return jeu && store.isGameEnabled(jeu.manifest.id);
+    });
+    if (parsed.data.programme && programme.length < 2) {
+      res.status(400).json({ error: 'Choisissez au moins deux jeux disponibles.' });
+      return;
+    }
+    const original = resolveGame(programme[0] ?? parsed.data.gameId);
     if (!original || !store.isGameEnabled(original.manifest.id)) {
       res.status(404).json({ error: 'Ce jeu n’est pas disponible.' });
       return;
     }
     const module = withOverrides(original, store);
     const practice = parsed.data.practice === true;
-    const room = manager.create(module, { practice, theme: parsed.data.theme, evening: parsed.data.evening });
+    const room = manager.create(module, {
+      practice,
+      theme: parsed.data.theme,
+      evening: parsed.data.evening,
+      ...(programme.length > 0 ? { programme } : {}),
+    });
     if (!room) {
       res.status(503).json({ error: 'Trop de salles ouvertes. Réessayez dans quelques minutes.' });
       return;
@@ -1087,19 +1100,9 @@ export function createApp(deps: AppDeps): express.Express {
     });
   });
 
-  /** Extrait d’une chanson du karaoké. Seul un extrait déjà choisi dans une partie est servi. */
-  api.get('/karaoke/extraits/:id', async (req, res) => {
-    const id = req.params.id ?? '';
-    const fichier = /^\d{1,15}$/.test(id) ? await deps.extraits?.contenu(id) : null;
-    if (!fichier) {
-      res.status(404).json({ error: 'Extrait introuvable.' });
-      return;
-    }
-    const { data, type } = fichier;
-    res.setHeader('Content-Type', type);
-    res.setHeader('Cache-Control', 'private, max-age=3600');
+  /** Un lecteur vidéo demande le fichier par morceaux. Safari, sur iPhone, refuse de lire sans cela. */
+  const envoyerPlage = (req: Request, res: Response, data: Buffer) => {
     res.setHeader('Accept-Ranges', 'bytes');
-    // Un lecteur vidéo demande le fichier par morceaux.
     const plages = req.range(data.length);
     if (plages === -1) {
       res.setHeader('Content-Range', `bytes */${data.length}`);
@@ -1113,6 +1116,20 @@ export function createApp(deps: AppDeps): express.Express {
     }
     res.status(206).setHeader('Content-Range', `bytes ${plage.start}-${plage.end}/${data.length}`);
     res.end(data.subarray(plage.start, plage.end + 1));
+  };
+
+  /** Extrait d’une chanson du karaoké. Seul un extrait déjà choisi dans une partie est servi. */
+  api.get('/karaoke/extraits/:id', async (req, res) => {
+    const id = req.params.id ?? '';
+    const fichier = /^\d{1,15}$/.test(id) ? await deps.extraits?.contenu(id) : null;
+    if (!fichier) {
+      res.status(404).json({ error: 'Extrait introuvable.' });
+      return;
+    }
+    const { data, type } = fichier;
+    res.setHeader('Content-Type', type);
+    res.setHeader('Cache-Control', 'private, max-age=3600');
+    envoyerPlage(req, res, data);
   });
 
   /** Ce que les clés de l’administration permettent : les écrans n’affichent que les boutons utiles. */
@@ -1120,7 +1137,7 @@ export function createApp(deps: AppDeps): express.Express {
     res.json({ gif: deps.medias?.disponible('klipy') ?? false, voix: deps.medias?.disponible('elevenlabs') ?? false });
   });
 
-  const envoyerMedia = (res: Response, fichier: FichierWeb | null | undefined) => {
+  const envoyerMedia = (req: Request, res: Response, fichier: FichierWeb | null | undefined) => {
     if (!fichier) {
       res.status(404).json({ error: 'Fichier introuvable.' });
       return;
@@ -1128,12 +1145,12 @@ export function createApp(deps: AppDeps): express.Express {
     res.setHeader('Content-Type', fichier.type);
     res.setHeader('Cache-Control', 'private, max-age=86400');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.end(fichier.data);
+    envoyerPlage(req, res, fichier.data);
   };
   /** Fichier choisi par un jeu. Un identifiant inconnu ne déclenche aucun téléchargement. */
   api.get('/medias/:id', async (req, res) => {
     const id = req.params.id ?? '';
-    envoyerMedia(res, /^[a-f0-9]{24}$/.test(id) ? await deps.medias?.contenu(id) : null);
+    envoyerMedia(req, res, /^[a-f0-9]{24}$/.test(id) ? await deps.medias?.contenu(id) : null);
   });
   /** Phrase du présentateur, prise dans une liste fermée : le quota de voix ne peut pas être détourné. */
   api.get('/annonces/:moment/:numero', async (req, res) => {
@@ -1141,11 +1158,11 @@ export function createApp(deps: AppDeps): express.Express {
       ? ANNONCES[req.params.moment as MomentAnnonce]
       : undefined;
     const texte = phrases?.[Number(req.params.numero)];
-    envoyerMedia(res, texte ? await deps.medias?.dire(texte) : null);
+    envoyerMedia(req, res, texte ? await deps.medias?.dire(texte) : null);
   });
   /** Vrai son d’une image de Bruits de bouche, pris dans une liste fermée lui aussi. */
   api.get('/vrais-bruits/:nom', async (req, res) => {
-    envoyerMedia(res, await deps.medias?.vraiBruit(req.params.nom ?? ''));
+    envoyerMedia(req, res, await deps.medias?.vraiBruit(req.params.nom ?? ''));
   });
 
   /** Images générées par IA : identifiants aléatoires, contenu immuable. */

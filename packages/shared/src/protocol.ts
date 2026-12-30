@@ -185,8 +185,20 @@ export interface EveningView {
   played: number;
   /** Suite proposée, le meilleur choix d’abord. Vide si aucun autre jeu ne convient au nombre de joueurs. */
   next: EveningPick[];
+  /** Grand bordel : les jeux choisis d’avance, qui se lancent tout seuls. Absent pour une soirée libre. */
+  programme?: ProgrammeView;
   /** Handicaps de la soirée. Absent sur un serveur plus ancien. */
   handicaps?: EveningHandicaps;
+}
+
+export interface ProgrammeView {
+  jeux: EveningPick[];
+  /** Position du jeu en cours, ou du dernier terminé, dans la liste. */
+  rang: number;
+  /** Le jeu en cours est le dernier : ses points comptent double. */
+  double: boolean;
+  /** Départ automatique du jeu suivant, sur l’horloge de la salle. Null si l’on attend l’hôte. */
+  suiteA: number | null;
 }
 
 /** Fil rouge : le perdant de chaque jeu tire un handicap, gardé jusqu’à la fin de la soirée. */
@@ -364,7 +376,7 @@ export interface ClientToServerEvents {
   /** Change de jeu dans la même salle : mêmes joueurs, même classement. `start` lance la partie aussitôt. */
   'host:change-game': (p: { gameId: string; start?: boolean }, ack: Ack) => void;
   /** Ouvre le mode Soirée, ou le termine : le classement devient définitif. */
-  'host:evening': (p: { on: boolean; handicaps?: boolean }, ack: Ack) => void;
+  'host:evening': (p: { on: boolean; handicaps?: boolean; attendre?: boolean }, ack: Ack) => void;
   /** Met la partie en pause (décomptes, robots et actions des joueurs suspendus), ou la reprend. */
   'host:pause': (p: { paused: boolean }, ack: Ack) => void;
   'host:kick': (p: { playerId: string }, ack: Ack) => void;

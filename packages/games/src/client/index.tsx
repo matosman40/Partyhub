@@ -274,6 +274,14 @@ export const clientViews: Record<string, GameClientViews> = {
     ]);
     return { Settings: NimporteQuoiSettingsForm, Host: NimporteQuoiHost, Player: NimporteQuoiPlayer };
   }),
+  'bruitage-humain': lazyViews(async () => {
+    const [{ BruitageHumainHost }, { BruitageHumainPlayer }, { BruitageHumainSettingsForm }] = await Promise.all([
+      import('../bruitage-humain/client/HostScreen.js'),
+      import('../bruitage-humain/client/PlayerScreen.js'),
+      import('../bruitage-humain/client/Settings.js'),
+    ]);
+    return { Settings: BruitageHumainSettingsForm, Host: BruitageHumainHost, Player: BruitageHumainPlayer };
+  }),
   'sons-impossibles': lazyViews(async () => {
     const [{ SonsImpossiblesHost }, { SonsImpossiblesPlayer }, { SonsImpossiblesSettingsForm }] = await Promise.all([
       import('../sons-impossibles/client/HostScreen.js'),

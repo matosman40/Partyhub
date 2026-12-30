@@ -41,6 +41,11 @@ export function replayLabel(lobby: Pick<LobbyView, 'series' | 'championship'>): 
 
 /** Pastille du salon : le réglage avant la première manche, puis la progression du championnat. */
 export function championshipPill(lobby: Pick<LobbyView, 'series' | 'championship' | 'evening'>): string | null {
+  const programme = lobby.evening?.programme;
+  if (programme) {
+    const jeu = `Grand bordel : jeu ${programme.rang + 1} sur ${programme.jeux.length}`;
+    return programme.double ? `${jeu} · points doublés !` : jeu;
+  }
   if (lobby.evening) return `Soirée : jeu ${lobby.evening.played + 1}`;
   if (!hasChampionship(lobby.championship)) return null;
   const series = lobby.series;

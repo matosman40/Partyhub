@@ -3895,3 +3895,129 @@ h2.sous-menu {
   width: 34px;
   height: 34px;
 }
+
+/* ---- Le bruitage humain ---- */
+.bh-artiste {
+  display: flex;
+  gap: 1.2rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.bh.is-solution .web-image :is(img, video) {
+  height: min(40vh, 34rem);
+}
+
+.bh-studio .web-image {
+  width: 100%;
+}
+
+.bh-studio .web-image :is(img, video) {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: 34vh;
+  border-width: 3px;
+}
+
+.bh-exemple {
+  display: grid;
+  gap: 0.3rem;
+  justify-items: center;
+  width: 100%;
+  font-size: 0.95rem;
+}
+
+.bh-exemple audio,
+.bh-studio .enregistreur audio {
+  width: 100%;
+  height: 44px;
+}
+
+/* ---- Le grand bordel ---- */
+.soiree-lancer.is-bordel {
+  background: #ffd23f;
+  box-shadow: 6px 6px 0 #ff4f8b;
+  text-decoration: none;
+}
+
+.bordel-barre {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  gap: 0.6rem;
+  margin-block: 0.8rem;
+  padding: 0.8rem 1rem;
+  border: 3px solid #eceae3;
+  border-radius: 14px;
+  background: #14122e;
+  color: #eceae3;
+}
+
+.bordel-barre p {
+  margin: 0;
+}
+
+.bordel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.bordel-jeux {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bordel-jeu {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  width: 100%;
+  min-height: 64px;
+  padding: 0.5rem 0.9rem;
+  border: 3px solid transparent;
+  border-radius: 14px;
+  background: #1b1a4b;
+  color: #eceae3;
+  font: inherit;
+  text-align: left;
+  scroll-margin-top: 13rem;
+  cursor: pointer;
+}
+
+.bordel-jeu.is-choisi {
+  border-color: #ffd23f;
+  background: #2a2870;
+}
+
+.bordel-jeu:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.bordel-rang {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  font-size: 1.7rem;
+  font-weight: 700;
+}
+
+.is-choisi .bordel-rang {
+  background: #ffd23f;
+  color: #14122e;
+  font-size: 1.4rem;
+}
+
+.bordel-nom {
+  display: grid;
+}

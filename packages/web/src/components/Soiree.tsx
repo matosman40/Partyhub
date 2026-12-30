@@ -1,4 +1,4 @@
-import { Animateur } from '@partyhub/games/client';
+import { Animateur, useRemaining } from '@partyhub/games/client';
 import { useEffect, useState } from 'react';
 import type { EveningHandicaps, EveningView } from '@partyhub/shared';
 
@@ -9,6 +9,8 @@ export function SuiteSoiree({
   onReplay,
   onEnd,
   onHandicaps,
+  onAttendre,
+  now,
   compact = false,
 }: {
   evening: EveningView;
@@ -17,15 +19,25 @@ export function SuiteSoiree({
   onEnd: () => void;
   /** Active ou coupe le fil rouge des handicaps. */
   onHandicaps?: (on: boolean) => void;
+  /** Suspend le départ automatique du jeu suivant (grand bordel). */
+  onAttendre?: () => void;
+  /** Heure de la salle, pour le compte à rebours. */
+  now?: number;
   compact?: boolean;
 }) {
   const [first, ...others] = evening.next;
+  const { programme } = evening;
+  const suiteA = programme?.suiteA ?? null;
+  const reste = useRemaining(suiteA ?? undefined, now ?? 0);
+  const dernier = programme && first && programme.jeux.at(-1)?.id === first.id;
   const size = compact ? 'small' : '';
   return (
     <div className={`soiree-suite ${compact ? 'is-compact' : ''}`} role="group" aria-label="La suite de la soirée">
       {first && (
         <button type="button" className={`btn primary ${size}`} onClick={() => onPick(first.id)}>
           Jeu suivant : {first.icon} {first.name}
+          {dernier && ' (points doublés)'}
+          {suiteA !== null && now !== undefined && <span aria-hidden="true">{` · ${Math.ceil(reste / 1000)} s`}</span>}
         </button>
       )}
       {others.map((g) => (
@@ -33,6 +45,11 @@ export function SuiteSoiree({
           {g.icon} {g.name}
         </button>
       ))}
+      {suiteA !== null && onAttendre && (
+        <button type="button" className={`btn ${size}`} onClick={onAttendre}>
+          Attendre
+        </button>
+      )}
       <button type="button" className={`btn ghost ${size}`} onClick={onReplay}>
         Rejouer
       </button>

@@ -40,6 +40,7 @@ import { doublage } from './doublage/module.js';
 import { fauxSousTitres } from './faux-sous-titres/module.js';
 import { voMassacree } from './vo-massacree/module.js';
 import { sonsImpossibles } from './sons-impossibles/module.js';
+import { bruitageHumain } from './bruitage-humain/module.js';
 import { cinemaInteractif } from './cinema-interactif/module.js';
 import { realisateurFou } from './realisateur-fou/module.js';
 import { outils } from './outils/module.js';
@@ -85,6 +86,7 @@ export const gameRegistry: GameModule[] = [
   realisateurFou,
   cinemaInteractif,
   sonsImpossibles,
+  bruitageHumain,
   telephoneDessine,
   dessinateurBourre,
   bruitages,
@@ -148,6 +150,7 @@ export { caveOdile } from './cave-odile/module.js';
 export { doublage } from './doublage/module.js';
 export { fauxSousTitres } from './faux-sous-titres/module.js';
 export { sonsImpossibles } from './sons-impossibles/module.js';
+export { bruitageHumain } from './bruitage-humain/module.js';
 export { cinemaInteractif } from './cinema-interactif/module.js';
 export { realisateurFou } from './realisateur-fou/module.js';
 export { outils } from './outils/module.js';

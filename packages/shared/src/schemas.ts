@@ -18,6 +18,9 @@ export const playerNameSchema = z
 
 const tokenSchema = z.string().min(20).max(128);
 
+/** Jeux au plus dans un grand bordel. */
+export const PROGRAMME_MAX = 12;
+
 export const createRoomSchema = z.object({
   gameId: z
     .string()
@@ -27,6 +30,17 @@ export const createRoomSchema = z.object({
   practice: z.boolean().optional(),
   /** Mode Soirée : les jeux s’enchaînent dans la même salle. */
   evening: z.boolean().optional(),
+  /** Grand bordel : ces jeux à la suite, dans cet ordre. Le dernier compte double. */
+  programme: z
+    .array(
+      z
+        .string()
+        .max(64)
+        .regex(/^[a-z0-9-]+$/),
+    )
+    .min(2)
+    .max(PROGRAMME_MAX)
+    .optional(),
   /** Décor du plateau, pour les jeux qui en ont un (salon de test). */
   theme: themeIdSchema.optional(),
 });
@@ -186,7 +200,12 @@ export const changeGameSchema = z.object({
   start: z.boolean().optional(),
 });
 
-export const eveningSchema = z.object({ on: z.boolean(), handicaps: z.boolean().optional() });
+export const eveningSchema = z.object({
+  on: z.boolean(),
+  handicaps: z.boolean().optional(),
+  /** Suspend le départ automatique du jeu suivant. */
+  attendre: z.literal(true).optional(),
+});
 
 export const kickSchema = z.object({
   playerId: z.string().min(1).max(64),

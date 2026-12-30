@@ -7,11 +7,16 @@ import { rememberMyRoom } from '../seat/my-rooms.js';
  * Crée une salle pour ce jeu (ou une partie d’essai seul), note le jeu comme joué récemment
  * et renvoie le code de la salle. Utilisé par l’accueil et par la fiche du jeu.
  */
-export async function launchGame(gameId: string, practice: boolean, evening = false): Promise<string> {
+export async function launchGame(
+  gameId: string,
+  practice: boolean,
+  evening = false,
+  programme?: readonly string[],
+): Promise<string> {
   const creer = () =>
     api<{ code: string; hostToken: string }>('/api/rooms', {
       method: 'POST',
-      body: JSON.stringify({ gameId, practice, ...(evening ? { evening } : {}) }),
+      body: JSON.stringify({ gameId, practice, ...(evening ? { evening } : {}), ...(programme ? { programme } : {}) }),
     });
   const room = await creer().catch(async (err: Error & { status?: number }) => {
     // Loin de la maison : le serveur demande le mot de passe d’hôte, une fois par appareil.

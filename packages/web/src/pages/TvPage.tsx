@@ -197,7 +197,8 @@ export function TvPage() {
   // Équipe d’un joueur (nom, icône, couleur) : null sans équipes.
   const teamNameOf = (index: number | null) => (index === null ? null : (lobby.series?.teams?.[index] ?? null));
   // Pastille du salon : réglage du championnat, ou manche en cours.
-  const pill = inLobby ? championshipPill(lobby) : null;
+  // Grand bordel : la pastille reste pendant la partie, pour annoncer où l’on en est et les points doublés.
+  const pill = inLobby || (lobby.evening?.programme && lobby.status === 'in_game') ? championshipPill(lobby) : null;
   // Plateau du Promoteur : vue 3D par défaut quand le navigateur sait l’afficher, 2D sinon ou en cas d’erreur.
   const can3d = lobby.game.id === 'promoteur' && !board3dFailed && supportsWebGL();
   const use3d = can3d && board3d;
@@ -268,6 +269,11 @@ export function TvPage() {
   function setHandicaps(handicaps: boolean) {
     if (!canSend(socket, setError)) return;
     socket.emit('host:evening', { on: true, handicaps }, (res) => setError(res.ok ? null : res.error));
+  }
+
+  function attendreSuite() {
+    if (!canSend(socket, setError)) return;
+    socket.emit('host:evening', { on: true, attendre: true }, (res) => setError(res.ok ? null : res.error));
   }
 
   function setEvening(on: boolean) {
@@ -647,6 +653,8 @@ export function TvPage() {
                           onReplay={() => emitAck('host:replay')}
                           onEnd={() => setEvening(false)}
                           onHandicaps={setHandicaps}
+                          onAttendre={attendreSuite}
+                          now={view.now}
                         />
                       )}
                       {lobby.status === 'ended' && !lobby.evening && (

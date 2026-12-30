@@ -20,6 +20,7 @@ import {
 import type {
   AvatarInfo,
   EveningHandicaps,
+  EveningPick,
   AiClient,
   GameContext,
   GameInfo,
@@ -120,7 +121,12 @@ export interface RoomOptions {
   theme?: ThemeId;
   /** Mode Soirée : les jeux s’enchaînent dans la même salle. */
   evening?: boolean;
+  /** Grand bordel : les jeux à la suite. Le premier est celui de la salle. */
+  programme?: readonly string[];
 }
+
+/** Temps laissé devant les résultats avant le jeu suivant d’un grand bordel. */
+export const SUITE_AUTO_MS = 25_000;
 
 const MAX_SEEN_COMMANDS = 200;
 /** Nombre maximal d’observateurs par salle : ils regardent, sans peser sur la partie. */
@@ -195,6 +201,9 @@ export class Room {
   private ctx: GameContext;
   /** Jeux terminés depuis le début du mode Soirée ; null hors de ce mode. */
   private evening: string[] | null = null;
+  /** Grand bordel : jeux choisis d’avance, et position du dernier lancé. Null pour une soirée libre. */
+  private programme: { jeux: readonly string[]; rang: number } | null = null;
+  private suite: { timer: NodeJS.Timeout; a: number } | null = null;
   /** Fil rouge de la soirée : handicaps tirés par les perdants. */
   private handicaps: Handicap[] = [];
   private handicapsOn = true;
@@ -213,7 +222,8 @@ export class Room {
     this.settings = { ...(module.defaultSettings as Record<string, unknown>) };
     this.grille = module.manifest.id === PLATEAU_TEST_ID ? creerGrille({ theme: options.theme }) : null;
 
-    if (options.evening) this.evening = [];
+    if (options.evening || options.programme) this.evening = [];
+    if (options.programme) this.programme = { jeux: options.programme, rang: 0 };
     this.ctx = this.contextFor(module);
     this.state = module.initialize(this.settings, [], this.ctx);
   }
@@ -424,11 +434,63 @@ export class Room {
       evening: this.evening
         ? {
             played: this.evening.length,
-            next: eveningNext(this.evening, this.players.size, (id) => this.env.findGame?.(id)),
+            next: this.programme
+              ? this.resteDuProgramme()
+                  .slice(0, 1)
+                  .map((id) => this.pick(id))
+              : eveningNext(this.evening, this.players.size, (id) => this.env.findGame?.(id)),
+            ...(this.programme
+              ? {
+                  programme: {
+                    jeux: this.programme.jeux.map((id) => this.pick(id)),
+                    rang: this.programme.rang,
+                    double: this.compteDouble(),
+                    suiteA: this.suite?.a ?? null,
+                  },
+                }
+              : {}),
             handicaps: this.handicapsView(),
           }
         : null,
     };
+  }
+
+  private pick(id: string): EveningPick {
+    const manifest = this.env.findGame?.(id)?.manifest;
+    return { id, name: manifest?.name ?? id, icon: manifest?.icon ?? '🎲' };
+  }
+
+  /** Jeux encore à venir. Un jeu retiré, ou qui ne convient pas au nombre de joueurs, est sauté. */
+  private resteDuProgramme(): string[] {
+    const n = this.players.size;
+    return (this.programme?.jeux.slice(this.programme.rang + 1) ?? []).filter((id) => {
+      const manifest = this.env.findGame?.(id)?.manifest;
+      return manifest !== undefined && n >= manifest.minPlayers && n <= manifest.maxPlayers;
+    });
+  }
+
+  /** Le dernier jeu d’un grand bordel compte double. */
+  private compteDouble(): boolean {
+    return this.programme !== null && this.resteDuProgramme().length === 0;
+  }
+
+  private annulerSuite(): void {
+    if (this.suite) clearTimeout(this.suite.timer);
+    this.suite = null;
+  }
+
+  /** Le jeu suivant part tout seul, sauf si l’hôte s’en occupe avant, ou si tout le monde est parti. */
+  private programmerSuite(): void {
+    this.annulerSuite();
+    const timer = setTimeout(() => {
+      this.suite = null;
+      const suivant = this.resteDuProgramme()[0];
+      const quelquUn = this.screens.size > 0 || [...this.players.values()].some((p) => p.sockets.size > 0);
+      const lance = this.status === 'ended' && suivant && quelquUn && this.changeGame(suivant, true).ok;
+      if (!lance) this.hooks.onChange(this);
+    }, SUITE_AUTO_MS);
+    timer.unref();
+    this.suite = { timer, a: this.clock() + SUITE_AUTO_MS };
   }
 
   private handicapsView(): EveningHandicaps {
@@ -869,6 +931,7 @@ export class Room {
 
   replay(): Outcome {
     if (this.status !== 'ended') return { ok: false, error: 'Aucune partie terminée à rejouer.' };
+    this.annulerSuite();
     this.status = 'waiting';
     this.clearTimers();
     this.state = this.module.initialize(this.settings, this.playerRefs(), this.ctx);
@@ -894,6 +957,9 @@ export class Room {
     if (this.players.size > maxPlayers) return { ok: false, error: `${name} se joue à ${maxPlayers} au maximum.` };
     if (start && this.players.size < minPlayers)
       return { ok: false, error: `${name} se joue à ${minPlayers} au minimum.` };
+    this.annulerSuite();
+    const rang = this.programme?.jeux.indexOf(gameId, this.programme.rang) ?? -1;
+    if (this.programme && rang >= 0) this.programme = { ...this.programme, rang };
     this.clearTimers();
     this.module = module;
     this.ctx = this.contextFor(module);
@@ -914,9 +980,23 @@ export class Room {
     this.dernierHandicap = null;
   }
 
+  /** Fin de la soirée : le classement est arrêté, et le premier l’emporte. */
+  private fermerSoiree(): void {
+    this.annulerSuite();
+    this.evening = null;
+    this.programme = null;
+    this.oublierHandicaps();
+    this.series.length = Math.max(1, this.series.games.length);
+  }
+
   /** Ouvre le mode Soirée (classement remis à zéro), ou le termine : le premier du classement a gagné la soirée. */
-  setEvening(on: boolean, handicaps?: boolean): Outcome {
+  setEvening(on: boolean, handicaps?: boolean, attendre?: boolean): Outcome {
     if (this.status === 'in_game') return { ok: false, error: 'Terminez d’abord la partie en cours.' };
+    if (attendre && this.suite) {
+      this.annulerSuite();
+      this.touch();
+      this.hooks.onChange(this);
+    }
     if (handicaps !== undefined && handicaps !== this.handicapsOn) {
       this.handicapsOn = handicaps;
       // Coupés, ils sont oubliés : on repart de zéro si l’on change d’avis.
@@ -931,9 +1011,7 @@ export class Room {
       this.series = createSeries(1, this.series.teamCount);
       this.refreshTeams();
     } else {
-      this.evening = null;
-      this.oublierHandicaps();
-      this.series.length = Math.max(1, this.series.games.length);
+      this.fermerSoiree();
     }
     this.touch();
     this.hooks.onChange(this);
@@ -1111,7 +1189,9 @@ export class Room {
       // Une soirée n’a pas de dernière manche : il en reste toujours une, jusqu’à « Terminer la soirée ».
       this.series.length = this.series.games.length + 2;
     }
-    if (!seriesFinished(this.series)) recordGame(this.series, game, ranking);
+    if (!seriesFinished(this.series)) recordGame(this.series, game, ranking, this.compteDouble() ? 2 : 1);
+    if (this.compteDouble()) this.fermerSoiree();
+    else if (this.programme) this.programmerSuite();
   }
 
   /**
@@ -1237,6 +1317,7 @@ export class Room {
   /** Libère minuteurs et temporisations (fermeture de la salle). */
   destroy(): void {
     this.clearTimers();
+    this.annulerSuite();
     for (const p of this.players.values()) this.clearGrace(p);
     this.env.media?.clear(this.id);
   }

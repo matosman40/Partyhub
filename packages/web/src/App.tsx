@@ -27,6 +27,8 @@ const DeviceTestPage = lazy(() => import('./pages/DeviceTestPage.js').then((m) =
 const InvitePage = lazy(() => import('./pages/InvitePage.js').then((m) => ({ default: m.InvitePage })));
 const CertificatePage = lazy(() => import('./pages/CertificatePage.js').then((m) => ({ default: m.CertificatePage })));
 
+const GrandBordelPage = lazy(() => import('./pages/GrandBordelPage.js').then((m) => ({ default: m.GrandBordelPage })));
+
 /** Une page neuve par salle : passer à la suivante ne garde rien de celle d’avant. */
 function PlayerPageDeLaSalle() {
   const { code } = useParams();
@@ -73,6 +75,14 @@ function RoutedPages() {
             element={
               <ProfileGate>
                 <GamePage />
+              </ProfileGate>
+            }
+          />
+          <Route
+            path="/bordel"
+            element={
+              <ProfileGate>
+                <GrandBordelPage />
               </ProfileGate>
             }
           />

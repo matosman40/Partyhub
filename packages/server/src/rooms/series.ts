@@ -114,8 +114,8 @@ export function assignTeams(
   return out;
 }
 
-/** Enregistre le classement d’une partie terminée dans le championnat. */
-export function recordGame(series: SeriesRecord, game: string, ranking: ScoreEntry[]): void {
+/** Enregistre le classement d’une partie terminée dans le championnat. `facteur` : 2 quand les points comptent double. */
+export function recordGame(series: SeriesRecord, game: string, ranking: ScoreEntry[], facteur = 1): void {
   for (const entry of ranking) {
     const tally = series.tallies[entry.playerId] ?? {
       name: entry.name,
@@ -127,7 +127,7 @@ export function recordGame(series: SeriesRecord, game: string, ranking: ScoreEnt
       bestStreak: 0,
     };
     tally.name = entry.name;
-    tally.points += pointsForRank(entry.rank);
+    tally.points += pointsForRank(entry.rank) * facteur;
     tally.played += 1;
     if (entry.rank === 1) {
       tally.wins += 1;
