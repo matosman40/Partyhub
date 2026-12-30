@@ -22,6 +22,7 @@ import {
   type CatalogFilters,
   type SortKey,
 } from '../catalog/filters.js';
+import { PARTY_PICKS } from '../catalog/picks.js';
 import { readRecent } from '../catalog/recentGames.js';
 import { MyRooms } from '../components/MyRooms.js';
 import { Icon } from '../components/Icon.js';
@@ -30,45 +31,8 @@ import { ConfettiBurst } from '../components/ConfettiBurst.js';
 
 const SORT_CHOICES = Object.keys(SORT_LABEL) as SortKey[];
 const MAX_RECENT_SHOWN = 6;
-/** Sélection « Ce soir » : jeux qui font rire, vite expliqués. L’ordre est celui de l’affichage. */
 /** Premier jeu du mode Soirée : court, sans rien à écrire, le temps que chacun s’installe. */
 const EVENING_FIRST = 'derniere-tournee';
-const PARTY_PICKS = [
-  'derniere-tournee',
-  'zero-dignite',
-  'sur-le-front',
-  'doublage',
-  'faux-sous-titres',
-  'vo-massacree',
-  'phrase-qui-tue',
-  'bluff-collectif',
-  'nimporte-quoi',
-  'grand-doublage',
-  'qui-suis-je-cinema',
-  'enquete-impossible',
-  'sons-impossibles',
-  'cinema-interactif',
-  'realisateur-fou',
-  'outils',
-  'telephone-dessine',
-  'dessinateur-bourre',
-  'bruitages',
-  'vrai-ou-mytho',
-  'trois-manches',
-  'photo-impossible',
-  'grand-sondage',
-  'cerveau-collectif',
-  'defi-synchronise',
-  'cave-odile',
-  'patate-chaude',
-  'mort-de-rire',
-  'humour-noir',
-  'karaoke',
-  'plutot-qui',
-  'bombes-party',
-  'ethylotest',
-  'imposteur',
-];
 
 function countLabel(n: number): string {
   if (n === 0) return 'Aucun jeu';
@@ -250,6 +214,12 @@ export function HomePage() {
             <strong>{starting ? 'On ouvre le bar…' : 'Lancer la soirée'}</strong>
             <span>Les jeux s’enchaînent, les points s’additionnent.</span>
           </button>
+        )}
+        {picks.length > 0 && (
+          <Link className="soiree-lancer is-bordel" to="/bordel">
+            <strong>Le grand bordel</strong>
+            <span>Choisissez vos jeux, ils s’enchaînent. Le dernier compte double.</span>
+          </Link>
         )}
       </nav>
       <ConfettiBurst trigger={playTrigger} />

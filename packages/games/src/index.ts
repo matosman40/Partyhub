@@ -40,6 +40,7 @@ import { doublage } from './doublage/module.js';
 import { fauxSousTitres } from './faux-sous-titres/module.js';
 import { voMassacree } from './vo-massacree/module.js';
 import { sonsImpossibles } from './sons-impossibles/module.js';
+import { bruitageHumain } from './bruitage-humain/module.js';
 import { cinemaInteractif } from './cinema-interactif/module.js';
 import { realisateurFou } from './realisateur-fou/module.js';
 import { outils } from './outils/module.js';
@@ -85,6 +86,7 @@ export const gameRegistry: GameModule[] = [
   realisateurFou,
   cinemaInteractif,
   sonsImpossibles,
+  bruitageHumain,
   telephoneDessine,
   dessinateurBourre,
   bruitages,
@@ -148,6 +150,7 @@ export { caveOdile } from './cave-odile/module.js';
 export { doublage } from './doublage/module.js';
 export { fauxSousTitres } from './faux-sous-titres/module.js';
 export { sonsImpossibles } from './sons-impossibles/module.js';
+export { bruitageHumain } from './bruitage-humain/module.js';
 export { cinemaInteractif } from './cinema-interactif/module.js';
 export { realisateurFou } from './realisateur-fou/module.js';
 export { outils } from './outils/module.js';
@@ -157,7 +160,7 @@ export { enqueteImpossible } from './enquete-impossible/module.js';
 export { nimporteQuoi } from './nimporte-quoi/module.js';
 export { phraseQuiTue } from './phrase-qui-tue/module.js';
 export { bluffCollectif } from './bluff-collectif/module.js';
-export { adresseMedia, setMediasWeb } from './web/medias.js';
+export { adresseMedia, mediasWeb, setMediasWeb } from './web/medias.js';
 export type { FilmWeb, ImageWeb, MediasWeb, SonWeb, VedetteWeb } from './web/medias.js';
 export { ANNONCES, VRAIS_BRUITS, type MomentAnnonce } from './web/annonces.js';
 export { FAMILLES, TOUS_LES_BRUITS } from './web/sons.js';

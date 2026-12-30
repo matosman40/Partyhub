@@ -309,6 +309,15 @@ export const GAME_LOGOS: Record<string, LogoSpec> = {
     mark: 'star',
     tilt: -5,
   },
+  'bruitage-humain': {
+    lines: ['Le bruitage', 'humain'],
+    fill: '#FFD23F',
+    edge: '#FF4F8B',
+    ink: '#14122E',
+    sky: ['#1B1A4B', '#14122E'],
+    mark: 'moon',
+    tilt: -3,
+  },
   'sons-impossibles': {
     lines: ['Les sons', 'impossibles'],
     fill: '#ECEAE3',

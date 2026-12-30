@@ -269,3 +269,12 @@
   align-items: center;
   gap: 0.35rem;
 }
+
+/* À l’étroit, le nom du joueur passe avant son titre et ses icônes. */
+.results-panel .champ-row {
+  grid-template-columns: 2.4rem minmax(5.5rem, 1fr) auto auto;
+}
+
+.results-panel .champ-row .champ-tier {
+  display: none;
+}

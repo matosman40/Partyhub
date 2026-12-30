@@ -209,6 +209,8 @@ const FONDS: Readonly<Record<string, { file: string; silence: readonly string[] 
   'nimporte-quoi': { file: '/sons/musique-folie.mp3', silence: ['montre'] },
   'qui-suis-je-cinema': { file: '/sons/musique-cartes.mp3', silence: [] },
   'realisateur-fou': { file: '/sons/musique-folie.mp3', silence: ['montage', 'projection'] },
+  // Silence pendant les prises : les téléphones enregistreraient la musique.
+  'bruitage-humain': { file: '/sons/musique-folie.mp3', silence: ['studio', 'devine', 'solution'] },
   bruitages: { file: '/sons/musique-folie.mp3', silence: ['studio', 'ecoute', 'solution'] },
   'faux-sous-titres': { file: '/sons/musique-cartes.mp3', silence: ['projection', 'diffusion'] },
   'vo-massacree': { file: '/sons/musique-cartes.mp3', silence: ['doublage', 'rediffusion', 'coulisses'] },

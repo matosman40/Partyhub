@@ -17,6 +17,7 @@ export const EVENING_ORDER = [
   'grand-doublage',
   'qui-suis-je-cinema',
   'enquete-impossible',
+  'bruitage-humain',
   'sons-impossibles',
   'cinema-interactif',
   'realisateur-fou',

@@ -584,6 +584,11 @@ export function PlayerSeat({
     hostSocket.emit('host:change-game', { gameId, start: true }, (res) => setError(res.ok ? null : res.error));
   }
 
+  function hostAttendre() {
+    if (!hostSocket || !canSend(hostSocket, setError)) return;
+    hostSocket.emit('host:evening', { on: true, attendre: true }, (res) => setError(res.ok ? null : res.error));
+  }
+
   function hostEndEvening() {
     if (!hostSocket || !canSend(hostSocket, setError)) return;
     hostSocket.emit('host:evening', { on: false }, (res) => setError(res.ok ? null : res.error));
@@ -816,6 +821,8 @@ export function PlayerSeat({
                       onPick={hostChangeGame}
                       onReplay={() => hostCommand('host:replay')}
                       onEnd={hostEndEvening}
+                      onAttendre={hostAttendre}
+                      now={view.now}
                     />
                   ) : (
                     <button type="button" className="btn primary small" onClick={() => hostCommand('host:replay')}>

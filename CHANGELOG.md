@@ -4,6 +4,17 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.50.0] - 2026-12-30
+
+### Ajouté
+
+- Le grand bordel, sur l’accueil : choisissez de deux à douze jeux, ils s’enchaînent tout seuls dans la même salle, avec un seul classement. Le jeu suivant part vingt-cinq secondes après les résultats, « Attendre » suspend le départ, et le dernier jeu compte double.
+- Nouveau jeu, Le bruitage humain : chacun reçoit en secret une scène (accident de voiture, invasion de zombies, décollage de fusée…) avec une courte vidéo et un exemple sonore sur son téléphone, puis la refait avec sa bouche. La TV passe les enregistrements, et les autres devinent.
+
+### Corrigé
+
+- Vidéos et sons venus d’internet : le serveur les envoie par morceaux quand le téléphone le demande, comme Safari l’exige sur iPhone.
+
 ## [0.49.0] - 2026-12-30
 
 ### Ajouté
