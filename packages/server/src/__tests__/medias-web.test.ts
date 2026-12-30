@@ -64,6 +64,22 @@ describe('Contenus d’internet pour les jeux', () => {
     expect(await web.contenu('a'.repeat(24))).toBeNull();
     expect(appels.filter((u) => u.includes('api.klipy.com'))).toHaveLength(1);
   });
+  it('propose une douzaine de GIF différents pour une recherche, sans les télécharger', async () => {
+    const liste = Array.from({ length: 20 }, (_, i) => ({ md: { mp4: { url: `https://static.klipy.com/${i}.mp4` } } }));
+    const { web, appels } = bench(
+      { KLIPY_API_KEY: 'secret-1' },
+      {
+        'api.klipy.com': () => json({ data: { data: [liste[0], ...liste, { url: 'https://pirate.example/x.mp4' }] } }),
+      },
+    );
+    const gifs = (await web.gifs('chat'))!;
+    expect(gifs).toHaveLength(12);
+    expect(new Set(gifs.map((g) => g.id)).size).toBe(12);
+    expect(appels).toHaveLength(1);
+    expect(JSON.stringify(gifs)).not.toContain('secret-1');
+    expect(await bench({}, {}).web.gifs('chat')).toBeNull();
+  });
+
   it('sans clé, prend une photo et un son libres ; les GIF et les films restent absents', async () => {
     const { web } = bench({}, COMMONS);
     const image = (await web.image(PHOTO))!;

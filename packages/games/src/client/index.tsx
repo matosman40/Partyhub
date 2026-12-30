@@ -4,7 +4,7 @@ import type { GameClientViews } from './types.js';
 
 export type { GameClientViews, HostViewProps, PlayerViewProps, SettingsProps } from './types.js';
 export { Avatar, Podium } from './ui.js';
-export { Animateur, DECORS, DecorObjets, Objet, PERSONNAGES, Personnage, Savante } from './Objet.js';
+export { Animateur, DECORS, DecorObjets, Objet, objetUrl, PERSONNAGES, Personnage, Savante } from './Objet.js';
 export { MicroContext } from './micro-direct.js';
 export type { MicroLien } from './micro-direct.js';
 export { AvatarsContext, MoodsContext, SonPersoContext } from './avatar-context.js';

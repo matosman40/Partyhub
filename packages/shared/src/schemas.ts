@@ -82,7 +82,7 @@ export const microSignalSchema = z.object({
 export const playerMicroSchema = z.object({ vers: z.string().max(64).optional(), signal: microSignalSchema });
 export const hostMicroSchema = z.object({ playerId: z.string().min(1).max(64), signal: microSignalSchema });
 export const hostTunnelSchema = z.object({ on: z.boolean().optional() });
-/** GIF à envoyer sur la TV : des thèmes choisis d’avance, jamais une recherche libre. */
+/** Humeurs proposées pour chercher un GIF en un appui. */
 export const GIF_THEMES = [
   { id: 'mort-de-rire', e: '😂', label: 'Mort de rire', q: 'laughing hard' },
   { id: 'bravo', e: '👏', label: 'Bravo', q: 'applause' },
@@ -93,7 +93,10 @@ export const GIF_THEMES = [
   { id: 'menace', e: '🔪', label: 'Menace', q: 'i am watching you' },
   { id: 'sante', e: '🍻', label: 'Santé !', q: 'cheers drinks' },
 ] as const;
-export const gifSchema = z.object({ theme: z.enum(GIF_THEMES.map((t) => t.id) as [string, ...string[]]) });
+/** Recherche de GIF depuis un téléphone. Les résultats passent par le filtre de contenu de Klipy. */
+export const gifSearchSchema = z.object({ q: z.string().trim().min(2).max(40) });
+/** GIF choisi parmi les résultats : seul un identifiant déjà proposé par le serveur est accepté. */
+export const gifSchema = z.object({ media: z.string().regex(/^[a-f0-9]{24}$/) });
 export const reactionSchema = z.object({
   emoji: z.enum(REACTION_EMOJIS),
 });

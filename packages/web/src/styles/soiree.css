@@ -1864,15 +1864,87 @@ body:has(.control-dock) .music-toggle {
   }
 }
 
-.gif-bar {
-  display: grid;
+.gif-choix {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
   gap: 0.6rem;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100dvh;
+  padding: calc(0.7rem + env(safe-area-inset-top)) 0.8rem calc(0.5rem + env(safe-area-inset-bottom));
+  overflow: hidden;
+  background: #14122e;
+  color: #eceae3;
 }
 
-.gif-themes {
+.gif-choix > * {
+  flex: none;
+  margin: 0;
+}
+
+.gif-recherche {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   gap: 0.5rem;
+}
+
+/* 16 px au moins : en dessous, l’iPhone agrandit la page. */
+.gif-recherche input {
+  width: 100%;
+  min-width: 0;
+  font-size: max(16px, 1rem);
+}
+
+.gif-humeurs {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0 0.3rem 0.4rem 0;
+  overflow-x: auto;
+}
+
+.gif-humeurs .btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+.gif-choix > .gif-resultats {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  grid-auto-rows: 7.5rem;
+  gap: 0.5rem;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.gif-resultats button {
+  padding: 0;
+  overflow: hidden;
+  border: 3px solid transparent;
+  border-radius: 12px;
+  background: #0c0a1f;
+  cursor: pointer;
+}
+
+.gif-resultats button:focus-visible {
+  border-color: #ffd23f;
+}
+
+.gif-resultats :is(img, video) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.gif-source {
+  font-size: 0.8rem;
+  text-align: right;
 }
 
 .web-image {
@@ -2020,18 +2092,52 @@ body:has(.control-dock) .music-toggle {
   object-fit: contain;
 }
 
-/* Bouton étroit : on recadre sur le visage, le reste déborde sans gêner. */
+/* Une seule ligne, quelle que soit la largeur du téléphone : la barre ne cache pas le jeu. */
+.emote-bar {
+  position: relative;
+  grid-template-columns: none;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: clamp(0.2rem, 1.2vw, 0.4rem);
+}
+
 .emote-bar button {
   display: grid;
   place-items: center;
-  overflow: hidden;
+  width: 100%;
+  min-height: 44px;
+  max-height: 72px;
+  aspect-ratio: auto;
 }
 
-.emote-bar .glacon {
-  width: 118%;
-  max-width: none;
+.reaction-image {
+  display: block;
+  width: min(100%, 2.6rem);
   height: auto;
-  margin: 0 -9%;
+}
+
+.gif-bar {
+  min-width: 0;
+}
+
+.emote-bar .gif-ouvrir {
+  height: 100%;
+  background: #ffd23f;
+  color: #14122e;
+  font: 700 0.9rem/1 var(--body, inherit);
+}
+
+.gif-retour {
+  position: absolute;
+  right: 0.7rem;
+  bottom: calc(100% + 0.4rem);
+  left: 0.7rem;
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+  border-radius: 12px;
+  background: #ffd23f;
+  color: #14122e;
+  text-align: center;
 }
 
 .emote-bar button > span {
@@ -2040,36 +2146,15 @@ body:has(.control-dock) .music-toggle {
   width: 100%;
 }
 
-.gif-themes .btn {
-  justify-content: flex-start;
+.gif-humeurs .glacon {
+  width: 2.2rem;
+  height: 2.2rem;
 }
 
-.gif-themes .glacon {
-  width: 2.6rem;
-  height: 2.6rem;
-}
-
-.float-emoji .glacon {
+.float-emoji .reaction-image {
   width: clamp(6rem, 11vw, 11rem);
-  height: auto;
   transform-origin: 50% 90%;
   animation: glacon-rebond 0.7s ease-in-out infinite alternate;
-}
-
-.float-emoji :is(.is-mdr, .is-bravo) {
-  animation: glacon-secoue 0.16s linear infinite alternate;
-}
-
-.float-emoji .is-danse {
-  animation: glacon-danse 0.45s ease-in-out infinite alternate;
-}
-
-.float-emoji .is-choque {
-  animation: glacon-choc 0.5s ease-out infinite alternate;
-}
-
-.float-emoji .is-mort {
-  animation-duration: 1.3s;
 }
 
 @keyframes glacon-rebond {
@@ -2081,35 +2166,8 @@ body:has(.control-dock) .music-toggle {
   }
 }
 
-@keyframes glacon-secoue {
-  from {
-    transform: rotate(-4deg);
-  }
-  to {
-    transform: rotate(4deg) translateY(-3%);
-  }
-}
-
-@keyframes glacon-danse {
-  from {
-    transform: rotate(-13deg) translateX(-6%);
-  }
-  to {
-    transform: rotate(13deg) translateX(6%);
-  }
-}
-
-@keyframes glacon-choc {
-  from {
-    transform: scale(0.9);
-  }
-  to {
-    transform: scale(1.12, 1.18);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .float-emoji .glacon {
+  .float-emoji .reaction-image {
     animation: none;
   }
 }

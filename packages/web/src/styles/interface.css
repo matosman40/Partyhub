@@ -47,7 +47,7 @@
     background: #0c0a1f;
   }
 
-  .stack:has(> .player-game):not(:has(.control-dock, .rami-dock)) > .emote-bar button {
+  .stack:has(> .player-game):not(:has(.control-dock, .rami-dock)) > .emote-bar button:not(.gif-ouvrir) {
     border: 0;
     background: rgba(236, 234, 227, 0.09);
   }
