@@ -3948,10 +3948,27 @@ h2.sous-menu {
   align-self: center;
 }
 
-.bordel-titre {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
+.bordel-titre img {
+  display: block;
+  width: auto;
+  height: clamp(8rem, 24vh, 14rem);
+}
+
+/* Titres illustrés : plus hauts que les titres dessinés, qui sont tout en largeur. */
+.game-logo.is-titre {
+  object-fit: contain;
+}
+
+.stage-lobby .stage-logo.is-titre {
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+}
+
+.sheet-logo.is-titre {
+  max-height: 13rem;
+}
+
+html.is-tv .stage-mini-logo.is-titre {
+  max-height: 13vh;
 }
 
 .bordel-barre {
