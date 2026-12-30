@@ -160,7 +160,7 @@ export { enqueteImpossible } from './enquete-impossible/module.js';
 export { nimporteQuoi } from './nimporte-quoi/module.js';
 export { phraseQuiTue } from './phrase-qui-tue/module.js';
 export { bluffCollectif } from './bluff-collectif/module.js';
-export { adresseMedia, setMediasWeb } from './web/medias.js';
+export { adresseMedia, mediasWeb, setMediasWeb } from './web/medias.js';
 export type { FilmWeb, ImageWeb, MediasWeb, SonWeb, VedetteWeb } from './web/medias.js';
 export { ANNONCES, VRAIS_BRUITS, type MomentAnnonce } from './web/annonces.js';
 export { FAMILLES, TOUS_LES_BRUITS } from './web/sons.js';
