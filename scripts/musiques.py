@@ -2,7 +2,7 @@
 """Fabrique les musiques d'ambiance de PartyHub (packages/web/public/sons/musique-*.mp3).
 
 Tout est synthétisé ici : aucun enregistrement extérieur. Les mélodies citées sont du domaine public
-(Offenbach 1858, Grieg 1875, Chopin 1839, Joplin 1902) ; les autres sont des grilles d'accords originales.
+(Offenbach 1858, Chopin 1839, Joplin 1902) ; les autres sont des grilles d'accords originales.
 Il faut numpy et ffmpeg. Le résultat est toujours le même (graine fixe).
 
 Usage : python3 scripts/musiques.py [dossier de sortie] [musiques à refaire]
@@ -354,34 +354,86 @@ def folie():
     return p
 
 
+def passe_bas(x, coupure):
+    """Filtre doux en fréquence : la musique passe comme par un vieux haut-parleur. En boucle, donc sans raccord audible."""
+    f = np.fft.rfftfreq(len(x), 1 / SR)
+    return np.fft.irfft(np.fft.rfft(x) / np.sqrt(1 + (f / coupure) ** 6), len(x))
+
+
+def bande(p: Piste, profondeur=0.0016):
+    """Pleurage d'une vieille cassette : la hauteur flotte lentement. Les cycles tombent juste sur la boucle."""
+    t = np.arange(p.n) / p.n
+    d = profondeur * SR * (np.sin(2 * np.pi * 38 * t) + 0.35 * np.sin(2 * np.pi * 171 * t + 1))
+    pos = np.arange(p.n) + d
+    for nom in ("l", "r"):
+        setattr(p, nom, np.interp(pos, np.arange(p.n), getattr(p, nom), period=p.n))
+
+
+def flute(m, d=0.5):
+    """Voix ronde et soufflée, presque une sinusoïde, avec un vibrato qui arrive tard."""
+    n = int((d + 0.18) * SR)
+    t = np.arange(n) / SR
+    f = hz(m) * (1 + 0.005 * np.sin(2 * np.pi * 4.8 * t) * np.clip((t - 0.25) / 0.3, 0, 1))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    e = np.ones(n)
+    i, o = int(0.05 * SR), int(0.18 * SR)
+    e[:i] = np.linspace(0, 1, i)
+    e[-o:] = np.linspace(1, 0, o)
+    return (np.sin(ph) + 0.16 * np.sin(2 * ph) + 0.05 * np.sin(3 * ph)) * e * 0.8
+
+
 def partie():
-    """Dans l'antre du roi de la montagne (Grieg) : ça commence à pas de loup, puis ça s'emballe."""
-    p = Piste(150, 64)
-    a = ("A3:.5 B3:.5 C4:.5 D4:.5 E4:.5 C4:.5 E4:1 D#4:.5 B3:.5 D#4:1 D4:.5 Bb3:.5 D4:1 "
-         "A3:.5 B3:.5 C4:.5 D4:.5 E4:.5 C4:.5 E4:.5 A4:.5 G4:.5 E4:.5 C4:.5 E4:.5 G4:2 ")
-    k, c, h, s_ = kick(), clap(), hat(), snare()
-    for tour in range(4):
-        t = tour * 16
-        up = 12 if tour in (1, 3) else 0
-        melodie(p, pizz, a, t, 0.4, -0.15, up)
-        if tour >= 2:
-            melodie(p, xylo, a, t, 0.22, 0.4, 12)
-        if tour == 3:
-            melodie(p, brass, a, t, 0.1, -0.4, 0)
-        for bar, (r, ch) in enumerate((("A2", "C4 E4"), ("B2", "D#4 F#4"), ("A2", "C4 E4"), ("C3", "E4 G4"))):
-            for b in range(4):
-                m = midi(r) if b % 2 == 0 else midi(r) - 5
-                if b % 2 == 0:
-                    p.add(tuba(m), t + bar * 4 + b, 0.38)
-                else:
-                    for x in ch.split():
-                        p.add(pizz(midi(x)), t + bar * 4 + b, 0.14, 0.3)
-                if tour >= 1:
-                    p.add(h, t + bar * 4 + b + 0.5, 0.18, 0.2)
-                if tour >= 2:
-                    p.add(k, t + bar * 4 + b, 0.5)
-                    if b % 2:
-                        p.add(c if tour == 3 else s_, t + bar * 4 + b, 0.28)
+    """Lofi original, 78 à la noire : piano électrique, batterie feutrée, craquements de vinyle. On joue, on respire."""
+    p = Piste(78, 128, swing=0.13)
+    couplet = [("D2", "F3 A3 C4 E4"), ("G2", "F3 A3 B3 E4"), ("C2", "E3 G3 B3 D4"), ("A2", "G3 B3 C4 E4")]
+    pont = [("F2", "E3 G3 A3 C4"), ("E2", "D3 G3 B3 D4"), ("D2", "F3 A3 C4 E4"), ("G2", "F3 A3 C4 D4")]
+    grille = (couplet * 2 + pont * 2) * 2
+    themes = ("A4:1 C5:.5 E5:1.5 D5:.5 C5:.5 B4:1.5 A4:.5 -:2 G4:1 B4:.5 D5:1.5 C5:.5 B4:.5 C5:2 -:2 ",
+              "E5:1.5 D5:.5 C5:1 A4:1 B4:2 -:2 D5:1.5 C5:.5 B4:1 G4:1 A4:2.5 -:1.5 ",
+              "C5:1 -:.5 A4:.5 G4:1 A4:1 B4:2 -:2 A4:1 -:.5 C5:.5 E5:1 D5:1 C5:.5 D5:.5 -:3 ")
+    k, sn, h, ho = kick(), snare(True), hat(), hat(True)
+    # Accords étalés, un peu en retard, jamais deux mesures pareilles.
+    for bar, (_, accord) in enumerate(grille):
+        t = bar * 4
+        for depart, duree, gain in ((0, 1.7, 0.2), (2.63, 0.9, 0.14)) if bar % 2 == 0 else ((0, 1.2, 0.19), (1.63, 0.5, 0.11), (3, 0.8, 0.13)):
+            for i, m in enumerate(accord.split()):
+                p.add(rhodes(midi(m), duree * p.beat), t + depart + 0.03 * i, gain, -0.45 + i * 0.3)
+    for debut, theme, inst, gain, octave in ((16, 0, rhodes, 0.2, 12), (32, 2, flute, 0.19, 0), (48, 2, rhodes, 0.18, 12),
+                                             (64, 1, flute, 0.19, 0), (80, 0, flute, 0.19, 0), (96, 2, rhodes, 0.18, 12)):
+        melodie(p, inst, themes[theme], debut, gain, 0.2, octave)
+        # L'écho d'une croche, dans l'autre oreille.
+        melodie(p, inst, themes[theme], debut + 0.75, gain * 0.3, -0.5, octave)
+    p.pomper(0.22, 0.3)
+    for bar, (fond, _) in enumerate(grille):
+        t = bar * 4
+        r = midi(fond)
+        for depart, o, duree in ((0, 0, 1.2), (1.75, 7, 0.3), (2.5, 12, 0.6)) if bar % 2 == 0 else ((0, 0, 1.4), (2.5, 0, 0.5), (3.5, 7, 0.3)):
+            p.add(bass(r + 12 + o if r < 42 else r + o, duree * p.beat), t + depart, 0.2)
+        # La batterie se tait au début de chaque pont : on reprend son souffle.
+        if bar in (0, 16, 17):
+            continue
+        for depart, g in ((0, 0.44), (2.5, 0.34)) if bar % 2 == 0 else ((0, 0.44), (1.75, 0.24), (2.5, 0.34)):
+            p.add(k, t + depart, g)
+        for depart in (1, 3):
+            p.add(sn, t + depart + 0.03, 0.62, 0.05)
+        for i in range(8):
+            p.add(h, t + i * 0.5, (0.2 if i % 2 else 0.32) * rng.uniform(0.7, 1.1), 0.25)
+        if bar % 4 == 3:
+            p.add(ho, t + 3.5, 0.12, 0.25)
+    bande(p)
+    p.l, p.r = passe_bas(p.l, 4600), passe_bas(p.r, 4600)
+    # Poussière sur le disque : un souffle, et des craquements au hasard.
+    niveau = np.sqrt(np.mean(p.l**2 + p.r**2) / 2)
+    souffle = passe_bas(rng.normal(0, 1, p.n), 5200)
+    p.l += souffle * niveau * 0.018
+    p.r += np.roll(souffle, 2411) * niveau * 0.018
+    for _ in range(int(p.n / SR * 5)):
+        n = int(rng.uniform(0.0008, 0.003) * SR)
+        i = int(rng.integers(0, p.n - n))
+        c = rng.normal(0, 1, n) * np.linspace(1, 0, n) * niveau * rng.uniform(0.1, 0.55)
+        g = rng.uniform(0.3, 1)
+        p.l[i:i + n] += c * g
+        p.r[i:i + n] += c * (1.3 - g)
     return p
 
 
