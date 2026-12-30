@@ -1,8 +1,23 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
 import pino from 'pino';
 import { mediasWeb } from '@partyhub/games';
 import { createServer } from '../server.js';
-import { testConfig } from './helpers.js';
+
+const testConfig = () => ({
+  port: 0,
+  host: '127.0.0.1',
+  dataDir: mkdtempSync(path.join(tmpdir(), 'tunnel-data-')),
+  dbFile: ':memory:',
+  staticDir: '/nonexistent',
+  adminPassword: 'mot-de-passe-de-test',
+  logLevel: 'silent',
+  secureCookies: false,
+  // Comme dans CasaOS : le proxy est sur le réseau Docker.
+  trustProxy: '172.16.0.0/12',
+});
 
 afterEach(() => vi.unstubAllGlobals());
 
