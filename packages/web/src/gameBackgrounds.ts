@@ -113,7 +113,14 @@ export function fondIllustre(gameId: string): boolean {
 }
 
 export type MenuImage =
-  'accueil' | 'salon' | 'rejoindre-telephone' | 'victoire' | 'egalite' | 'fin-de-partie' | 'bandeau-catalogue';
+  | 'accueil'
+  | 'salon'
+  | 'rejoindre-telephone'
+  | 'victoire'
+  | 'egalite'
+  | 'fin-de-partie'
+  | 'bandeau-catalogue'
+  | 'grand-bordel';
 
 export function menuImageUrl(name: MenuImage): string {
   return `/menus/${name}.webp`;

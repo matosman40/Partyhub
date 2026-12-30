@@ -4,6 +4,17 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.50.4] - 2026-12-30
+
+### Ajouté
+
+- Le bruitage humain : les cinquante scènes ont toutes leur dessin.
+- Le grand bordel a son fond illustré, sur la page de choix et dans le salon de la TV, et son autocollant.
+
+### Corrigé
+
+- Le grand bordel : la TV n’annonce plus « points doublés » au premier jeu tant que la salle est vide.
+
 ## [0.50.3] - 2026-12-30
 
 ### Ajouté

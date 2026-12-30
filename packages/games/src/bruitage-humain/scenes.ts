@@ -73,45 +73,8 @@ export const SCENES_BRUIT: readonly SceneBruit[] = [
   s('reveil', 'Un réveil que l’on jette par la fenêtre', '⏰', 'maison', 'alarm clock smash', 'alarm clock'),
 ];
 
-/** Scènes qui ont leur propre dessin (`public/scenes-bruit`). Les autres gardent leur emoji. */
-export const SCENES_DESSINEES: ReadonlySet<string> = new Set([
-  'accident',
-  'accouchement',
-  'ane',
-  'armoire',
-  'avion',
-  'bouchon',
-  'boxe',
-  'but',
-  'chats',
-  'cheval',
-  'dentiste',
-  'feu',
-  'formule1',
-  'fusee',
-  'helico',
-  'loupgarou',
-  'mariage',
-  'metal',
-  'mixeur',
-  'moustique',
-  'orage',
-  'ovni',
-  'panne',
-  'plongeon',
-  'poursuite',
-  'requin',
-  'robinet',
-  'robots',
-  'ronfleur',
-  'sport',
-  'titanic',
-  'tondeuse',
-  'train',
-  'tronconneuse',
-  'western',
-  'zombies',
-]);
+/** Scènes qui ont leur propre dessin (`public/scenes-bruit`) : toutes. Une scène ajoutée sans dessin fait échouer le test. */
+export const SCENES_DESSINEES: ReadonlySet<string> = new Set(SCENES_BRUIT.map((x) => x.id));
 
 /** Adresse du dessin d’une scène, ou null. */
 export const dessinDe = (id: string): string | null => (SCENES_DESSINEES.has(id) ? `/scenes-bruit/${id}.webp` : null);

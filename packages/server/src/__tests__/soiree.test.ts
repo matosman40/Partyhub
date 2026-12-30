@@ -157,6 +157,14 @@ describe('grand bordel', () => {
     room.destroy();
   });
 
+  it('n’annonce pas les points doublés au premier jeu quand la salle est encore vide', () => {
+    const { room, ids, lobby } = setup(true, ['derniere-tournee', 'mort-de-rire', 'karaoke']);
+    for (const id of ids) room.kick(id);
+    expect(lobby().players).toHaveLength(0);
+    expect(lobby().evening!.programme).toMatchObject({ rang: 0, double: false });
+    room.destroy();
+  });
+
   it('ne lance rien dans une salle désertée', () => {
     vi.useFakeTimers();
     const { room, lobby } = setup(true, ['derniere-tournee', 'karaoke']);
