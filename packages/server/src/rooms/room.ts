@@ -444,7 +444,8 @@ export class Room {
                   programme: {
                     jeux: this.programme.jeux.map((id) => this.pick(id)),
                     rang: this.programme.rang,
-                    double: this.compteDouble(),
+                    // Au salon, les joueurs arrivent encore : on ne sait pas quels jeux seront sautés.
+                    double: this.inLobby ? this.programme.rang === this.programme.jeux.length - 1 : this.compteDouble(),
                     suiteA: this.suite?.a ?? null,
                   },
                 }

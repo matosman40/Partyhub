@@ -12,13 +12,15 @@ export function ScreenBackdrop() {
   const backgrounds = useScreenBackgrounds();
   const screen = screenForPath(pathname);
   const url = backgroundFor(backgrounds, screen);
-  // Sans fond choisi dans l'administration, l'accueil et « Rejoindre » ont leur illustration d'origine.
+  // Sans fond choisi dans l'administration, l'accueil, « Rejoindre » et Le grand bordel ont leur illustration d'origine.
   const defaultUrl =
-    url === null && screen === 'home'
-      ? menuImageUrl('accueil')
-      : url === null && screen === 'join'
-        ? menuImageUrl('rejoindre-telephone')
-        : null;
+    url === null && pathname === '/bordel'
+      ? menuImageUrl('grand-bordel')
+      : url === null && screen === 'home'
+        ? menuImageUrl('accueil')
+        : url === null && screen === 'join'
+          ? menuImageUrl('rejoindre-telephone')
+          : null;
 
   useEffect(() => {
     void loadScreenBackgrounds();

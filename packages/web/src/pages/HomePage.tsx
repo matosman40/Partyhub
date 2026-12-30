@@ -217,6 +217,7 @@ export function HomePage() {
         )}
         {picks.length > 0 && (
           <Link className="soiree-lancer is-bordel" to="/bordel">
+            <img src="/accessoires/grand-bordel.webp" alt="" width={72} height={72} />
             <strong>Le grand bordel</strong>
             <span>Choisissez vos jeux, ils s’enchaînent. Le dernier compte double.</span>
           </Link>

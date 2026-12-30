@@ -223,7 +223,7 @@ export function TvPage() {
   const winners = ranking.filter((r) => r.rank === 1).length;
   const decor = inLobby ? null : decorEtapeUrl(lobby.game.id, game?.public);
   const photo: { url: string; variant: 'lobby' | 'game' | 'illustre' | 'decor' | 'end' } | null = inLobby
-    ? { url: menuImageUrl('salon'), variant: 'lobby' }
+    ? { url: menuImageUrl(lobby.evening?.programme ? 'grand-bordel' : 'salon'), variant: 'lobby' }
     : decor
       ? { url: decor, variant: 'decor' }
       : lobby.status === 'ended' && hasEndResults(lobby)
