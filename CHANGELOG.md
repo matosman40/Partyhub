@@ -4,6 +4,12 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.50.3] - 2026-12-30
+
+### Ajouté
+
+- Jeux d’action (Course des sauteurs, Réflexe, Bombes party, La fonte, Funambule, Micro-Défis, Le défi synchronisé) : une musique lofi à eux, plus rapide et plus rythmée.
+
 ## [0.50.2] - 2026-12-30
 
 ### Modifié

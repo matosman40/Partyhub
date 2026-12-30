@@ -437,6 +437,64 @@ def partie():
     return p
 
 
+
+def action():
+    """Lofi qui court, 118 à la noire : mêmes couleurs que la musique de partie, avec grosse caisse, claps et basse funk."""
+    p = Piste(118, 128, swing=0.08)
+    a = [("D2", "F3 A3 C4 E4"), ("G2", "F3 A3 B3 E4"), ("C2", "E3 G3 B3 D4"), ("A2", "G3 B3 C4 E4")]
+    b = [("F2", "E3 A3 C4 G4"), ("G2", "F3 B3 D4 A4"), ("E2", "D3 G3 B3 F4"), ("A2", "G3 C4 E4 B4")]
+    grille = (a * 2 + b * 2) * 2
+    accroche = ("A4:.5 C5:.5 D5:.25 E5:.75 -:.5 E5:.5 D5:.5 C5:.5 D5:.5 B4:.5 G4:.5 A4:1 -:1.5 "
+                "G4:.5 B4:.5 C5:.25 D5:.75 -:.5 D5:.5 E5:.5 G5:.5 E5:1 D5:.5 C5:.5 A4:1 -:1 ")
+    reponse = ("C5:.75 C5:.25 A4:.5 C5:.5 E5:1 -:1 D5:.75 D5:.25 B4:.5 D5:.5 G5:1 -:1 "
+               "E5:.75 D5:.25 B4:.5 G4:.5 B4:1 -:1 C5:.5 E5:.5 G5:.5 E5:.5 A5:1 -:1 ")
+    k, c, sn, h, ho, co = kick(), clap(), snare(), hat(), hat(True), cloche()
+    for bar, (_, accord) in enumerate(grille):
+        t = bar * 4
+        notes = [midi(x) for x in accord.split()]
+        for depart, duree, g in ((0, 0.3, 0.17), (0.75, 0.14, 0.13), (1.5, 0.3, 0.15), (2.75, 0.14, 0.13), (3.5, 0.25, 0.14)):
+            for i, m in enumerate(notes):
+                p.add(rhodes(m, duree * p.beat) if duree > 0.2 else pizz(m, 0.2), t + depart, g, -0.45 + i * 0.3)
+    for debut, theme, inst, gain, octave in ((16, accroche, rhodes, 0.2, 12), (32, reponse, flute, 0.18, 0),
+                                             (48, reponse, flute, 0.18, 0), (80, accroche, flute, 0.19, 0),
+                                             (96, reponse, rhodes, 0.19, 12), (112, reponse, flute, 0.19, 0)):
+        melodie(p, inst, theme, debut, gain, 0.15, octave)
+        melodie(p, inst, theme, debut + 0.75, gain * 0.28, -0.5, octave)
+    for debut in (48, 80, 112):
+        melodie(p, xylo, reponse if debut != 80 else accroche, debut, 0.12, -0.4, 12)
+    p.pomper(0.42)
+    for bar, (fond, _) in enumerate(grille):
+        t = bar * 4
+        r = midi(fond)
+        r += 12 if r < 42 else 0
+        for depart, o, duree in ((0, 0, 0.4), (0.75, 0, 0.18), (1.5, 12, 0.18), (1.75, 7, 0.18), (2.5, 0, 0.3), (3.25, 10, 0.18), (3.5, 12, 0.3)):
+            p.add(bass(r + o, duree * p.beat), t + depart, 0.27)
+        # Une mesure suspendue à mi-parcours, puis tout repart.
+        if bar == 15:
+            for b_ in range(4):
+                p.add(c, t + b_, 0.3)
+            continue
+        for b_ in range(4):
+            p.add(k, t + b_, 0.62)
+            p.add(ho, t + b_ + 0.5, 0.3, 0.2)
+            p.add(h, t + b_ + 0.25, 0.2, -0.25)
+            p.add(h, t + b_ + 0.75, 0.24, -0.25)
+            if b_ % 2:
+                p.add(c, t + b_, 0.42)
+                p.add(sn, t + b_, 0.18)
+        if bar >= 16:
+            for depart in (0.5, 1.25, 2.5, 3.25):
+                p.add(co, t + depart, 0.06, -0.55)
+        if bar % 8 == 7:
+            fill(p, t + 2, sn, k)
+    p.add(montee(4 * p.beat), 60, 0.35)
+    p.add(cymbale(), 64, 0.35)
+    p.add(cymbale(), 0, 0.25)
+    bande(p, 0.0007)
+    p.l, p.r = passe_bas(p.l, 7500), passe_bas(p.r, 7500)
+    return p
+
+
 def macabre():
     """La Marche funèbre de Chopin, en fanfare de squelettes : bien trop joyeuse pour l'occasion."""
     p = Piste(126, 64, swing=0.14)
@@ -565,7 +623,7 @@ def ecrire(nom: str, p: Piste) -> None:
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     seules = set(sys.argv[2:])
-    for nom, f in (("accueil", accueil), ("salon", salon), ("partie", partie), ("macabre", macabre), ("folie", folie),
+    for nom, f in (("accueil", accueil), ("salon", salon), ("partie", partie), ("action", action), ("macabre", macabre), ("folie", folie),
                    ("cartes", cartes), ("fin", fin)):
         if not seules or nom in seules:
             ecrire(nom, f())

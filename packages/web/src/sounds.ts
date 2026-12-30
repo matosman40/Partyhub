@@ -240,6 +240,17 @@ const MACABRE_GAMES: ReadonlySet<string> = new Set([
   'cave-odile',
 ]);
 
+/** Jeux d’adresse et de vitesse : le lofi de la partie, en plus entraînant. */
+const ACTION_GAMES: ReadonlySet<string> = new Set([
+  'sauteurs',
+  'reflexe',
+  'bombes-party',
+  'banquise',
+  'funambule',
+  'micro-defis',
+  'defi-synchronise',
+]);
+
 /** Jeux de fin de soirée : electro-swing. */
 const FOLIE_GAMES: ReadonlySet<string> = new Set([
   'derniere-tournee',
@@ -266,6 +277,7 @@ export function musicForRoom(
   // Un jeu importé a ses propres sons ; un quiz vidéo a les siens.
   if (!gameId || QUIET_GAMES.has(gameId) || isImportedGame(gameId) || gameId.startsWith('media-'))
     return { slot: null };
+  if (ACTION_GAMES.has(gameId)) return { slot: 'partie', file: '/sons/musique-action.mp3' };
   if (FOLIE_GAMES.has(gameId)) return { slot: 'partie', file: '/sons/musique-folie.mp3' };
   if (MACABRE_GAMES.has(gameId)) return { slot: 'partie', file: '/sons/musique-macabre.mp3' };
   if (category === 'cartes') return { slot: 'partie', file: '/sons/musique-cartes.mp3' };
