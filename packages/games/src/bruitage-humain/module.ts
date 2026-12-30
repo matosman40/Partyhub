@@ -4,7 +4,7 @@ import { freshDeck, markDrawn } from '../common/deck.js';
 import { addPoints, directory, everyConnectedDone, fail, ok, rankEntries, shuffle } from '../common/engine.js';
 import { communs, entrer, nom, passer, rang, SUITE, type EtatSoiree } from '../common/soiree.js';
 import { mediasWeb, sansErreur, type ImageWeb } from '../web/medias.js';
-import { SCENES_BRUIT, type SceneBruit } from './scenes.js';
+import { dessinDe, SCENES_BRUIT, type SceneBruit } from './scenes.js';
 
 /**
  * Le bruitage humain : chacun reçoit en secret une scène, avec une courte vidéo sur son téléphone, et la reproduit à la
@@ -151,9 +151,15 @@ function publicView(s: BruitageHumainState) {
     manche: s.index + 1,
     total: s.passages.length,
     artiste: p ? nom(s, p.auteur) : null,
-    choix: p ? p.choix.map((id) => ({ nom: sceneDe(id).nom, e: sceneDe(id).e })) : [],
+    choix: p ? p.choix.map((id) => ({ nom: sceneDe(id).nom, e: sceneDe(id).e, dessin: dessinDe(id) })) : [],
     solution: devoile
-      ? { nom: devoile.nom, e: devoile.e, video: s.medias[devoile.id]?.video ?? null, bon: solution(s, p!) }
+      ? {
+          nom: devoile.nom,
+          e: devoile.e,
+          dessin: dessinDe(devoile.id),
+          video: s.medias[devoile.id]?.video ?? null,
+          bon: solution(s, p!),
+        }
       : null,
     trouveurs: devoile
       ? Object.entries(s.reponses)
@@ -189,6 +195,7 @@ function privateView(s: BruitageHumainState, id: string) {
         ? (s.lots[id] ?? []).map((x, n) => ({
             nom: sceneDe(x).nom,
             e: sceneDe(x).e,
+            dessin: dessinDe(x),
             video: s.medias[x]?.video ?? null,
             son: s.medias[x]?.son ?? null,
             faite: Boolean(s.prises[id]?.[n]),

@@ -151,6 +151,7 @@ export { doublage } from './doublage/module.js';
 export { fauxSousTitres } from './faux-sous-titres/module.js';
 export { sonsImpossibles } from './sons-impossibles/module.js';
 export { bruitageHumain } from './bruitage-humain/module.js';
+export { SCENES_BRUIT, SCENES_DESSINEES, dessinDe } from './bruitage-humain/scenes.js';
 export { cinemaInteractif } from './cinema-interactif/module.js';
 export { realisateurFou } from './realisateur-fou/module.js';
 export { outils } from './outils/module.js';

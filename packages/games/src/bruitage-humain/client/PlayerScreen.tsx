@@ -3,11 +3,11 @@ import { useWakeLock } from '../../client/device.js';
 import { Enregistreur } from '../../client/enregistreur.js';
 import { useRemaining } from '../../client/hooks.js';
 import { ImageDuWeb } from '../../client/media-web.js';
-import { Objet } from '../../client/Objet.js';
 import { Erreur, Patience, useEnvoi, type Send } from '../../client/soiree.js';
 import type { PlayerViewProps } from '../../client/types.js';
 import { FinalScreen, TimerBar, WaitingScreen } from '../../client/ui.js';
 import { adresseMedia } from '../../web/medias.js';
+import { DessinScene } from './DessinScene.js';
 import { PRISE_MS, type BruitageHumainPrivate, type BruitageHumainPublic } from '../module.js';
 
 export function BruitageHumainPlayer({ publicState, playerState, send, now }: PlayerViewProps) {
@@ -40,7 +40,7 @@ export function BruitageHumainPlayer({ publicState, playerState, send, now }: Pl
               onClick={() => void envoyer('reponse', { choix: i })}
             >
               <span aria-hidden="true">
-                <Objet e={c.e} />
+                <DessinScene scene={c} />
               </span>
               <strong>{c.nom}</strong>
             </button>
@@ -85,7 +85,7 @@ function Studio({
       <TimerBar remaining={remaining} total={total} />
       <h2>Votre scène secrète{me.scenes.length > 1 && ` (${n + 1} sur ${me.scenes.length})`}</h2>
       <p className="tl-secret">
-        <Objet e={scene.e} /> {scene.nom}
+        <DessinScene scene={scene} /> {scene.nom}
       </p>
       {scene.video ? (
         <ImageDuWeb key={scene.video.id} image={scene.video} alt={scene.nom} />
