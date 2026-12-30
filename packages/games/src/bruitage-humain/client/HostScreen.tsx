@@ -6,6 +6,7 @@ import { Objet } from '../../client/Objet.js';
 import { EnCours } from '../../client/soiree.js';
 import type { HostViewProps } from '../../client/types.js';
 import { Avatar, FinalHost, WaitingScreen } from '../../client/ui.js';
+import { DessinScene } from './DessinScene.js';
 import { PRISE_MS, type BruitageHumainPublic } from '../module.js';
 
 export function BruitageHumainHost({ publicState, hostState, now }: HostViewProps) {
@@ -52,7 +53,7 @@ export function BruitageHumainHost({ publicState, hostState, now }: HostViewProp
           <ol className="si-choix">
             {pub.choix.map((c) => (
               <li key={c.nom}>
-                <Objet e={c.e} /> {c.nom}
+                <DessinScene scene={c} /> {c.nom}
               </li>
             ))}
           </ol>
@@ -71,7 +72,7 @@ export function BruitageHumainHost({ publicState, hostState, now }: HostViewProp
             <ImageDuWeb image={pub.solution.video} alt={pub.solution.nom} />
           ) : (
             <p className="si-grand" aria-hidden="true">
-              <Objet e={pub.solution.e} />
+              <DessinScene scene={pub.solution} />
             </p>
           )}
           <h2 className="tl-titre">{pub.solution.nom}</h2>

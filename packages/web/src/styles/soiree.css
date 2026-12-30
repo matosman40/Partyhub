@@ -4021,3 +4021,21 @@ h2.sous-menu {
 .bordel-nom {
   display: grid;
 }
+
+/* Les dessins de scènes ont un contour blanc : un peu plus grands, ils se lisent du canapé. */
+.objet.bh-dessin {
+  width: 1.7em;
+  height: 1.7em;
+}
+
+.si-grand .bh-dessin {
+  width: 1.3em;
+  height: 1.3em;
+}
+
+.bh .si-choix li {
+  display: flex;
+  gap: 0.6em;
+  align-items: center;
+  padding-block: 0.3em;
+}

@@ -4,6 +4,13 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.50.1] - 2026-12-30
+
+### Ajouté
+
+- La phrase qui tue, Le bluff collectif et Le bruitage humain ont leur icône et leur fond illustrés.
+- Le bruitage humain : trente-six scènes ont leur propre dessin.
+
 ## [0.50.0] - 2026-12-30
 
 ### Ajouté
