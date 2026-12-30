@@ -26,7 +26,7 @@ import {
   sensorSchema,
   reactionSchema,
   gifSchema,
-  GIF_THEMES,
+  gifSearchSchema,
   selfieSchema,
   hostMicroSchema,
   playerMicroSchema,
@@ -44,6 +44,7 @@ import {
 import type { Logger } from '../logger.js';
 import type { TunnelService } from '../tunnel/service.js';
 import type { MediasServeur } from '../medias-web.js';
+import type { ImageWeb } from '@partyhub/games';
 import { sameSecret } from '../auth.js';
 import { clientIp } from './client-ip.js';
 import { JOIN_THROTTLE_DEFAULTS, JoinThrottle, type JoinThrottleOptions } from './join-throttle.js';
@@ -152,12 +153,15 @@ export class RealtimeHub {
   }
 
   private tunnel: TunnelService | null = null;
-  private medias: Pick<MediasServeur, 'gif'> | null = null;
+  private medias: Pick<MediasServeur, 'gifs'> | null = null;
   /** Dernier GIF de chaque salle : un à la fois, le temps de le voir. */
   private readonly dernierGif = new Map<string, number>();
 
+  /** GIF trouvés par les recherches : un joueur ne peut envoyer que l’un d’eux. */
+  private readonly gifsProposes = new Map<string, ImageWeb>();
+
   /** GIF pour les réactions. Absent sans clé : le bouton n’est pas proposé. */
-  setMedias(medias: Pick<MediasServeur, 'gif'>): void {
+  setMedias(medias: Pick<MediasServeur, 'gifs'>): void {
     this.medias = medias;
   }
 
@@ -270,6 +274,7 @@ export class RealtimeHub {
     const limiter = new RateLimiter(COMMANDS_PER_WINDOW, WINDOW_MS);
     const actionLimiter = new RateLimiter(ACTIONS_PER_WINDOW, WINDOW_MS);
     const chatLimiter = new RateLimiter(CHAT_PER_WINDOW, CHAT_WINDOW_MS);
+    const gifLimiter = new RateLimiter(8, 10_000);
     const reactionLimiter = new RateLimiter(REACTIONS_PER_WINDOW, CHAT_WINDOW_MS);
     // Déplacements : jusqu’à 30 par seconde (glisser suit le doigt) ; émotions : 6 toutes les 4 secondes.
     const lobbyMoveLimiter = new RateLimiter(30, 1000);
@@ -717,33 +722,45 @@ export class RealtimeHub {
       ack({ ok: true });
     });
 
+    socket.on('player:gif-search', (p, ack) => {
+      if (limited(ack)) return;
+      if (!this.playerRoomOf(socket)) return invalid(ack, 'Vous n’êtes pas dans une salle.');
+      const parsed = gifSearchSchema.safeParse(p);
+      if (!parsed.success) return invalid(ack, 'Écrivez au moins deux lettres.');
+      if (!gifLimiter.take()) return ack({ ok: false, error: 'Doucement avec les recherches.' });
+      void (this.medias?.gifs(parsed.data.q) ?? Promise.resolve(null)).then((gifs) => {
+        if (!gifs) return ack({ ok: false, error: 'La recherche ne répond pas. Réessayez.' });
+        for (const g of gifs) {
+          this.gifsProposes.delete(g.id);
+          this.gifsProposes.set(g.id, g);
+        }
+        while (this.gifsProposes.size > 500) this.gifsProposes.delete(this.gifsProposes.keys().next().value!);
+        ack({ ok: true, gifs: gifs.map(({ id, video }) => ({ id, video })) });
+      });
+    });
+
     socket.on('player:gif', (p, ack) => {
       if (limited(ack)) return;
       const current = this.playerRoomOf(socket);
       if (!current) return invalid(ack, 'Vous n’êtes pas dans une salle.');
       const parsed = gifSchema.safeParse(p);
       if (!parsed.success) return invalid(ack);
+      const gif = this.gifsProposes.get(parsed.data.media);
+      if (!gif) return ack({ ok: false, error: 'Ce GIF n’est plus disponible. Relancez la recherche.' });
       const { code } = current.room;
       if (Date.now() - (this.dernierGif.get(code) ?? 0) < GIF_PAUSE_MS)
         return ack({ ok: false, error: 'Un GIF à la fois ! Attendez que le dernier disparaisse.' });
       this.dernierGif.set(code, Date.now());
       if (this.dernierGif.size > 500) this.dernierGif.delete(this.dernierGif.keys().next().value!);
       const from = current.room.senderOf(current.playerId)?.name ?? '?';
-      const theme = GIF_THEMES.find((t) => t.id === parsed.data.theme)!;
-      void (this.medias?.gif(theme.q) ?? Promise.resolve(null)).then((gif) => {
-        if (!gif) {
-          this.dernierGif.delete(code);
-          return ack({ ok: false, error: 'Aucun GIF trouvé. Réessayez.' });
-        }
-        this.io?.to(current.room.socketIds()).emit('room:gif', {
-          id: randomUUID(),
-          from,
-          media: gif.id,
-          video: gif.video,
-          source: gif.source,
-        });
-        ack({ ok: true });
+      this.io?.to(current.room.socketIds()).emit('room:gif', {
+        id: randomUUID(),
+        from,
+        media: gif.id,
+        video: gif.video,
+        source: gif.source,
       });
+      ack({ ok: true });
     });
 
     socket.on('player:voice', (p, ack) => {

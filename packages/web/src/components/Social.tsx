@@ -1,11 +1,20 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { REACTION_EMOJIS, type ChatMessage } from '@partyhub/shared';
 import type { AppSocket } from '../realtime.js';
-import { Glacon } from './Glacon.js';
+import { ReactionImage } from './Glacon.js';
 import { PlayerAvatar } from './PlayerAvatar.js';
 
 /** Boutons de réaction : un tap envoie l’emoji à toute la salle. */
-export function EmoteBar({ onPick, disabled = false }: { onPick: (emoji: string) => void; disabled?: boolean }) {
+export function EmoteBar({
+  onPick,
+  disabled = false,
+  children,
+}: {
+  onPick: (emoji: string) => void;
+  disabled?: boolean;
+  /** Bouton de plus au bout de la ligne (GIF). */
+  children?: ReactNode;
+}) {
   return (
     <div className="emote-bar" role="group" aria-label="Réactions">
       {REACTION_EMOJIS.map((emoji) => (
@@ -17,10 +26,11 @@ export function EmoteBar({ onPick, disabled = false }: { onPick: (emoji: string)
           aria-label={`Envoyer ${emoji}`}
         >
           <span aria-hidden="true">
-            <Glacon e={emoji} />
+            <ReactionImage e={emoji} />
           </span>
         </button>
       ))}
+      {children}
     </div>
   );
 }
@@ -119,7 +129,7 @@ export function ReactionLayer({ socket }: { socket: AppSocket }) {
     <div className="reaction-layer" aria-hidden="true">
       {items.map((r) => (
         <span key={r.id} className="float-emoji" style={{ left: `${r.left}%` }}>
-          <Glacon e={r.emoji} />
+          <ReactionImage e={r.emoji} />
         </span>
       ))}
     </div>

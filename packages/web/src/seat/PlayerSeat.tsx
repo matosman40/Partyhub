@@ -4,6 +4,7 @@ import {
   PROFILE_SESSION_EXPIRED,
   type ActionGrille,
   type ChatMessage,
+  type GifTrouve,
   type LobbyMoodChoice,
   type PlayerRoomView,
   type SensorSample,
@@ -413,10 +414,17 @@ export function PlayerSeat({
     });
   }
 
-  function sendGif(theme: string): Promise<string | null> {
+  function chercherGif(q: string): Promise<GifTrouve[] | string> {
     if (!connected) return Promise.resolve(OFFLINE_ACTION_ERROR);
     return new Promise((resolve) => {
-      socket.emit('player:gif', { theme }, (res) => resolve(res.ok ? null : res.error));
+      socket.emit('player:gif-search', { q }, (res) => resolve(res.ok ? res.gifs : res.error));
+    });
+  }
+
+  function sendGif(media: string): Promise<string | null> {
+    if (!connected) return Promise.resolve(OFFLINE_ACTION_ERROR);
+    return new Promise((resolve) => {
+      socket.emit('player:gif', { media }, (res) => resolve(res.ok ? null : res.error));
     });
   }
 
@@ -863,8 +871,9 @@ export function PlayerSeat({
                 </GameViewBoundary>
               )}
               <PendingNotice gameId={lobby.game.id} publicState={game.public} />
-              <EmoteBar onPick={sendReaction} />
-              {medias.gif && <BoutonGif onPick={sendGif} />}
+              <EmoteBar onPick={sendReaction}>
+                {medias.gif && <BoutonGif onSearch={chercherGif} onPick={sendGif} />}
+              </EmoteBar>
               {!compact && you.profile && <VoiceBar socket={socket} token={profileToken} />}
             </section>
           )

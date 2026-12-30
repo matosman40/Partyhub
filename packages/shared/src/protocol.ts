@@ -150,6 +150,13 @@ export interface ReactionEvent {
   emoji: string;
 }
 
+/** Résultat d’une recherche de GIF. */
+export interface GifTrouve {
+  /** Identifiant du fichier, servi par `/api/medias/<id>`. */
+  id: string;
+  video: boolean;
+}
+
 /** GIF envoyé par un joueur : l’écran principal l’affiche quelques secondes. */
 export interface GifEvent {
   id: string;
@@ -404,7 +411,8 @@ export interface ClientToServerEvents {
   'player:leave': (ack: Ack) => void;
   'player:chat': (p: { text: string }, ack: Ack) => void;
   'player:reaction': (p: { emoji: string }, ack: Ack) => void;
-  'player:gif': (p: { theme: string }, ack: Ack) => void;
+  'player:gif-search': (p: { q: string }, ack: Ack<{ gifs: GifTrouve[] }>) => void;
+  'player:gif': (p: { media: string }, ack: Ack) => void;
   'player:lobby-move': (p: LobbyPosition, ack: Ack) => void;
   'player:lobby-mood': (p: LobbyMoodChoice, ack: Ack) => void;
   'player:grille': (p: ActionGrille, ack: Ack) => void;

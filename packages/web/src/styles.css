@@ -2687,9 +2687,6 @@ button.bet:active:not(:disabled) {
 }
 
 @media (max-width: 380px) {
-  .emote-bar {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
   .page {
     padding-inline: 14px;
   }

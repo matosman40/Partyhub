@@ -4,6 +4,17 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.52.0] - 2026-12-30
+
+### Ajouté
+
+- GIF : depuis le téléphone, cherchez un mot ou touchez une humeur, puis choisissez le GIF à envoyer parmi douze.
+
+### Modifié
+
+- Cent quatorze émoticônes redessinées, sur les réactions, les réponses et les décors de la TV.
+- Téléphone : les réactions et le bouton GIF tiennent sur une seule ligne, et le choix d’un GIF s’ouvre en plein écran, sans rien pousser hors de l’écran.
+
 ## [0.51.1] - 2026-12-30
 
 ### Modifié

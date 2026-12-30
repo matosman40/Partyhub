@@ -139,4 +139,22 @@ describe('Manette : une rafale d’actions de jeu', () => {
       );
     expect(reponses.some((r) => r.error?.startsWith('Trop de commandes'))).toBe(false);
   });
+
+  it('un GIF : jamais hors d’une salle, ni avec un identifiant que le serveur n’a pas proposé', async () => {
+    const seul = await connect();
+    expect((await call(seul, 'player:gif-search', { q: 'chat' })).ok).toBe(false);
+    const res = await fetch(`${base}/api/rooms`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ gameId: 'bombes-party', practice: false }),
+    });
+    const { code } = (await res.json()) as { code: string };
+    const joueur = await connect();
+    expect((await call(joueur, 'player:join', { code, name: 'Léa' })).ok).toBe(true);
+    expect((await call(joueur, 'player:gif-search', { q: 'c' })).error).toContain('deux lettres');
+    // Sans clé Klipy, la recherche répond par un message, sans rester en attente.
+    expect((await call(joueur, 'player:gif-search', { q: 'chat' })).error).toContain('ne répond pas');
+    expect((await call(joueur, 'player:gif', { media: 'a'.repeat(24) })).error).toContain('plus disponible');
+    expect((await call(joueur, 'player:gif', { media: '../secret' })).ok).toBe(false);
+  });
 });

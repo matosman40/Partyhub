@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ANNONCES, isMuted, type MomentAnnonce } from '@partyhub/games/client';
-import { GIF_THEMES, type GifEvent } from '@partyhub/shared';
+import { GIF_THEMES, type GifEvent, type GifTrouve } from '@partyhub/shared';
 import type { AppSocket } from '../realtime.js';
 import { Glacon } from './Glacon.js';
 
@@ -27,42 +28,176 @@ export function useMedias(): MediasDispo {
   return dispo;
 }
 
-/** Bouton « GIF » du téléphone : huit humeurs, un appui, et la TV affiche. */
-/** `onPick` rend un message quand le GIF n’est pas parti. */
-export function BoutonGif({ onPick }: { onPick: (theme: string) => Promise<string | null> }) {
+/**
+ * Bouton « GIF » du téléphone : une fenêtre de la taille de l’écran, une recherche ou une humeur, puis on touche le GIF à
+ * envoyer. `onSearch` et `onPick` rendent un message en cas d’échec.
+ */
+export function BoutonGif({
+  onSearch,
+  onPick,
+}: {
+  onSearch: (q: string) => Promise<GifTrouve[] | string>;
+  onPick: (media: string) => Promise<string | null>;
+}) {
   const [ouvert, setOuvert] = useState(false);
   const [avis, setAvis] = useState<string | null>(null);
+  const bouton = useRef<HTMLButtonElement | null>(null);
+  // Le message d’échec s’efface tout seul : il est posé au-dessus de la barre.
+  useEffect(() => {
+    if (!avis) return;
+    const id = window.setTimeout(() => setAvis(null), 5000);
+    return () => window.clearTimeout(id);
+  }, [avis]);
+  const fermer = () => {
+    setOuvert(false);
+    bouton.current?.focus({ preventScroll: true });
+  };
   return (
     <div className="gif-bar">
-      <button type="button" className="btn small" aria-expanded={ouvert} onClick={() => setOuvert((o) => !o)}>
-        {ouvert ? 'Fermer les GIF' : 'Envoyer un GIF sur la TV'}
+      <button
+        ref={bouton}
+        type="button"
+        className="gif-ouvrir"
+        aria-haspopup="dialog"
+        aria-label="Envoyer un GIF sur la TV"
+        onClick={() => {
+          setAvis(null);
+          setOuvert(true);
+        }}
+      >
+        GIF
       </button>
       {avis && !ouvert && (
-        <p className="muted small" role="status">
+        <p className="gif-retour" role="status">
           {avis}
         </p>
       )}
-      {ouvert && (
-        <div className="gif-themes" role="group" aria-label="Choisir un GIF">
-          {GIF_THEMES.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              className="btn small"
-              onClick={() => {
-                setOuvert(false);
-                setAvis('Le GIF arrive…');
-                void onPick(t.id).then(setAvis);
-              }}
-            >
-              <span aria-hidden="true">
-                <Glacon e={t.e} />
-              </span>{' '}
-              {t.label}
+      {ouvert &&
+        createPortal(
+          <ChoixGif
+            onSearch={onSearch}
+            onClose={fermer}
+            onPick={(media) => {
+              fermer();
+              void onPick(media).then(setAvis);
+            }}
+          />,
+          document.body,
+        )}
+    </div>
+  );
+}
+
+export function ChoixGif({
+  onSearch,
+  onPick,
+  onClose,
+}: {
+  onSearch: (q: string) => Promise<GifTrouve[] | string>;
+  onPick: (media: string) => void;
+  onClose: () => void;
+}) {
+  const [texte, setTexte] = useState('');
+  const [resultat, setResultat] = useState<GifTrouve[] | string | null>(null);
+  const [cherche, setCherche] = useState(false);
+  const tour = useRef(0);
+  const fermeture = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    fermeture.current?.focus();
+    const clavier = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', clavier);
+    // La page ne défile pas derrière la fenêtre.
+    const avant = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', clavier);
+      document.body.style.overflow = avant;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function chercher(q: string) {
+    if (q.trim().length < 2) {
+      setResultat('Écrivez au moins deux lettres.');
+      return;
+    }
+    // Une réponse en retard ne remplace pas la recherche suivante.
+    const numero = ++tour.current;
+    setCherche(true);
+    void onSearch(q.trim().slice(0, 40)).then((r) => {
+      if (numero !== tour.current) return;
+      setCherche(false);
+      setResultat(typeof r !== 'string' && r.length === 0 ? 'Aucun GIF trouvé. Essayez un autre mot.' : r);
+    });
+  }
+
+  return (
+    <div className="gif-choix" role="dialog" aria-modal="true" aria-label="Choisir un GIF">
+      <form
+        className="gif-recherche"
+        onSubmit={(e) => {
+          e.preventDefault();
+          (document.activeElement as HTMLElement | null)?.blur();
+          chercher(texte);
+        }}
+      >
+        <input
+          type="search"
+          enterKeyHint="search"
+          aria-label="Chercher un GIF"
+          placeholder="Chat qui danse…"
+          maxLength={40}
+          value={texte}
+          onChange={(e) => setTexte(e.target.value)}
+        />
+        <button type="submit" className="btn small primary">
+          Chercher
+        </button>
+        <button ref={fermeture} type="button" className="btn small" aria-label="Fermer" onClick={onClose}>
+          ✕
+        </button>
+      </form>
+      <div className="gif-humeurs" role="group" aria-label="Humeurs">
+        {GIF_THEMES.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            className="btn small"
+            onClick={() => {
+              setTexte('');
+              chercher(t.q);
+            }}
+          >
+            <span aria-hidden="true">
+              <Glacon e={t.e} />
+            </span>{' '}
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <p className="gif-avis" role="status">
+        {cherche
+          ? 'Recherche…'
+          : typeof resultat === 'string'
+            ? resultat
+            : resultat
+              ? 'Touchez un GIF pour l’envoyer sur la TV.'
+              : 'Cherchez un mot, ou touchez une humeur.'}
+      </p>
+      <div className="gif-resultats" aria-busy={cherche}>
+        {Array.isArray(resultat) &&
+          resultat.map((g, i) => (
+            <button key={g.id} type="button" aria-label={`Envoyer le GIF ${i + 1}`} onClick={() => onPick(g.id)}>
+              {g.video ? (
+                <video src={`/api/medias/${g.id}`} autoPlay loop muted playsInline tabIndex={-1} />
+              ) : (
+                <img src={`/api/medias/${g.id}`} alt="" loading="lazy" />
+              )}
             </button>
           ))}
-        </div>
-      )}
+      </div>
+      <p className="gif-source">KLIPY</p>
     </div>
   );
 }

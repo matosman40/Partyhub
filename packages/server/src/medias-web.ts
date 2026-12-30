@@ -37,6 +37,8 @@ export interface FichierWeb {
 export interface MediasServeur extends MediasWeb {
   /** Fichier déjà choisi par un jeu. Rien d’autre n’est servi : ce n’est pas un relais ouvert. */
   contenu(id: string): Promise<FichierWeb | null>;
+  /** Une douzaine de GIF pour une recherche. Null sans clé ou sans réponse. Les fichiers ne sont pas encore téléchargés. */
+  gifs(recherche: string): Promise<ImageWeb[] | null>;
   /** Vrai son d’une image de Bruits de bouche, prise dans une liste fermée. */
   vraiBruit(nom: string): Promise<FichierWeb | null>;
   /** Fait dire une phrase au présentateur. Chaque phrase n’est demandée qu’une fois, puis gardée sur le disque. */
@@ -50,6 +52,7 @@ const AGENT = 'PartyHub/1.0 (https://github.com/matosman40/Partyhub)';
 const DELAI_MS = 9000;
 const MAX_OCTETS = 9 * 1024 * 1024;
 const MAX_CONNUS = 600;
+const GIFS_PAR_RECHERCHE = 12;
 /** Voix neuves par jour, en caractères : environ un dixième de l’offre gratuite du mois. Le reste est déjà gardé. */
 const CARACTERES_PAR_JOUR = 5000;
 const MAX_EN_MEMOIRE = 40;
@@ -164,7 +167,7 @@ export function createMediasWeb(opts: {
   const pret = async <T extends { id: string }>(candidat: T | null): Promise<T | null> =>
     candidat && (await contenu(candidat.id)) ? candidat : null;
 
-  async function gifKlipy(theme: string): Promise<ImageWeb | null> {
+  async function listeKlipy(theme: string): Promise<unknown[]> {
     const params = new URLSearchParams({
       q: theme,
       per_page: '40',
@@ -176,9 +179,13 @@ export function createMediasWeb(opts: {
       `https://api.klipy.com/api/v1/${encodeURIComponent(cle('klipy'))}/gifs/search?${params}`,
     )) as { data?: { data?: unknown } | unknown[] };
     const brut = Array.isArray(reponse?.data) ? reponse.data : (reponse?.data as { data?: unknown } | undefined)?.data;
-    const url = fichierKlipy(pioche(Array.isArray(brut) ? brut : [], random));
-    return url ? { id: retenir(url), video: /\.(mp4|webm)$/i.test(new URL(url).pathname), source: 'KLIPY' } : null;
+    return Array.isArray(brut) ? brut : [];
   }
+  const imageKlipy = (gif: unknown): ImageWeb | null => {
+    const url = fichierKlipy(gif);
+    return url ? { id: retenir(url), video: /\.(mp4|webm)$/i.test(new URL(url).pathname), source: 'KLIPY' } : null;
+  };
+  const gifKlipy = async (theme: string) => imageKlipy(pioche(await listeKlipy(theme), random));
 
   /** Contenu suivant d’une liste fixe : on la parcourt en entier avant d’y revenir. */
   const suivants = new Map<string, number>();
@@ -338,6 +345,13 @@ export function createMediasWeb(opts: {
     },
     async gif(theme) {
       return cle('klipy') ? gifKlipy(theme).then(pret, () => null) : null;
+    },
+    async gifs(recherche) {
+      if (!cle('klipy')) return null;
+      const trouves = await listeKlipy(recherche).catch(() => null);
+      if (!trouves) return null;
+      const images = trouves.flatMap((g) => imageKlipy(g) ?? []);
+      return [...new Map(images.map((g) => [g.id, g])).values()].slice(0, GIFS_PAR_RECHERCHE);
     },
     async son({ query, solution }) {
       const bruit = cle('freesound') ? await sonFreesound(query).then(pret, () => null) : null;
