@@ -67,8 +67,7 @@ export function GrandBordelPage() {
   return (
     <main className="page bordel fade-in">
       <h1 className="bordel-titre">
-        <img src="/accessoires/grand-bordel.webp" alt="" width={96} height={96} />
-        Le grand bordel
+        <img src="/game-titres/grand-bordel.webp" alt="Le grand bordel" />
       </h1>
       <p>Choisissez vos jeux : ils s’enchaînent tout seuls, avec un seul classement. Le dernier compte double.</p>
       {minimum > maximum && (

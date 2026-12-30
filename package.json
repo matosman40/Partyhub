@@ -1,6 +1,6 @@
 {
   "name": "partyhub",
-  "version": "0.50.4",
+  "version": "0.51.0",
   "private": true,
   "description": "Plateforme de jeux multijoueurs sur navigateur (TV + smartphones)",
   "type": "module",

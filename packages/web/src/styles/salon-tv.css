@@ -26,6 +26,10 @@
     height: 15vh;
   }
 
+  html.is-tv .stage .stage-lobby .stage-logo.is-titre {
+    height: 20vh;
+  }
+
   html.is-tv .stage .stage-lobby .stage-lobby-main {
     flex: 1 1 0;
     display: grid;

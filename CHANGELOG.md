@@ -4,6 +4,12 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.51.0] - 2026-12-30
+
+### Ajouté
+
+- Cinquante-trois jeux ont un titre illustré, dans le salon de la TV, pendant la partie et sur leur fiche. Le grand bordel a le sien.
+
 ## [0.50.4] - 2026-12-30
 
 ### Ajouté
@@ -19,7 +25,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ### Ajouté
 
-- Jeux d’action (Course des sauteurs, Réflexe, Bombes party, La fonte, Funambule, Micro-Défis, Le défi synchronisé) : une musique lofi à eux, plus rapide et plus rythmée.
+- Jeux d’action (Course des sauteurs, Réflexe, Bombes party, Banquise, Funambule, Micro-Défis, Le défi synchronisé) : une musique lofi à eux, plus rapide et plus rythmée.
 
 ## [0.50.2] - 2026-12-30
 

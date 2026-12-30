@@ -1,5 +1,6 @@
 import { useId, type CSSProperties, type ReactNode } from 'react';
 import { logoFor, type LogoMark, type LogoSpec } from './gameLogos.js';
+import { titreUrl } from './gameTitres.js';
 
 /**
  * Logo d’un jeu : titre en lettres épaisses avec un décalage de repérage, et une marque propre au jeu.
@@ -264,7 +265,21 @@ function Mark({ mark, spec, overlay }: { mark: LogoMark; spec: LogoSpec; overlay
   }
 }
 
-export function GameLogo({ gameId, name, className }: { gameId: string; name: string; className?: string }) {
+/** Titre d’un jeu : l’illustration quand il en a une, sinon le dessin. */
+export function GameLogo(props: { gameId: string; name: string; className?: string }) {
+  const url = titreUrl(props.gameId);
+  if (!url) return <LogoDessine {...props} />;
+  return (
+    <img
+      className={`game-logo is-titre${props.className ? ` ${props.className}` : ''}`}
+      src={url}
+      alt={props.name}
+      draggable={false}
+    />
+  );
+}
+
+function LogoDessine({ gameId, name, className }: { gameId: string; name: string; className?: string }) {
   const spec = logoFor(gameId, name);
   const id = useId().replace(/:/g, '');
   const patternId = `mark-dots-${id}`;

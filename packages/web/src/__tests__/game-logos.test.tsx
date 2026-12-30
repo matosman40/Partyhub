@@ -1,7 +1,10 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { GameLogo } from '../components/GameLogo.js';
 import { GAME_LOGOS, fallbackLogo, logoFor, type LogoMark } from '../components/gameLogos.js';
+import { TITRES_ILLUSTRES, titreUrl } from '../components/gameTitres.js';
 
 /** Identité visuelle des jeux : chaque jeu intégré a la sienne, les autres en reçoivent une stable. */
 
@@ -100,7 +103,7 @@ describe('Logos des jeux', () => {
   });
 
   it('rendent un SVG nommé par le titre du jeu, sans valeur invalide', () => {
-    for (const id of [...BUILTIN_IDS, 'jeu-inconnu']) {
+    for (const id of [...BUILTIN_IDS.filter((x) => !titreUrl(x)), 'jeu-inconnu']) {
       const html = renderToStaticMarkup(<GameLogo gameId={id} name="Un nom de jeu" />);
       expect(html).toContain('<svg');
       expect(html).toContain('role="img"');
@@ -109,11 +112,20 @@ describe('Logos des jeux', () => {
     }
   });
 
+  it('affichent le titre illustré quand le jeu en a un', () => {
+    const html = renderToStaticMarkup(<GameLogo gameId="karaoke" name="Karaoké" className="stage-logo" />);
+    expect(html).toContain('src="/game-titres/karaoke.webp"');
+    expect(html).toContain('alt="Karaoké"');
+    for (const id of [...TITRES_ILLUSTRES, 'grand-bordel']) {
+      expect(existsSync(join(__dirname, `../../public/game-titres/${id}.webp`)), id).toBe(true);
+    }
+  });
+
   it('gardent un identifiant de trame unique par instance', () => {
     const html = renderToStaticMarkup(
       <>
-        <GameLogo gameId="quiz-party" name="Quiz Party" />
-        <GameLogo gameId="quiz-party" name="Quiz Party" />
+        <GameLogo gameId="tarot" name="Tarot" />
+        <GameLogo gameId="tarot" name="Tarot" />
       </>,
     );
     const patternIds = [...html.matchAll(/<pattern id="([^"]+)"/g)].map((match) => match[1]);
