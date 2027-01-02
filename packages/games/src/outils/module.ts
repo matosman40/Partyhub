@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { GameContext, GameModule } from '@partyhub/shared';
+import { AMBIANCES, type Ambiance } from '../common/ambiances.js';
 import { directory, fail, ok, rankEntries, shuffle } from '../common/engine.js';
 
 /**
@@ -30,6 +31,7 @@ const minuteurSchema = z.object({
 const pointsSchema = z.object({ id: z.string().max(80), delta: z.number().int().min(-1000).max(1000) });
 const ajouterSchema = z.object({ nom: z.string().trim().min(1).max(16) });
 const retirerSchema = z.object({ id: z.string().max(80) });
+const ambianceSchema = z.object({ ambiance: z.enum(AMBIANCES) });
 const tirerSchema = z.object({ quoi: z.enum(TIRAGES), max: z.number().int().min(2).max(1000).optional() });
 
 export interface OutilsState {
@@ -48,6 +50,7 @@ export interface OutilsState {
   debutBuzz: number;
   manche: number;
   tirage: { n: number; quoi: Tirage; groupes: string[][] } | null;
+  ambiance: Ambiance;
 }
 
 function tirer(s: OutilsState, quoi: Tirage, max: number, ctx: GameContext): string[][] {
@@ -107,6 +110,7 @@ function publicView(s: OutilsState) {
     buzz: s.buzz.map((b, i) => ({ nom: s.players[b.id] ?? '?', ecart: i === 0 ? 0 : b.ms - s.buzz[0]!.ms })),
     manche: s.manche,
     tirage: s.tirage,
+    ambiance: s.ambiance,
     ranking: rankEntries(s.lignes, s.points),
   };
 }
@@ -137,6 +141,7 @@ export const outils: GameModule<OutilsState, Record<string, never>> = {
       tips: [
         'Les buzzers donnent l’ordre d’arrivée et l’écart entre chacun.',
         'Le minuteur continue pendant que vous utilisez un autre outil.',
+        'Une musique de fond ? Choisissez-la en bas de n’importe quel téléphone.',
       ],
     },
   },
@@ -153,6 +158,7 @@ export const outils: GameModule<OutilsState, Record<string, never>> = {
     buzz: videSchema,
     rearmer: videSchema,
     tirer: tirerSchema,
+    ambiance: ambianceSchema,
     terminer: videSchema,
   },
 
@@ -170,6 +176,7 @@ export const outils: GameModule<OutilsState, Record<string, never>> = {
     debutBuzz: 0,
     manche: 1,
     tirage: null,
+    ambiance: 'silence',
   }),
 
   /** On peut arriver en cours de route : c’est une boîte à outils, pas une partie. */
@@ -258,6 +265,10 @@ export const outils: GameModule<OutilsState, Record<string, never>> = {
         if (!r.success) return fail('Tirage inconnu');
         const groupes = tirer(s, r.data.quoi, r.data.max ?? 100, ctx);
         return ok({ ...s, outil: 'tirage', tirage: { n: (s.tirage?.n ?? 0) + 1, quoi: r.data.quoi, groupes } });
+      }
+      case 'ambiance': {
+        const r = ambianceSchema.safeParse(payload);
+        return r.success ? ok({ ...s, ambiance: r.data.ambiance }) : fail('Musique inconnue');
       }
       case 'terminer':
         ctx.cancel(FIN);

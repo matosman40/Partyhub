@@ -4,6 +4,7 @@ import type { GameClientViews } from './types.js';
 
 export type { GameClientViews, HostViewProps, PlayerViewProps, SettingsProps } from './types.js';
 export { Avatar, Podium } from './ui.js';
+export { AMBIANCE, ambianceDe, type Ambiance } from '../common/ambiances.js';
 export { Animateur, DECORS, DecorObjets, Objet, objetUrl, PERSONNAGES, Personnage, Savante } from './Objet.js';
 export { MicroContext } from './micro-direct.js';
 export type { MicroLien } from './micro-direct.js';
@@ -315,6 +316,14 @@ export const clientViews: Record<string, GameClientViews> = {
       import('../realisateur-fou/client/Settings.js'),
     ]);
     return { Settings: RealisateurFouSettingsForm, Host: RealisateurFouHost, Player: RealisateurFouPlayer };
+  }),
+  table: lazyViews(async () => {
+    const [{ TableHost }, { TablePlayer }, { TableSettingsForm }] = await Promise.all([
+      import('../table/client/HostScreen.js'),
+      import('../table/client/PlayerScreen.js'),
+      import('../table/client/Settings.js'),
+    ]);
+    return { Settings: TableSettingsForm, Host: TableHost, Player: TablePlayer };
   }),
   outils: lazyViews(async () => {
     const [{ OutilsHost }, { OutilsPlayer }, { OutilsSettingsForm }] = await Promise.all([

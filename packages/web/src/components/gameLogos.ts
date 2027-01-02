@@ -354,6 +354,15 @@ export const GAME_LOGOS: Record<string, LogoSpec> = {
     mark: 'bolt',
     tilt: 3,
   },
+  table: {
+    lines: ['Papier,', 'crayon et cie'],
+    fill: '#FFD23F',
+    edge: '#FF4F8B',
+    ink: '#14122E',
+    sky: ['#1B1A4B', '#14122E'],
+    mark: 'deck',
+    tilt: -3,
+  },
   'grand-doublage': {
     lines: ['Le grand', 'doublage'],
     fill: '#FFD23F',

@@ -1,5 +1,14 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { isMuted, onMuteChange, playLoopFile, setSfxFiles, setSoundLevels, stopLoopFile } from '@partyhub/games/client';
+import {
+  AMBIANCE,
+  type Ambiance,
+  isMuted,
+  onMuteChange,
+  playLoopFile,
+  setSfxFiles,
+  setSoundLevels,
+  stopLoopFile,
+} from '@partyhub/games/client';
 import { authHeaders, readProfileToken } from './profile/session.js';
 import { MUSIC_DEFAULTS, type MusicSlot, type SfxName } from '@partyhub/shared';
 import { api } from './api.js';
@@ -268,8 +277,14 @@ export function musicForRoom(
   gameId: string | undefined,
   category: string | undefined,
   phase?: string | null,
+  /** Ambiance choisie par les joueurs : elle passe avant la musique du jeu. */
+  ambiance?: Ambiance,
 ): { slot: MusicSlot | null; file?: string; doux?: boolean } {
   if (status !== 'in_game') return { slot: musicForLobby(status) };
+  if (ambiance) {
+    const { fichier } = AMBIANCE[ambiance];
+    return fichier ? { slot: 'partie', file: fichier } : { slot: null };
+  }
   const fond = gameId ? FONDS[gameId] : undefined;
   // Étape inconnue : on se tait, plutôt que de couvrir une voix.
   if (fond)

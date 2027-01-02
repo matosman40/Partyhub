@@ -190,6 +190,8 @@ export class Room {
    * réel moins les pauses : pendant une pause, elle reste figée, et décomptes, minuteurs et robots attendent.
    */
   private paused = false;
+  /** Nom du joueur qui a demandé la pause, ou null si elle vient de l’écran principal. */
+  private pausedBy: string | null = null;
   private pausedAt = 0;
   private pausedTotal = 0;
   /** Échéance de chaque minuteur nommé, sur l’horloge de la partie. Gardée pendant une pause. */
@@ -418,6 +420,7 @@ export class Room {
       code: this.code,
       status: this.status,
       paused: this.paused,
+      ...(this.paused && this.pausedBy ? { pausedBy: this.pausedBy } : {}),
       screenConnected: this.screens.size > 0,
       game,
       gameSettings: this.settings,
@@ -1200,11 +1203,12 @@ export class Room {
    * décomptes s’arrêtent, les minuteurs et les robots attendent, et les actions sont refusées. À la reprise,
    * chaque minuteur repart avec le temps qui lui restait.
    */
-  setPaused(paused: boolean): Outcome {
+  setPaused(paused: boolean, playerId?: string): Outcome {
     if (this.status !== 'in_game') return { ok: false, error: 'Aucune partie en cours.' };
     if (paused === this.paused) return { ok: true };
     if (paused) {
       this.paused = true;
+      this.pausedBy = (playerId && this.players.get(playerId)?.name) || null;
       this.pausedAt = this.env.now();
       for (const handle of this.timers.values()) clearTimeout(handle);
       this.timers.clear();

@@ -4,6 +4,14 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.54.0] - 2027-01-02
+
+### Ajouté
+
+- Pause depuis n’importe quel téléphone : le chrono s’arrête, la TV dit qui l’a demandée, et n’importe qui relance la partie.
+- Papier, crayon et cie : huit jeux à faire avec du vrai matériel (petit bac, dessin, mime, dessin les yeux fermés, cadavre exquis, listes, défis d’adresse, et votre propre jeu de société). La TV donne le sujet, le chrono et compte les points.
+- Musique d’ambiance à choisir depuis un téléphone, dans Papier, crayon et cie et dans La boîte à outils.
+
 ## [0.53.0] - 2027-01-02
 
 ### Ajouté
