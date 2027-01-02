@@ -40,6 +40,7 @@ const ORIGIN_OF_SOURCE: Record<CustomSource | 'builtin', GameOrigin> = {
   boards: 'board',
   packages: 'package',
   code: 'package',
+  scenarios: 'player',
 };
 
 /** Origine d’un jeu, lue dans la table qui le porte (code, cartes, médias, plateau ou paquet). */

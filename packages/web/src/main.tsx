@@ -30,6 +30,7 @@ import './styles/refonte.css';
 import './styles/motion.css';
 import './styles/nuit.css';
 import './styles/salon-tv.css';
+import './styles/createur.css';
 
 installClientLogging(__APP_VERSION__);
 applyTheme(loadTheme());

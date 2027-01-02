@@ -1,4 +1,4 @@
-import { boardViews, cardViews, clientViews, mediaQuizViews, recipeViews } from '@partyhub/games/client';
+import { boardViews, cardViews, clientViews, mediaQuizViews, recipeViews, scenarioViews } from '@partyhub/games/client';
 import type { CodeViewRef } from '@partyhub/shared';
 import { codeViewsFor } from './code-views/index.js';
 
@@ -16,6 +16,8 @@ const PACKAGE_RECIPE_PREFIX = 'pkgr-';
 const PACKAGE_QUIZ_PREFIX = 'pkgq-';
 /** Préfixe des jeux de plateau créés dans l’administration. */
 const BOARD_GAME_PREFIX = 'board-';
+/** Préfixe des jeux créés par les joueurs depuis leur profil. */
+const PLAYER_GAME_PREFIX = 'perso-';
 
 /**
  * Vues navigateur par jeu : le routage des pages reste générique. Les jeux de
@@ -32,5 +34,6 @@ export function viewsFor(game: string | { id: string; codeView?: CodeViewRef }) 
   if (gameId.startsWith(MEDIA_GAME_PREFIX) || gameId.startsWith(PACKAGE_QUIZ_PREFIX)) return mediaQuizViews;
   if (gameId.startsWith(BOARD_GAME_PREFIX) || gameId.startsWith(PACKAGE_BOARD_PREFIX)) return boardViews;
   if (gameId.startsWith(PACKAGE_RECIPE_PREFIX)) return recipeViews;
+  if (gameId.startsWith(PLAYER_GAME_PREFIX)) return scenarioViews;
   return null;
 }

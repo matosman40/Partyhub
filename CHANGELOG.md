@@ -4,6 +4,16 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le [v
 
 ## [Non publié]
 
+## [0.53.0] - 2027-01-02
+
+### Ajouté
+
+- Créer mon jeu : depuis le profil, on assemble des questions, des textes à écrire, des votes, une roue, des gages, un joueur désigné, des points et des annonces. Le jeu se joue sur la TV et les téléphones comme les autres.
+- Six modèles prêts à jouer et à modifier : soirée entre amis, roue des gages, quiz délirant, humour noir, action ou vérité, improvisation.
+- Brouillon enregistré tout seul, essai immédiat, puis publication au catalogue. La version publiée ne change que quand on publie de nouveau.
+- Export d’un jeu dans un fichier, et import chez soi ou chez quelqu’un d’autre.
+- Déroulement automatique, manuel ou étape par étape, et étapes jouées seulement si c’est réussi, raté ou à égalité.
+
 ## [0.52.0] - 2026-12-30
 
 ### Ajouté
