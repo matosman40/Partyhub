@@ -146,6 +146,9 @@ export function HomePage() {
             <Link to="/magasin" onClick={() => setMenuOpen(false)}>
               Magasin de jeux
             </Link>
+            <Link to="/mes-jeux" onClick={() => setMenuOpen(false)}>
+              Créer mon jeu
+            </Link>
             <Link to="/profil" onClick={() => setMenuOpen(false)}>
               Mon profil
             </Link>

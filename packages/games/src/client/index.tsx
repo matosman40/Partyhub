@@ -119,6 +119,16 @@ export const mediaQuizViews = lazyViews(() => import('../media-quiz/client/index
 /** Vues communes à toutes les recettes des paquets de format 3 (chacune a sa disposition côté serveur). */
 export const recipeViews = lazyViews(() => import('../recipes/client/index.js').then((m) => m.recipeViews));
 
+/** Vues communes aux jeux créés par les joueurs (« Créer mon jeu »). */
+export const scenarioViews = lazyViews(async () => {
+  const [{ ScenarioHost }, { ScenarioPlayer }, { ScenarioSettingsForm }] = await Promise.all([
+    import('../scenario/client/HostScreen.js'),
+    import('../scenario/client/PlayerScreen.js'),
+    import('../scenario/client/Settings.js'),
+  ]);
+  return { Settings: ScenarioSettingsForm, Host: ScenarioHost, Player: ScenarioPlayer };
+});
+
 const soloViews = (id: string) =>
   lazyViews(() => import('../solo/client/index.js').then((m) => m.soloClientViews[id]!));
 

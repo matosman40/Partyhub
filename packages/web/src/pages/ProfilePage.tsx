@@ -209,6 +209,9 @@ export function ProfilePage() {
       <InstallerAppli />
 
       <nav className="profile-nav" aria-label="Rubriques du profil">
+        <Link className="chip" to="/mes-jeux">
+          Mes jeux
+        </Link>
         <a className="chip" href="#stats">
           Statistiques
         </a>
@@ -242,6 +245,14 @@ export function ProfilePage() {
           Supprimer
         </a>
       </nav>
+
+      <section className="card stack" aria-labelledby="jeux-title">
+        <h2 id="jeux-title">Créer mon jeu</h2>
+        <p>Assemblez des questions, une roue, des gages et des votes : votre jeu se joue sur la TV comme les autres.</p>
+        <Link className="btn primary" to="/mes-jeux">
+          Ouvrir mes jeux
+        </Link>
+      </section>
 
       <section id="stats" className="card stack" aria-labelledby="stats-title">
         <h2 id="stats-title">Statistiques</h2>

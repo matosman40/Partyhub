@@ -45,6 +45,7 @@ const ORIGIN_LABEL: Record<CatalogGame['origin'], string | null> = {
   media: 'Questions médias',
   board: 'Plateau',
   package: 'Paquet importé',
+  player: 'Joueur',
 };
 
 interface AdminSettings {

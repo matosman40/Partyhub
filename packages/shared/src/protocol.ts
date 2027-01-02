@@ -293,7 +293,7 @@ export interface ObserverRoomView {
 }
 
 /** D’où vient le jeu : code de l’application, jeu de cartes, questions médias, plateau ou paquet importé. */
-export type GameOrigin = 'builtin' | 'cards' | 'media' | 'board' | 'package';
+export type GameOrigin = 'builtin' | 'cards' | 'media' | 'board' | 'package' | 'player';
 
 export interface CatalogGame extends GameInfo {
   enabled: boolean;

@@ -267,6 +267,7 @@ export { loupsVillage } from './loups-village/module.js';
 export type { LoupsState, LoupsSettings } from './loups-village/module.js';
 export { cellOf, nextSquare, stepsBetween, BOARD_SIZE } from './promoteur/board.js';
 export { createMediaQuiz, mediaRanking, type MediaQuizSettings, type MediaQuizState } from './media-quiz/module.js';
+export { createScenarioGame, type ScenarioState } from './scenario/module.js';
 export { createMediaGame } from './media-game.js';
 export * from './solo/index.js';
 export { createCaptionGame, type CaptionState, type CaptionSettings } from './captions/module.js';

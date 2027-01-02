@@ -22,3 +22,4 @@ export * from './test-mode.js';
 export * from './sensors.js';
 export * from './recipes.js';
 export * from './code-view.js';
+export * from './scenario.js';

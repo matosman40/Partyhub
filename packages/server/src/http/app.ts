@@ -40,6 +40,7 @@ import {
   updateCopyFromPackage,
   type CopyServices,
 } from '../packages/copy.js';
+import { ScenarioError, type ScenarioService } from '../scenarios/service.js';
 import type { MediaQuizService } from '../media/service.js';
 import { AdminSessions, LoginLimiter, readCookie, sameSecret, verifyPassword } from '../auth.js';
 import { catalog, gameInfo, originOf } from '../catalog.js';
@@ -136,6 +137,7 @@ export interface AppDeps {
   gameStore: StoreService;
   assets: AssetService;
   mediaGames: MediaQuizService;
+  scenarios: ScenarioService;
   /** Paquets .phgame installés (jeux déclaratifs). */
   packages: PackageService;
   /** Jeux de code signés : installation en attente, revue et approbation par l’administrateur. */
@@ -199,6 +201,7 @@ export function createApp(deps: AppDeps): express.Express {
     gameStore,
     assets,
     mediaGames,
+    scenarios,
     dbBackups,
     update,
     packages,
@@ -673,7 +676,7 @@ export function createApp(deps: AppDeps): express.Express {
 
   /** Réponse d’erreur métier, ou erreur interne. */
   const fail = (res: Response, err: unknown) => {
-    if (err instanceof ProfileError) {
+    if (err instanceof ProfileError || err instanceof ScenarioError) {
       res.status(err.status).json({ error: err.message });
       return;
     }
@@ -966,6 +969,7 @@ export function createApp(deps: AppDeps): express.Express {
     const id = profileOf(req);
     deps.album?.oublier(id);
     profiles.delete(id);
+    scenarios.reload();
     boumBank.anonymizeAuthor(id);
     oublier(res);
     res.json({ ok: true });
@@ -1065,6 +1069,29 @@ export function createApp(deps: AppDeps): express.Express {
       fail(res, err);
     }
   });
+
+  /* Jeux créés par ce profil. Chaque route ne touche que les siens : un jeu d’un autre profil répond 404. */
+  const jeux = (action: (req: Request, id: string) => unknown, status = 200) =>
+    [
+      withProfile,
+      (req: Request, res: Response) => {
+        try {
+          res.status(status).json(action(req, String(req.params.id ?? '')) ?? { ok: true });
+        } catch (err) {
+          fail(res, err);
+        }
+      },
+    ] as const;
+  profileRoutes.get('/me/jeux', ...jeux((req) => ({ jeux: scenarios.lister(profileOf(req)) })));
+  profileRoutes.post('/me/jeux', ...jeux((req) => scenarios.creer(profileOf(req), req.body), 201));
+  profileRoutes.post('/me/jeux/import', ...jeux((req) => scenarios.importer(profileOf(req), req.body), 201));
+  profileRoutes.get('/me/jeux/:id', ...jeux((req, id) => scenarios.voir(profileOf(req), id)));
+  profileRoutes.put('/me/jeux/:id', ...jeux((req, id) => scenarios.enregistrer(profileOf(req), id, req.body)));
+  profileRoutes.delete('/me/jeux/:id', ...jeux((req, id) => scenarios.supprimer(profileOf(req), id)));
+  profileRoutes.post('/me/jeux/:id/publier', ...jeux((req, id) => scenarios.publier(profileOf(req), id)));
+  profileRoutes.post('/me/jeux/:id/retirer', ...jeux((req, id) => scenarios.retirer(profileOf(req), id)));
+  profileRoutes.post('/me/jeux/:id/dupliquer', ...jeux((req, id) => scenarios.dupliquer(profileOf(req), id), 201));
+  profileRoutes.get('/me/jeux/:id/export', ...jeux((req, id) => scenarios.exporter(profileOf(req), id)));
 
   api.use('/profiles', profileRoutes);
 

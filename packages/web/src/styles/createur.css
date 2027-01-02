@@ -1,0 +1,412 @@
+/* ---- Créer mon jeu : liste, éditeur et écrans de partie ---- */
+.createur {
+  display: grid;
+  gap: 1rem;
+  max-width: 56rem;
+}
+
+.createur > * {
+  min-width: 0;
+  margin: 0;
+}
+
+.createur ul,
+.createur ol {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.cr-fichier {
+  cursor: pointer;
+}
+
+.cr-fichier:focus-within {
+  outline: 3px solid #ffd23f;
+  outline-offset: 2px;
+}
+
+.cr-jeu-icone {
+  flex: none;
+  font-size: 2.2rem;
+  line-height: 1;
+}
+
+.cr-jeux > li,
+.cr-etapes > li {
+  display: grid;
+  gap: 0.7rem;
+  min-width: 0;
+  padding: 0.8rem;
+  border: 2px solid rgba(236, 234, 227, 0.22);
+  border-radius: 16px;
+  background: #1b1a4b;
+  color: #eceae3;
+}
+
+.cr-jeu,
+.cr-deplier,
+.cr-modeles button,
+.cr-palette button {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+:is(.cr-jeu, .cr-deplier, .cr-modeles button, .cr-palette button) > span:last-child {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.createur small,
+.cr-aide {
+  font-size: 0.92rem;
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.createur .cr-modeles,
+.createur .cr-palette {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+}
+
+.cr-modeles button,
+.cr-palette button {
+  width: 100%;
+  height: 100%;
+  padding: 0.8rem;
+  border: 2px solid #eceae3;
+  border-radius: 16px;
+  background: #1b1a4b;
+  color: #eceae3;
+  cursor: pointer;
+}
+
+:is(.cr-modeles, .cr-palette) button:hover:not(:disabled) {
+  background: #2a2870;
+}
+
+.cr-palette em {
+  margin-top: 0.3rem;
+  color: #ffd23f;
+  font-size: 0.88rem;
+}
+
+.cr-tete {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+}
+
+.cr-tete .cr-nom {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.createur .cr-etat {
+  margin-top: -0.6rem;
+  font-size: 0.9rem;
+}
+
+.cr-etat.is-echec,
+.cr-souci {
+  margin: 0;
+  color: #ffb3c9;
+  font-weight: 700;
+}
+
+.cr-plus > summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.cr-plus[open] > summary {
+  margin-bottom: 0.8rem;
+}
+
+.cr-formulaire {
+  display: grid;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.cr-champ {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+  align-content: start;
+}
+
+.cr-champ > span {
+  font-weight: 700;
+}
+
+/* 16 px au moins : en dessous, l’iPhone agrandit la page. */
+.createur :is(input:not([type='radio'], [type='checkbox']), textarea, select) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  font-size: max(16px, 1rem);
+}
+
+.createur .cr-tete .cr-nom {
+  font-size: 1.4rem;
+}
+
+.cr-duo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.7rem;
+}
+
+.cr-case {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  min-height: 44px;
+}
+
+.createur :is([type='radio'], [type='checkbox']) {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: #ffd23f;
+}
+
+.cr-question {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.8rem;
+  border: 2px dashed rgba(236, 234, 227, 0.35);
+  border-radius: 12px;
+}
+
+.cr-option {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.cr-oui-non {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.cr-cases > li {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.7rem;
+  border-radius: 12px;
+  background: rgba(12, 10, 31, 0.5);
+}
+
+.cr-etape {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cr-deplier {
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.cr-deplier small {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.cr-fleches {
+  display: flex;
+  flex: none;
+  gap: 0.4rem;
+}
+
+.cr-fleches .btn {
+  min-width: 44px;
+  padding-inline: 0;
+}
+
+.cr-etapes > .is-off > .cr-etape,
+.cr-cases > .is-off {
+  border-style: dashed;
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.cr-etapes > .is-glisse {
+  border-color: #ffd23f;
+}
+
+.cr-ajouter {
+  width: 100%;
+  margin-bottom: 0.7rem;
+}
+
+.cr-icones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr));
+  gap: 0.4rem;
+}
+
+.cr-icones button {
+  display: grid;
+  place-items: center;
+  min-height: 3rem;
+  padding: 0;
+  border: 3px solid transparent;
+  border-radius: 12px;
+  background: rgba(12, 10, 31, 0.5);
+  font-size: 1.7rem;
+  cursor: pointer;
+}
+
+.cr-icones [aria-pressed='true'] {
+  border-color: #ffd23f;
+}
+
+.cr-barre {
+  position: sticky;
+  z-index: 10;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.7rem 0.8rem calc(0.7rem + env(safe-area-inset-bottom));
+  border: 2px solid rgba(236, 234, 227, 0.22);
+  border-radius: 16px 16px 0 0;
+  background: #0c0a1f;
+  color: #eceae3;
+}
+
+.cr-barre p {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
+.cr-barre .btn {
+  flex: 1 0 auto;
+  justify-content: center;
+}
+
+@media (min-width: 700px) {
+  .cr-barre .btn {
+    flex: none;
+  }
+}
+
+/* Écrans de partie. */
+.sc-cadran {
+  width: min(62vh, 80vw);
+  aspect-ratio: 1;
+}
+
+.sc-cadran svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sc-cadran g {
+  transform-origin: 0 0;
+}
+
+.sc.is-tirage .pqt-phrase {
+  font-size: clamp(1.2rem, 4vh, 2.3rem);
+}
+
+.sc .sc-choix {
+  width: min(100%, 56rem);
+}
+
+.sc .nq-liste:has(> :nth-child(6)) {
+  grid-template-columns: 1fr 1fr;
+  font-size: clamp(0.9rem, 2.4vh, 1.35rem);
+}
+
+.sc .nq-liste .is-vrai {
+  border-color: #ffd23f;
+}
+
+.sc-mot {
+  margin: 0;
+  padding: 0.3em 0.8em;
+  border-radius: 16px;
+  background: rgba(12, 10, 31, 0.86);
+  color: #ffd23f;
+  font-size: clamp(1.3rem, 5vh, 3rem);
+  font-weight: 700;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.sc-mot.is-rate {
+  color: #ff8fb3;
+}
+
+.sc-vedettes,
+.sc-candidats,
+.sc-boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  justify-content: center;
+  margin: 0;
+}
+
+.sc-vedettes > span {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: clamp(1.1rem, 3.4vh, 2rem);
+  font-weight: 700;
+}
+
+.sc-candidats > span {
+  padding: 0.5rem 1rem;
+  border-radius: 12px;
+  background: rgba(12, 10, 31, 0.86);
+}
+
+.sc-rebours {
+  margin: 0;
+  color: #ffd23f;
+  font-family: var(--display);
+  font-size: clamp(5rem, 30vh, 16rem);
+  line-height: 1;
+}
+
+.sc-verdict {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+  width: 100%;
+}

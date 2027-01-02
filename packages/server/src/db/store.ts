@@ -477,7 +477,38 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 17,
+    description: 'Jeux créés par les joueurs : brouillon et version publiée',
+    up(db) {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS scenarios (
+          id         TEXT PRIMARY KEY,
+          owner_id   TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+          draft      TEXT NOT NULL,
+          published  TEXT,
+          version    INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS scenarios_owner ON scenarios (owner_id);
+      `);
+    },
+  },
 ];
+
+const SELECT_SCENARIO =
+  'SELECT id, owner_id AS ownerId, draft, published, version, updated_at AS updatedAt FROM scenarios';
+
+/** Jeu créé par un joueur. `draft` et `published` sont des scénarios au format JSON. */
+export interface ScenarioRow {
+  id: string;
+  ownerId: string;
+  draft: string;
+  published: string | null;
+  version: number;
+  updatedAt: string;
+}
 
 /** Entrée d’une banque BOUM ! telle qu’elle est stockée. */
 export interface BoumEntryRow {
@@ -1129,6 +1160,51 @@ export class Store {
 
   deletePackageSource(id: string): void {
     this.db.prepare('DELETE FROM package_sources WHERE id = ?').run(id);
+  }
+
+  profileName(id: string): string | undefined {
+    const row = this.db.prepare('SELECT display_name AS name FROM profiles WHERE id = ?').get(id);
+    return (row as { name: string } | undefined)?.name;
+  }
+
+  listScenarios(ownerId?: string): ScenarioRow[] {
+    const select = `${SELECT_SCENARIO} ${ownerId === undefined ? '' : 'WHERE owner_id = ?'} ORDER BY created_at, id`;
+    return this.db.prepare(select).all(...(ownerId === undefined ? [] : [ownerId])) as ScenarioRow[];
+  }
+
+  getScenario(id: string): ScenarioRow | undefined {
+    return this.db.prepare(`${SELECT_SCENARIO} WHERE id = ?`).get(id) as ScenarioRow | undefined;
+  }
+
+  insertScenario(id: string, ownerId: string, draft: string): void {
+    const now = new Date().toISOString();
+    this.db
+      .prepare('INSERT INTO scenarios (id, owner_id, draft, created_at, updated_at) VALUES (?, ?, ?, ?, ?)')
+      .run(id, ownerId, draft, now, now);
+  }
+
+  updateScenarioDraft(id: string, draft: string): void {
+    this.db
+      .prepare('UPDATE scenarios SET draft = ?, updated_at = ? WHERE id = ?')
+      .run(draft, new Date().toISOString(), id);
+  }
+
+  /** Remplace la version publiée, ou la retire (null). Le numéro avance à chaque publication. */
+  publishScenario(id: string, published: string | null): void {
+    this.db
+      .prepare('UPDATE scenarios SET published = ?, version = version + ? WHERE id = ?')
+      .run(published, published === null ? 0 : 1, id);
+  }
+
+  deleteScenario(id: string): void {
+    this.db.prepare('DELETE FROM scenarios WHERE id = ?').run(id);
+    this.forgetGame(id);
+  }
+
+  /** Efface l’activation et les textes personnalisés d’un jeu supprimé. */
+  forgetGame(id: string): void {
+    this.db.prepare('DELETE FROM game_flags WHERE game_id = ?').run(id);
+    this.clearGameOverrides(id);
   }
 
   listMediaGames(): { id: string; definition: string; updatedAt: string }[] {

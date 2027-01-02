@@ -23,6 +23,7 @@ import { BoardGameService } from './boards/service.js';
 import { PackageSourceService } from './sources/service.js';
 import { StoreService } from './store/service.js';
 import { AssetService } from './assets/service.js';
+import { ScenarioService } from './scenarios/service.js';
 import { MediaQuizService } from './media/service.js';
 import { PackageService } from './packages/service.js';
 import { CodeGameService, loadTrustedKeys } from './code-games/service.js';
@@ -146,6 +147,7 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
   const boardGames = new BoardGameService(store);
   const assets = new AssetService(store, config.dataDir, config.assetLimits);
   const mediaGames = new MediaQuizService(store, assets);
+  const scenarios = new ScenarioService(store);
   const packages = new PackageService(store, config.dataDir);
   // Jeux de code : clés de confiance relues à chaque opération, et journal des problèmes de clés au démarrage.
   for (const problem of loadTrustedKeys(config.dataDir).problems) {
@@ -326,6 +328,7 @@ export async function createServer(opts: ServerOptions): Promise<PartyServer> {
     gameStore,
     assets,
     mediaGames,
+    scenarios,
     packages,
     codeGames,
     codeDrafts,
