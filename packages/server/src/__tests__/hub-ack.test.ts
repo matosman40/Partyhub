@@ -157,4 +157,30 @@ describe('Manette : une rafale d’actions de jeu', () => {
     expect((await call(joueur, 'player:gif', { media: 'a'.repeat(24) })).error).toContain('plus disponible');
     expect((await call(joueur, 'player:gif', { media: '../secret' })).ok).toBe(false);
   });
+
+  it('une pause : demandée par un téléphone, levée par un autre, jamais hors d’une partie', async () => {
+    const res = await fetch(`${base}/api/rooms`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ gameId: 'bluff-collectif', practice: false }),
+    });
+    const { code, hostToken } = (await res.json()) as { code: string; hostToken: string };
+    const [tv, lea, tom] = [await connect(), await connect(), await connect()];
+    const vues: Array<{ paused: boolean; pausedBy?: string }> = [];
+    tv.on('room:host', (v) => void vues.push(v.lobby));
+    await call(tv, 'host:connect', { code, hostToken, screen: true });
+    await call(lea, 'player:join', { code, name: 'Léa' });
+    await call(tom, 'player:join', { code, name: 'Tom' });
+    expect((await call(lea, 'player:pause', { paused: true })).ok).toBe(false);
+    expect((await call(tv, 'host:start')).ok).toBe(true);
+    expect((await call(await connect(), 'player:pause', { paused: true })).ok).toBe(false);
+    expect((await call(lea, 'player:pause', { paused: true })).ok).toBe(true);
+    await expect.poll(() => vues.at(-1)).toMatchObject({ paused: true, pausedBy: 'Léa' });
+    expect(
+      (await call(tom, 'player:action', { commandId: 'abcdefgh', type: 'reponse', payload: { texte: 'x' } })).ok,
+    ).toBe(false);
+    expect((await call(tom, 'player:pause', { paused: false })).ok).toBe(true);
+    await expect.poll(() => vues.at(-1)?.paused).toBe(false);
+    expect(vues.at(-1)?.pausedBy).toBeUndefined();
+  });
 });

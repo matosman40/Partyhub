@@ -32,6 +32,7 @@ import { PendingNotice } from '../components/PendingNotice.js';
 import { rememberMyRoom } from './my-rooms.js';
 import { garderDernierePlace, lireDernierePlace } from './derniere-place.js';
 import { EntrerSalle } from '../components/EntrerSalle.js';
+import { Icon } from '../components/Icon.js';
 import { releaseDevices } from '@partyhub/games/client';
 import { ACK_TIMEOUT_MS, canSend, NO_ANSWER_ERROR, OFFLINE_ACTION_ERROR, useConnection } from '../connection.js';
 import { LobbyHeads, LobbyMoodBar } from '../components/LobbyPlateau.js';
@@ -608,6 +609,12 @@ export function PlayerSeat({
     hostSocket.emit('host:pause', { paused }, (res) => setError(res.ok ? null : res.error));
   }
 
+  /** Pause depuis n’importe quel téléphone : on sonne à la porte, la pizza arrive, et n’importe qui relance. */
+  function pauser(paused: boolean) {
+    if (!canSend(socket, setError)) return;
+    socket.emit('player:pause', { paused }, (res) => setError(res.ok ? null : res.error));
+  }
+
   // La manette du plateau de test couvre la page : les avis de connexion s’affichent dans sa bande.
   const manetteAffichee = inLobby && lobby.game.id === PLATEAU_TEST_ID && !compact && !hidden && !!lobby.grille;
   const avisBande = (
@@ -646,6 +653,16 @@ export function PlayerSeat({
           <PlayerAvatar avatar={you.avatar} name={you.name} size="md" highlight />
           <span className="name">{you.name}</span>
           <span className="muted small">Salle {lobby.code}</span>
+          {!compact && lobby.status === 'in_game' && !lobby.paused && (
+            <button
+              type="button"
+              className="seat-pauser"
+              aria-label="Mettre la partie en pause"
+              onClick={() => pauser(true)}
+            >
+              <Icon name="pause" />
+            </button>
+          )}
         </div>
         <MesHandicaps handicaps={lobby.evening?.handicaps} playerId={you.id} />
 
@@ -840,9 +857,15 @@ export function PlayerSeat({
                 </div>
               )}
               {lobby.paused && lobby.status === 'in_game' && (
-                <p className="seat-pause" role="status">
-                  Partie en pause : les actions reprendront à la reprise.
-                </p>
+                <div className="seat-pause" role="status">
+                  <p>
+                    <strong>Partie en pause</strong>
+                    {lobby.pausedBy && ` (${lobby.pausedBy})`}
+                  </p>
+                  <button type="button" className="btn primary" onClick={() => pauser(false)}>
+                    Reprendre la partie
+                  </button>
+                </div>
               )}
               {!compact && !hidden && <TeleMobile code={lobby.code} />}
               {lobby.status === 'ended' && !attend && <MyResult lobby={lobby} playerId={you.id} />}

@@ -17,6 +17,7 @@ export const PARTY_PICKS: readonly string[] = [
   'cinema-interactif',
   'realisateur-fou',
   'outils',
+  'table',
   'telephone-dessine',
   'dessinateur-bourre',
   'bruitages',

@@ -606,6 +606,15 @@ export class RealtimeHub {
       ack(current.room.setReady(current.playerId, parsed.data.ready));
     });
 
+    socket.on('player:pause', (p, ack) => {
+      if (limited(ack)) return;
+      const current = this.playerRoomOf(socket);
+      if (!current) return invalid(ack, 'Vous n’êtes pas dans une salle.');
+      const parsed = pauseSchema.safeParse(p);
+      if (!parsed.success) return invalid(ack);
+      ack(current.room.setPaused(parsed.data.paused, current.playerId));
+    });
+
     socket.on('player:action', (p, ack) => {
       if (!actionLimiter.take()) return ack({ ok: false, error: 'Trop de commandes : patientez une seconde.' });
       const current = this.playerRoomOf(socket);

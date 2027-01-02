@@ -44,6 +44,7 @@ import { bruitageHumain } from './bruitage-humain/module.js';
 import { cinemaInteractif } from './cinema-interactif/module.js';
 import { realisateurFou } from './realisateur-fou/module.js';
 import { outils } from './outils/module.js';
+import { table } from './table/module.js';
 import { grandDoublage } from './grand-doublage/module.js';
 import { quiSuisJeCinema } from './qui-suis-je-cinema/module.js';
 import { enqueteImpossible } from './enquete-impossible/module.js';
@@ -83,6 +84,7 @@ export const gameRegistry: GameModule[] = [
   quiSuisJeCinema,
   grandDoublage,
   outils,
+  table,
   realisateurFou,
   cinemaInteractif,
   sonsImpossibles,
@@ -155,6 +157,8 @@ export { SCENES_BRUIT, SCENES_DESSINEES, dessinDe } from './bruitage-humain/scen
 export { cinemaInteractif } from './cinema-interactif/module.js';
 export { realisateurFou } from './realisateur-fou/module.js';
 export { outils } from './outils/module.js';
+export { table } from './table/module.js';
+export { AMBIANCE, ambianceDe, type Ambiance } from './common/ambiances.js';
 export { grandDoublage } from './grand-doublage/module.js';
 export { quiSuisJeCinema } from './qui-suis-je-cinema/module.js';
 export { enqueteImpossible } from './enquete-impossible/module.js';

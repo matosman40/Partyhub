@@ -3,7 +3,10 @@ import { PROGRAMME_MAX, type CatalogGame } from '@partyhub/shared';
 /** Sélection du grand bordel : l’ordre des jeux choisis est celui de la soirée, et le dernier compte double. */
 const CLE = 'ph:bordel';
 
-export const jouable = (g: CatalogGame): boolean => g.enabled && g.listed && g.id !== 'outils';
+/** Jeux qui durent tant qu’on veut : ils ne s’enchaînent pas tout seuls. */
+const SANS_FIN: ReadonlySet<string> = new Set(['outils', 'table']);
+
+export const jouable = (g: CatalogGame): boolean => g.enabled && g.listed && !SANS_FIN.has(g.id);
 
 export function lireSelection(jeux: readonly CatalogGame[]): string[] {
   try {

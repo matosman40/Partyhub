@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ChoixAmbiance } from '../../client/Ambiances.js';
 import { useWakeLock, vibrate } from '../../client/device.js';
 import { useRemaining } from '../../client/hooks.js';
 import { Objet } from '../../client/Objet.js';
@@ -47,6 +48,11 @@ export function OutilsPlayer({ publicState, playerState, send, now }: PlayerView
       {outil === 'buzzers' && <Buzzer envoi={envoi} place={me.buzz} />}
       {outil === 'tirage' && <TirageAuSort envoi={envoi} />}
       <Erreur texte={envoi.error} />
+      <ChoixAmbiance
+        actuelle={pub.ambiance}
+        disabled={envoi.busy}
+        onChange={(ambiance) => void envoi.envoyer('ambiance', { ambiance })}
+      />
     </section>
   );
 }

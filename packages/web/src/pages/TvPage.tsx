@@ -39,6 +39,7 @@ import {
   PauseContext,
   useWakeLock,
   type PromoteurPub,
+  ambianceDe,
 } from '@partyhub/games/client';
 import { BandeauScores } from '../tv/BandeauScores.js';
 import { TvLobby, type HandoffCode } from './tv/TvLobby.js';
@@ -137,7 +138,13 @@ export function TvPage() {
 
   // Musique de la salle : salon, partie (selon le jeu), résultats. En pause, tout se tait.
   const phase = phaseOf(view?.game?.public);
-  const music = musicForRoom(view?.lobby.status, view?.lobby.game.id, view?.lobby.game.category, phase);
+  const music = musicForRoom(
+    view?.lobby.status,
+    view?.lobby.game.id,
+    view?.lobby.game.category,
+    phase,
+    ambianceDe(view?.game?.public),
+  );
   // Pendant qu’un cri est rejoué, la musique se tait aussi.
   const listening = phase === 'ecoute';
   useMusicSlot(view?.lobby.paused || listening ? null : music.slot, music.file, music.doux);
@@ -621,7 +628,10 @@ export function TvPage() {
                     {lobby.paused && lobby.status === 'in_game' && (
                       <div className="stage-pause" role="status">
                         <p className="stage-pause-title">Partie en pause</p>
-                        <p className="muted">Les décomptes et les actions sont suspendus.</p>
+                        <p className="muted">
+                          {lobby.pausedBy ? `Pause demandée par ${lobby.pausedBy}. ` : ''}
+                          Le chrono est arrêté. Reprenez ici ou sur un téléphone.
+                        </p>
                         <button type="button" className="btn primary" onClick={() => setPause(false)}>
                           Reprendre la partie
                         </button>

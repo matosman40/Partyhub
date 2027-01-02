@@ -223,6 +223,8 @@ export interface LobbyView {
   status: RoomStatus;
   /** Vrai pendant une pause de l’écran principal : l’horloge de la partie est figée. */
   paused: boolean;
+  /** Joueur qui a demandé la pause depuis son téléphone. Absent quand elle vient de l’écran principal. */
+  pausedBy?: string;
   /** Vrai quand un écran principal (TV ou ordinateur) est relié à la salle. Faux : les téléphones jouent seuls. */
   screenConnected: boolean;
   game: GameInfo;
@@ -411,6 +413,8 @@ export interface ClientToServerEvents {
   'player:leave': (ack: Ack) => void;
   'player:chat': (p: { text: string }, ack: Ack) => void;
   'player:reaction': (p: { emoji: string }, ack: Ack) => void;
+  /** Pause demandée par un joueur, ou reprise : n’importe quel téléphone peut faire l’un et l’autre. */
+  'player:pause': (p: { paused: boolean }, ack: Ack) => void;
   'player:gif-search': (p: { q: string }, ack: Ack<{ gifs: GifTrouve[] }>) => void;
   'player:gif': (p: { media: string }, ack: Ack) => void;
   'player:lobby-move': (p: LobbyPosition, ack: Ack) => void;

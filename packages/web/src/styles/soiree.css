@@ -4143,3 +4143,166 @@ html.is-tv .stage-mini-logo.is-titre {
   align-items: center;
   padding-block: 0.3em;
 }
+
+/* ---- Pause depuis un téléphone ---- */
+.seat-pauser {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: 0.2rem;
+  padding: 0;
+  border: 2px solid currentcolor;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.seat-pauser svg {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+@media (max-width: 380px) {
+  .seat-head:has(.seat-pauser) .muted {
+    display: none;
+  }
+}
+
+div.seat-pause {
+  display: grid;
+  gap: 0.7rem;
+  justify-items: center;
+}
+
+div.seat-pause p {
+  margin: 0;
+}
+
+/* ---- Papier, crayon et cie ---- */
+.tb-menu {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 0.7rem;
+  width: min(100%, 64rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tb-menu li {
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+  padding: 0.6rem 1rem;
+  border-radius: 16px;
+  background: rgba(12, 10, 31, 0.86);
+  font-size: clamp(1.1rem, 3vh, 1.6rem);
+  text-align: left;
+}
+
+.tb-menu .objet {
+  flex: none;
+  font-size: 1.8em;
+}
+
+:is(.tb-menu li, .tb-choix .btn) > span {
+  display: grid;
+  min-width: 0;
+}
+
+:is(.tb-menu, .tb-choix) small {
+  font-size: 0.78em;
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.tb-acteur {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  margin: 0;
+  font-size: clamp(2rem, 8vh, 4.5rem);
+}
+
+.tb-lettre {
+  margin: 0;
+  color: #ffd23f;
+  font-family: var(--display);
+  font-size: clamp(5rem, 24vh, 13rem);
+  font-weight: 400;
+  line-height: 0.95;
+}
+
+.tb-categories {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem 2.6rem;
+  margin: 0;
+  padding: 0.7rem 1.4rem 0.7rem 2.8rem;
+  border-radius: 16px;
+  background: rgba(12, 10, 31, 0.86);
+  font-size: clamp(1.1rem, 3.4vh, 1.9rem);
+  text-align: left;
+}
+
+.tb-chrono {
+  margin: 0;
+  color: #ffd23f;
+  font-family: var(--display);
+  font-size: clamp(3rem, 15vh, 8rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.tb-chrono.is-urgent {
+  color: #ff8fb3;
+}
+
+.tb-materiel {
+  max-width: 60rem;
+  margin: 0;
+  font-size: clamp(1rem, 2.8vh, 1.5rem);
+  text-wrap: balance;
+}
+
+.tb-choix {
+  display: grid;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.tb-choix .btn {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+}
+
+.tb-choix .objet {
+  flex: none;
+  font-size: 1.9rem;
+}
+
+.tb-ambiance {
+  width: 100%;
+  padding: 0.5rem 0.8rem;
+  border: 2px solid rgba(236, 234, 227, 0.22);
+  border-radius: 14px;
+}
+
+.tb-ambiance summary {
+  min-height: 2rem;
+  cursor: pointer;
+  font-weight: 700;
+  line-height: 2rem;
+}
+
+.tb-ambiance > :not(summary) {
+  margin-block: 0.7rem;
+}
